@@ -194,15 +194,21 @@
     const shuffled = [...RANDOM_ITEMS_POOL].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, count).map((item) => ({ ...item }));
   }
+
+  function getEntityElevation(ent) {
+    if (!ent) return 0;
+    if (typeof ent.floor === 'number') return ent.floor * 100;
+    if (window.VLWorld && typeof VLWorld.getGroundZ === 'function') return VLWorld.getGroundZ(ent.x || 0, ent.y || 0);
+    if (window.VLWorld && typeof VLWorld.getElevation === 'function') return VLWorld.getElevation(ent.x || 0, ent.y || 0);
+    return Number(ent.z) || 0;
+  }
   const VLNpcManager = {
     nextId: 100,
 
     init() {
       this.syncFactionsCatalog();
       this.registerFactionDocInspection();
-      if (window.VLBus) {
-        VLBus.on('world:updated', ({ dt }) => this.updateNpcs(dt));
-      }
+      this.installLevelOcclusionAndLoop();
     },
 
     syncFactionsCatalog() {
@@ -257,7 +263,7 @@
 
     spawnBot({ genderMode, customName } = {}) {
       if (!window.VLCharacters || !Array.isArray(VLCharacters.npcs)) return null;
-      const p = window.VLCore?.player || { x: 0, y: 0 };
+      const p = window.VLCore?.player || { x: 0, y: 0, z: 0, floor: 0 };
 
       let isFemale = false;
       if (genderMode === 'female') isFemale = true;
@@ -278,7 +284,8 @@
         id, name: fullName, shortName: fullName,
         gender: isFemale ? 'Женский' : 'Мужской',
         age: 19 + Math.floor(Math.random() * 28),
-        x: spawnX, y: spawnY, z: 0,
+        x: spawnX, y: spawnY, z: p.z || 0, floor: p.floor ?? 0,
+        spawnElevation: getEntityElevation(p),
         dir: dirs[Math.floor(Math.random() * dirs.length)],
         health: 100,
         cash: 800 + Math.floor(Math.random() * 14000),
@@ -289,7 +296,7 @@
         civilianAppearance: JSON.parse(JSON.stringify(civAppearance)),
         appearance: civAppearance,
         aiState: 'idle', aiTimer: 1.5 + Math.random() * 3.5, aiTargetX: spawnX, aiTargetY: spawnY,
-        walkPhase: Math.random() * 6, isMoving: false, aiHold: false, isMasked: false,
+        walkPhase: Math.random() * 6, isMoving: false, aiHold: false, isMasked: false, _hiddenByLevel: false,
       };
 
       if (window.VLDocuments && typeof VLDocuments.ensureEntityDocs === 'function') {
@@ -411,6 +418,51 @@
         }
       });
     },
+
+    installLevelOcclusionAndLoop() {
+      let lastT = performance.now();
+
+      if (window.VLCharacters && typeof VLCharacters.render === 'function') {
+        const origCharRender = VLCharacters.render.bind(VLCharacters);
+        VLCharacters.render = function (...args) {
+          const p = window.VLCore?.player;
+          const allNpcs = Array.isArray(this.npcs) ? [...this.npcs] : [];
+          if (p && allNpcs.length) {
+            const pElev = getEntityElevation(p);
+            this.npcs = allNpcs.filter((npc) => {
+              const nElev = typeof npc.spawnElevation === 'number' ? npc.spawnElevation : getEntityElevation(npc);
+              const sameFloor = (npc.floor ?? 0) === (p.floor ?? 0);
+              const closeHeight = Math.abs(nElev - pElev) <= 32;
+              npc._hiddenByLevel = !(sameFloor && closeHeight);
+              return !npc._hiddenByLevel;
+            });
+          }
+          const res = origCharRender(...args);
+          if (allNpcs.length) this.npcs = allNpcs;
+          return res;
+        };
+      }
+
+      if (window.VLWorld && typeof VLWorld.renderObjects === 'function') {
+        const origRenderObjs = VLWorld.renderObjects.bind(VLWorld);
+        VLWorld.renderObjects = function (...args) {
+          const p = window.VLCore?.player;
+          const pElev = getEntityElevation(p);
+          if (p && (pElev < -25 || (typeof p.floor === 'number' && p.floor < 0))) {
+            return;
+          }
+          return origRenderObjs(...args);
+        };
+      }
+
+      const tick = (now) => {
+        const dt = Math.min(0.1, (now - lastT) / 1000);
+        lastT = now;
+        this.updateNpcs(dt);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    },
   };
   const VLMaskSystem = {
     init() {
@@ -441,7 +493,7 @@
           const escaped = fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           if (!text.startsWith('[R]') && !text.startsWith('[D]') && !text.startsWith('[Система]')) {
             text = text.replace(new RegExp(`${escaped}\\s*\\[(\\d+)\\]`, 'g'), `Гражданин [$1]`);
-            text = text.replace(new RegExp(`^${escaped}:`, 'g'), `Гражданин [${p.id || 1}]:`);
+            text = text.replace(new RegExp(escaped, 'g'), `Гражданин [${p.id || 1}]`);
           }
         }
         return origAdd(text, color);
@@ -479,6 +531,8 @@
           const { ctx, width, camX, camY, anchorScreenY } = frame;
 
           VLCharacters.npcs.forEach((npc) => {
+            if (npc._hiddenByLevel) return;
+
             const sx = Math.round(width / 2 + ((npc.x || 0) - camX));
             const sy = Math.round(anchorScreenY + ((npc.y || 0) - camY));
             const topY = sy - 64;
@@ -546,6 +600,7 @@
       let namedBestDist = 260;
 
       VLCharacters.npcs.forEach((npc) => {
+        if (npc._hiddenByLevel) return;
         const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
         if (dist > namedBestDist || npc.isMasked) return;
 
@@ -559,7 +614,7 @@
 
       if (namedMatch) return namedMatch;
 
-      if (window.VLRadial && VLRadial.selectedTarget) {
+      if (window.VLRadial && VLRadial.selectedTarget && !VLRadial.selectedTarget._hiddenByLevel) {
         const dSel = Math.hypot((VLRadial.selectedTarget.x || 0) - (p.x || 0), (VLRadial.selectedTarget.y || 0) - (p.y || 0));
         if (dSel <= 220) return VLRadial.selectedTarget;
       }
@@ -567,6 +622,7 @@
       let nearest = null;
       let minDist = 145;
       VLCharacters.npcs.forEach((npc) => {
+        if (npc._hiddenByLevel) return;
         const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
         if (dist <= minDist) {
           minDist = dist;
@@ -720,20 +776,46 @@
       return;
     }
 
+    const getSelectedChannel = () => {
+      const activePill = document.querySelector('.vl-chat-tab.active, .vl-chat-pill.active, [data-channel].active');
+      const pillText = (activePill?.dataset?.channel || activePill?.textContent || '').trim().toLowerCase();
+      const chatProp = String(window.VLChat?.currentChannel || window.VLChat?.channel || window.VLChat?.activeTab || '').toLowerCase();
+      return pillText || chatProp;
+    };
+
+    // 1. Блокируем сразу при клике на кнопки «ДЕПАРТАМЕНТ», «ГОСВОЛНА», «РАЦИЯ» под полем ввода
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button, [data-channel], .vl-chat-tab, .vl-chat-pill');
+      if (!btn) return;
+      const label = (btn.dataset?.channel || btn.textContent || '').trim().toLowerCase();
+      if (['рация', 'департамент', 'госволна', 'radio', 'dep', 'gov'].includes(label)) {
+        const p = window.VLCore?.player;
+        if (!p || !p.factionId) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          window.VLChat?.addMessage('[Система] Не доступно', '#EF4444');
+        }
+      }
+    }, true);
+
+    // 2. Перехватываем отправку (Enter и кнопку отправки) для всех команд и вкладок
     const handleSubmission = (e) => {
       const raw = (input.value || '').trim();
       if (!raw) return;
 
       const p = window.VLCore?.player;
       const hasFaction = Boolean(p && p.factionId);
-      const tab = String(window.VLChat?.activeTab || '').toLowerCase();
+      const ch = getSelectedChannel();
 
       const isRadioCmd = /^\/(r|к)(\s|$)/i.test(raw);
       const isDepCmd = /^\/(d|в)(\s|$)/i.test(raw);
       const isGovCmd = /^\/gov(\s|$)/i.test(raw);
-      const isFactionTab = !raw.startsWith('/') && ['radio', 'faction', 'r', 'dep', 'department', 'd', 'gov', 'state'].includes(tab);
 
-      if (isRadioCmd || isDepCmd || isGovCmd || isFactionTab) {
+      const isRadioCh = !raw.startsWith('/') && (ch.includes('рац') || ch === 'radio' || ch === 'r');
+      const isDepCh = !raw.startsWith('/') && (ch.includes('деп') || ch === 'dep' || ch === 'department' || ch === 'd');
+      const isGovCh = !raw.startsWith('/') && (ch.includes('гос') || ch === 'gov' || ch === 'state');
+
+      if (isRadioCmd || isDepCmd || isGovCmd || isRadioCh || isDepCh || isGovCh) {
         if (e) {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -751,15 +833,15 @@
         const rankTitle = p.factionRankTitle || `Ранг ${p.factionRank || 1}`;
         const dept = p.factionDept || 'Основной отдел';
 
-        if (isRadioCmd || ['radio', 'faction', 'r'].includes(tab)) {
+        if (isRadioCmd || isRadioCh) {
           const msg = isRadioCmd ? raw.replace(/^\/(r|к)\s*/i, '').trim() : raw;
           if (msg) window.VLChat?.addMessage(`[R] [${org}] ${name}, ${rankTitle} (${dept}): ${msg}`, '#4ADE80');
-        } else if (isDepCmd || ['dep', 'department', 'd'].includes(tab)) {
+        } else if (isDepCmd || isDepCh) {
           const msg = isDepCmd ? raw.replace(/^\/(d|в)\s*/i, '').trim() : raw;
           if (msg) window.VLChat?.addMessage(`[D] [${org}] ${name}: ${msg}`, '#38BDF8');
-        } else if (isGovCmd || ['gov', 'state'].includes(tab)) {
+        } else if (isGovCmd || isGovCh) {
           const msg = isGovCmd ? raw.replace(/^\/gov\s*/i, '').trim() : raw;
-          if (msg) window.VLChat?.addMessage(msg, '#1E40AF');
+          if (msg) window.VLChat?.addMessage(msg, '#1E3A8A');
         }
         return;
       }
