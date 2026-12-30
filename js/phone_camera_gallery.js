@@ -102,7 +102,6 @@
         gap: 7px;
       }
 
-      /* Полоска фильтров */
       .vl-cam-filters {
         display: flex;
         gap: 4px;
@@ -134,7 +133,6 @@
         font-weight: 800;
       }
 
-      /* Переключатель режима Фото / Видео */
       .vl-cam-modes {
         display: flex;
         justify-content: center;
@@ -155,7 +153,6 @@
         color: #facc15;
       }
 
-      /* Нижний ряд: Галерея | Кнопка Спуска | Смена оборота (Штатив) */
       .vl-cam-controls {
         display: flex;
         align-items: center;
@@ -219,7 +216,6 @@
         background: #ef4444;
       }
 
-      /* Сетка Галереи */
       .vl-gal-tabs {
         display: flex;
         gap: 5px;
@@ -294,8 +290,8 @@
   }
   const VLPhoneCamera = {
     isActive: false,
-    mode: 'photo', // 'photo' | 'video'
-    tripodMode: false, // false = селфи по пояс на фоне мира; true = штатив на земле в мире
+    mode: 'photo',
+    tripodMode: false,
     tripodPos: { x: 0, y: 0 },
     filterId: 'none',
     rafId: null,
@@ -325,7 +321,6 @@
       return f ? f.css : 'none';
     },
 
-    // Отрисовка штатива со смартфоном прямо на земле в игровом мире при обратной съёмке
     renderTripodInWorld(frame) {
       if (!this.isActive || !this.tripodMode || !frame || !frame.ctx) return;
       const { ctx, width, camX, camY, anchorScreenY } = frame;
@@ -333,13 +328,11 @@
       const sy = Math.round(anchorScreenY + (this.tripodPos.y - camY));
 
       ctx.save();
-      // Тень штатива на асфальте
       ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
       ctx.beginPath();
       ctx.ellipse(sx, sy + 2, 14, 5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Три металлические ножки штатива
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 2.4;
       ctx.beginPath();
@@ -351,7 +344,6 @@
       ctx.lineTo(sx, sy + 3);
       ctx.stroke();
 
-      // Центральная штанга
       ctx.strokeStyle = '#64748b';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -359,7 +351,6 @@
       ctx.lineTo(sx, sy - 38);
       ctx.stroke();
 
-      // Закреплённый смартфон на штативе
       ctx.fillStyle = '#0f172a';
       ctx.strokeStyle = '#94a3b8';
       ctx.lineWidth = 1.2;
@@ -368,13 +359,11 @@
       ctx.fill();
       ctx.stroke();
 
-      // Светящийся объектив / индикатор записи
       ctx.fillStyle = this.isRecording ? '#ef4444' : '#38bdf8';
       ctx.beginPath();
       ctx.arc(sx, sy - 43, 2.1, 0, Math.PI * 2);
       ctx.fill();
 
-      // Подпись над штативом
       ctx.font = '700 9px Montserrat, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
@@ -382,8 +371,7 @@
       ctx.restore();
     },
 
-    // Плавный рендер каждого кадра видоискателя (60 FPS)
-     renderViewfinderFrame(canvas) {
+    renderViewfinderFrame(canvas) {
       if (!canvas) return;
       const w = 360;
       const h = 640;
@@ -418,7 +406,6 @@
         const gh = gameCanvas.height;
         const cropW = Math.min(gw, Math.round(gh * 0.52));
         const cropH = Math.min(gh, Math.round(cropW * (h / w)));
-        // Берём участок мира чуть левее центра, чтобы в фон не попадал маленький спрайт игрока
         const sx = Math.max(0, Math.min(gw - cropW, Math.round(gw * 0.28 - cropW * 0.5)));
         const sy = Math.max(0, Math.min(gh - cropH, Math.round(gh * 0.50 - cropH * 0.58)));
 
@@ -432,30 +419,6 @@
           ctx.save();
           ctx.translate(w * 0.5, h * 1.18);
           ctx.scale(5.4, 5.4);
-          VLCharacterRenderer.drawFrontOrBack(
-            ctx,
-            'down',
-            app,
-            move.active ? Math.sin(walkPhase) * 0.45 : 0,
-            move.active ? Math.abs(Math.cos(walkPhase)) * 1.1 : 0,
-            (p.crouchAmount || 0) * 5,
-            false
-          );
-          ctx.restore();
-        }
-      } else {
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(0, 0, w, h);
-      }
-
-      ctx.restore();
-    },
-
-          // Масштабируем персонажа так, чтобы он был ровно по пояс в нижней части кадра
-          ctx.save();
-          ctx.translate(w * 0.5, h * 1.18);
-          ctx.scale(5.4, 5.4);
-          // Вызываем отрисовку без плашки ника (name пустой -> скрываем плашку ниже)
           VLCharacterRenderer.drawFrontOrBack(
             ctx,
             'down',
@@ -555,7 +518,6 @@
       `);
 
       if (!body) return;
-      // Убираем внутренние отступы app-body, чтобы видоискатель занимал весь экран приложения
       body.style.padding = '0';
       body.style.overflow = 'hidden';
 
@@ -563,7 +525,6 @@
       this.updateTripodIndicators();
       this.startLivePreview();
 
-      // Выбор фильтра в реальном времени
       body.querySelectorAll('.vl-cam-flt-btn').forEach((btn) => {
         btn.onclick = () => {
           this.filterId = btn.dataset.flt;
@@ -571,7 +532,6 @@
         };
       });
 
-      // Переключение Фото / Видео
       body.querySelectorAll('.vl-cam-mode-tab').forEach((tab) => {
         tab.onclick = () => {
           if (this.isRecording) return;
@@ -582,7 +542,6 @@
         };
       });
 
-      // Кнопка «Смена оборота» -> Ставит телефон на штатив в мире или забирает обратно в руки
       document.getElementById('vl-cam-flip').onclick = () => {
         if (this.isRecording) return;
         this.tripodMode = !this.tripodMode;
@@ -600,13 +559,11 @@
         this.updateTripodIndicators();
       };
 
-      // Переход в Галерею
       document.getElementById('vl-cam-to-gal').onclick = () => {
         this.cleanup();
         VLPhoneGallery.openGalleryApp();
       };
 
-      // Спуск затвора (Фото или плавное Видео)
       document.getElementById('vl-cam-shutter').onclick = () => {
         if (this.mode === 'photo') {
           this.capturePhoto();
@@ -629,7 +586,6 @@
       const canvas = document.getElementById('vl-cam-canvas');
       if (!canvas) return;
 
-      // Эффект вспышки
       const flash = document.getElementById('vl-cam-flash');
       if (flash) {
         flash.style.opacity = '0.9';
@@ -652,7 +608,6 @@
       if (!canvas || typeof canvas.captureStream !== 'function') return;
 
       try {
-        // Плавный видеопоток 30 FPS в высоком качестве
         const stream = canvas.captureStream(30);
         const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
           ? 'video/webm;codecs=vp9'
@@ -722,6 +677,7 @@
         } catch (e) {}
       }
     },
+
     bindEvents() {
       if (window.VLBus) {
         VLBus.on('phone:open_camera', () => this.openCameraApp());
@@ -729,7 +685,6 @@
         VLBus.on('world:rendered', (frame) => this.renderTripodInWorld(frame));
       }
 
-      // При нажатии кнопки «Домой» или закрытии телефона убираем штатив и останавливаем видоискатель
       document.getElementById('vl-phone-home-btn')?.addEventListener('click', () => this.cleanup());
       document.getElementById('vl-phone-btn-power')?.addEventListener('click', () => this.cleanup());
     },
@@ -737,7 +692,7 @@
 
   const VLPhoneGallery = {
     items: [],
-    tab: 'all', // 'all' | 'favorites'
+    tab: 'all',
     viewingId: null,
 
     addMedia(item) {
@@ -752,7 +707,6 @@
     openGalleryApp() {
       if (!window.VLPhoneApps) return;
 
-      // Полноэкранный просмотр выбранного фото или плавного видео
       if (this.viewingId) {
         const item = this.items.find((m) => m.id === this.viewingId);
         if (!item) {
@@ -805,7 +759,6 @@
         return;
       }
 
-      // Сетка Галереи с вкладками «Все» и папка «Избранное»
       const list = this.tab === 'favorites'
         ? this.items.filter((m) => m.favorite)
         : this.items;
