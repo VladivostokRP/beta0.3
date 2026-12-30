@@ -194,13 +194,17 @@
     const shuffled = [...RANDOM_ITEMS_POOL].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, count).map((item) => ({ ...item }));
   }
+
+  function num(val, fallback) {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : fallback;
+  }
   const VLWorldUpdate = {
-    // Мировые границы compact-улицы (небо откреплено от камеры, асфальт компактный по высоте!)
     worldBounds: {
-      topSidewalkY: -95,    // Верхняя кромка тротуара (выше — городской горизонт и небо)
-      roadTopY: -28,        // Верхний бордюр проезжей части
-      roadBottomY: 112,     // Нижний бордюр проезжей части (компактная дорога высотой 140px вместо 400px)
-      bottomSidewalkY: 175, // Нижний край набережной/тротуара
+      topSidewalkY: -95,
+      roadTopY: -28,
+      roadBottomY: 112,
+      bottomSidewalkY: 175,
     },
 
     init() {
@@ -208,7 +212,6 @@
       this.enforceWorldWalkBounds();
     },
 
-    // Привязываем небо и городской силуэт к мировым координатам и делаем асфальт компактным по высоте
     patchWorldRenderer() {
       if (!window.VLWorld || typeof VLWorld.render !== 'function') {
         setTimeout(() => this.patchWorldRenderer(), 80);
@@ -216,15 +219,46 @@
       }
 
       const self = this;
-      VLWorld.render = function (ctx, width, height, camX, camY, anchorScreenY) {
+      VLWorld.render = function (...args) {
+        // Универсальный разбор аргументов вызова из core.js (объект кадра или позиционные параметры)
+        let ctx = null;
+        let width = window.innerWidth || 1280;
+        let height = window.innerHeight || 720;
+        let camX = num(window.VLCore?.camera?.x ?? window.VLCore?.player?.x, 0);
+        let camY = num(window.VLCore?.camera?.y ?? window.VLCore?.player?.y, 0);
+        let anchorScreenY = Math.round(height * 0.58);
+
+        if (args[0] && typeof args[0].createLinearGradient === 'function') {
+          ctx = args[0];
+          width = num(args[1], width);
+          height = num(args[2], height);
+          camX = num(args[3], camX);
+          camY = num(args[4], camY);
+          anchorScreenY = num(args[5], anchorScreenY);
+        } else if (args[0] && typeof args[0] === 'object') {
+          const f = args[0];
+          ctx = f.ctx || window.VLCore?.ctx;
+          width = num(f.width, width);
+          height = num(f.height, height);
+          camX = num(f.camX, camX);
+          camY = num(f.camY, camY);
+          anchorScreenY = num(f.anchorScreenY, anchorScreenY);
+        } else {
+          ctx = window.VLCore?.ctx || document.querySelector('canvas')?.getContext('2d');
+        }
+
+        if (!ctx || typeof ctx.createLinearGradient !== 'function') return;
+
         const b = self.worldBounds;
-        const hour = window.VLTime?.hour ?? 12;
+        const hour = num(window.VLTime?.hour, 12);
         const isNight = hour >= 21 || hour < 6;
         const isSunset = (hour >= 18 && hour < 21) || (hour >= 6 && hour < 8);
 
         // 1. Небо (откреплено от камеры — плавно сдвигается по мировому camY)
         const skyOffsetY = Math.max(-140, Math.min(180, -camY * 0.45));
-        const skyGrad = ctx.createLinearGradient(0, skyOffsetY, 0, height * 0.72 + skyOffsetY);
+        const y0 = num(skyOffsetY, 0);
+        const y1 = num(height * 0.72 + skyOffsetY, 500);
+        const skyGrad = ctx.createLinearGradient(0, y0, 0, y1);
         if (isNight) {
           skyGrad.addColorStop(0, '#040916');
           skyGrad.addColorStop(1, '#0f1d38');
@@ -240,12 +274,10 @@
         ctx.fillStyle = skyGrad;
         ctx.fillRect(0, 0, width, height);
 
-        // Мировая Y-позиция горизонта (откреплена от экрана — едет вместе с миром!)
         const horizonScreenY = Math.round(anchorScreenY + (b.topSidewalkY - camY));
 
-        // 2. Дальние сопки и силуэты зданий Владивостока (привязаны к horizonScreenY)
+        // 2. Дальние сопки и силуэты зданий Владивостока (привязаны к мировым координатам)
         if (horizonScreenY > -180) {
-          // Облака / звёзды в небе
           ctx.fillStyle = isNight ? 'rgba(255, 255, 255, 0.55)' : 'rgba(255, 255, 255, 0.42)';
           for (let i = -2; i <= 6; i++) {
             const cx = ((i * 340 - camX * 0.18) % (width + 400));
@@ -262,7 +294,6 @@
             }
           }
 
-          // Сопки на дальнем плане
           ctx.fillStyle = isNight ? '#0b1528' : '#4b6b58';
           ctx.beginPath();
           ctx.moveTo(0, horizonScreenY);
@@ -274,7 +305,6 @@
           ctx.closePath();
           ctx.fill();
 
-          // Городской квартал вдоль верхнего тротуара
           const blockW = 130;
           const startCol = Math.floor((camX * 0.65 - width / 2) / blockW) - 1;
           const endCol = startCol + Math.ceil(width / blockW) + 3;
@@ -288,7 +318,6 @@
             ctx.fillStyle = isNight ? '#111827' : (col % 2 === 0 ? '#334155' : '#3f4e63');
             ctx.fillRect(bx + 4, by, blockW - 8, bHeight);
 
-            // Окна зданий
             ctx.fillStyle = isNight ? 'rgba(250, 204, 21, 0.72)' : 'rgba(186, 230, 253, 0.45)';
             for (let wy = by + 10; wy < horizonScreenY - 12; wy += 16) {
               for (let wx = bx + 14; wx < bx + blockW - 18; wx += 18) {
@@ -300,39 +329,34 @@
           }
         }
 
-        // 3. Компактный по высоте асфальт и тротуары (строго в мировых координатах b.topSidewalkY .. b.bottomSidewalkY)
+        // 3. Компактный по высоте асфальт и тротуары
         const topSwScreenY = Math.round(anchorScreenY + (b.topSidewalkY - camY));
         const roadTopScreenY = Math.round(anchorScreenY + (b.roadTopY - camY));
         const roadBotScreenY = Math.round(anchorScreenY + (b.roadBottomY - camY));
         const botSwScreenY = Math.round(anchorScreenY + (b.bottomSidewalkY - camY));
 
-        // Нижний фон (залив Амурский / нижний склон ниже набережной)
         if (botSwScreenY < height) {
-          const seaGrad = ctx.createLinearGradient(0, botSwScreenY, 0, height);
+          const seaTop = Math.max(0, Math.min(height, botSwScreenY));
+          const seaGrad = ctx.createLinearGradient(0, seaTop, 0, height);
           seaGrad.addColorStop(0, isNight ? '#071426' : '#1e3a8a');
           seaGrad.addColorStop(1, isNight ? '#030812' : '#172554');
           ctx.fillStyle = seaGrad;
           ctx.fillRect(0, botSwScreenY, width, height - botSwScreenY);
         }
 
-        // Верхний тротуар
         ctx.fillStyle = isNight ? '#27303f' : '#64748b';
         ctx.fillRect(0, topSwScreenY, width, roadTopScreenY - topSwScreenY);
 
-        // Компактная проезжая часть (асфальт)
         ctx.fillStyle = isNight ? '#161b24' : '#333b48';
         ctx.fillRect(0, roadTopScreenY, width, roadBotScreenY - roadTopScreenY);
 
-        // Нижний тротуар (набережная)
         ctx.fillStyle = isNight ? '#27303f' : '#64748b';
         ctx.fillRect(0, roadBotScreenY, width, botSwScreenY - roadBotScreenY);
 
-        // Бордюры и белые ограждения набережной
         ctx.fillStyle = '#94a3b8';
         ctx.fillRect(0, roadTopScreenY - 3, width, 4);
         ctx.fillRect(0, roadBotScreenY - 1, width, 4);
 
-        // Пунктирная осевая разметка дороги
         const midRoadY = Math.round((roadTopScreenY + roadBotScreenY) / 2);
         ctx.fillStyle = 'rgba(248, 250, 252, 0.78)';
         const dashStep = 76;
@@ -341,7 +365,6 @@
           ctx.fillRect(Math.round(dx), midRoadY - 2, 38, 3);
         }
 
-        // Уличные фонари вдоль верхнего тротуара
         const lampStep = 240;
         const lampOffset = -((camX % lampStep) + lampStep) % lampStep;
         for (let lx = lampOffset - lampStep; lx < width + lampStep; lx += lampStep) {
@@ -364,7 +387,6 @@
       };
     },
 
-    // Не даём ни игроку, ни ботам уходить выше верхнего тротуара (в небо) или падать в воду ниже набережной
     enforceWorldWalkBounds() {
       const clampLoop = () => {
         const b = this.worldBounds;
@@ -617,7 +639,6 @@
           if (npc.aiTimer <= 0) {
             npc.aiState = 'walk';
             npc.aiTimer = 2.5 + Math.random() * 4.0;
-            // Прогулка преимущественно вдоль тротуаров (верхнего или нижнего)
             const walkSidewalkY = Math.random() < 0.55
               ? (b.topSidewalkY + 22 + Math.random() * 26)
               : (b.roadBottomY + 14 + Math.random() * 26);
@@ -1032,9 +1053,13 @@
     VLCommands.register('/ap', '', 'Показать полный список всех команд проекта', (args, chat) => {
       const combined = [...TRACKED_COMMANDS];
       const rawStore = VLCommands.commands || VLCommands.registry || VLCommands._commands || VLCommands.list;
-      if (rawStore instanceof Map) rawStore.forEach((v) => combined.push(v));
-      else if (Array.isArray(rawStore)) combined.push(...rawStore);
-      else if (rawStore && typeof rawStore === 'object') combined.push(...Object.values(rawStore));
+      if (rawStore instanceof Map) {
+        rawStore.forEach((v) => combined.push(v));
+      } else if (Array.isArray(rawStore)) {
+        combined.push(...rawStore);
+      } else if (rawStore && typeof rawStore === 'object') {
+        combined.push(...Object.values(rawStore));
+      }
 
       const unique = [];
       const seen = new Set();
