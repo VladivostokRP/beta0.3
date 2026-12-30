@@ -194,21 +194,51 @@
     const shuffled = [...RANDOM_ITEMS_POOL].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, count).map((item) => ({ ...item }));
   }
+  // Единая система плавного скрытия объектов, NPC, будущих домов и машин у линии горизонта асфальта
+  const VLHorizonClipper = {
+    getHorizonInfo(canvasHeight) {
+      const h = canvasHeight || window.innerHeight || 720;
+      const horizonY = (window.VLWorld && typeof VLWorld.horizonScreenY === 'number')
+        ? VLWorld.horizonScreenY
+        : Math.round(h * 0.36);
+      return {
+        horizonY,
+        fadeZone: 54,
+      };
+    },
 
-  function getEntityElevation(ent) {
-    if (!ent) return 0;
-    if (typeof ent.floor === 'number') return ent.floor * 100;
-    if (window.VLWorld && typeof VLWorld.getGroundZ === 'function') return VLWorld.getGroundZ(ent.x || 0, ent.y || 0);
-    if (window.VLWorld && typeof VLWorld.getElevation === 'function') return VLWorld.getElevation(ent.x || 0, ent.y || 0);
-    return Number(ent.z) || 0;
-  }
+    // Возвращает прозрачность (0..1) для любого объекта на мировой координате worldY
+    computeWorldOpacity(worldY, camY, anchorScreenY, canvasHeight) {
+      const { horizonY, fadeZone } = this.getHorizonInfo(canvasHeight);
+      const screenY = anchorScreenY + (worldY - camY);
+      if (screenY <= horizonY) return 0;
+      if (screenY < horizonY + fadeZone) {
+        return Math.max(0, Math.min(1, (screenY - horizonY) / fadeZone));
+      }
+      return 1;
+    },
+
+    // Применяет отсечение на 2D-контексте строго ниже линии горизонта асфальта (для будущих домов, машин и пропов)
+    beginAsphaltClip(ctx, canvasWidth, canvasHeight) {
+      const { horizonY } = this.getHorizonInfo(canvasHeight);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, horizonY, canvasWidth, canvasHeight - horizonY);
+      ctx.clip();
+    },
+
+    endAsphaltClip(ctx) {
+      ctx.restore();
+    },
+  };
+
   const VLNpcManager = {
     nextId: 100,
 
     init() {
       this.syncFactionsCatalog();
       this.registerFactionDocInspection();
-      this.installLevelOcclusionAndLoop();
+      this.installHorizonRenderAndLoop();
     },
 
     syncFactionsCatalog() {
@@ -260,7 +290,6 @@
       const firstPool = isFemale ? FEMALE_FIRST_NAMES : MALE_FIRST_NAMES;
       const lastPool = isFemale ? FEMALE_LAST_NAMES : MALE_LAST_NAMES;
 
-      // Сначала стараемся подобрать полностью уникальную фамилию, чтобы не было однофамильцев
       for (let attempt = 0; attempt < 120; attempt++) {
         const fn = firstPool[Math.floor(Math.random() * firstPool.length)];
         const ln = lastPool[Math.floor(Math.random() * lastPool.length)];
@@ -282,7 +311,7 @@
 
     spawnBot({ genderMode, customName } = {}) {
       if (!window.VLCharacters || !Array.isArray(VLCharacters.npcs)) return null;
-      const p = window.VLCore?.player || { x: 0, y: 0, z: 0, floor: 0 };
+      const p = window.VLCore?.player || { x: 0, y: 0, z: 0 };
 
       let isFemale = false;
       if (genderMode === 'female') isFemale = true;
@@ -304,8 +333,7 @@
         _realName: fullName, _realShortName: fullName,
         gender: isFemale ? 'Женский' : 'Мужской',
         age: 19 + Math.floor(Math.random() * 28),
-        x: spawnX, y: spawnY, z: p.z || 0, floor: p.floor ?? 0,
-        spawnElevation: getEntityElevation(p),
+        x: spawnX, y: spawnY, z: p.z || 0,
         dir: dirs[Math.floor(Math.random() * dirs.length)],
         health: 100,
         cash: 800 + Math.floor(Math.random() * 14000),
@@ -316,7 +344,7 @@
         civilianAppearance: JSON.parse(JSON.stringify(civAppearance)),
         appearance: civAppearance,
         aiState: 'idle', aiTimer: 1.5 + Math.random() * 3.5, aiTargetX: spawnX, aiTargetY: spawnY,
-        walkPhase: Math.random() * 6, isMoving: false, aiHold: false, isMasked: false, _hiddenByLevel: false,
+        walkPhase: Math.random() * 6, isMoving: false, aiHold: false, isMasked: false,
       };
 
       if (window.VLDocuments && typeof VLDocuments.ensureEntityDocs === 'function') {
@@ -439,42 +467,33 @@
       });
     },
 
-    installLevelOcclusionAndLoop() {
-      let lastT = performance.now();
-
+    // Плавное отсечение и затухание ботов/объектов по той же линии горизонта, где заканчивается асфальт!
+    installHorizonRenderAndLoop() {
       if (window.VLCharacters && typeof VLCharacters.render === 'function') {
         const origCharRender = VLCharacters.render.bind(VLCharacters);
-        VLCharacters.render = function (...args) {
-          const p = window.VLCore?.player;
+        VLCharacters.render = function (ctx, width, height, camX, camY, anchorScreenY, ...rest) {
           const allNpcs = Array.isArray(this.npcs) ? [...this.npcs] : [];
-          if (p && allNpcs.length) {
-            const pElev = getEntityElevation(p);
+          if (allNpcs.length && ctx) {
+            // Фильтруем ботов, которые ушли вверх за границу асфальта (оставляя только тех, кто ниже горизонта)
             this.npcs = allNpcs.filter((npc) => {
-              const nElev = typeof npc.spawnElevation === 'number' ? npc.spawnElevation : getEntityElevation(npc);
-              const sameFloor = (npc.floor ?? 0) === (p.floor ?? 0);
-              const closeHeight = Math.abs(nElev - pElev) <= 32;
-              npc._hiddenByLevel = !(sameFloor && closeHeight);
-              return !npc._hiddenByLevel;
+              const alpha = VLHorizonClipper.computeWorldOpacity(npc.y || 0, camY, anchorScreenY, height);
+              npc._horizonAlpha = alpha;
+              return alpha > 0.02;
             });
+
+            // Накладываем маску отсечения по линии горизонта асфальта, чтобы даже плашки/головы не торчали в небе
+            VLHorizonClipper.beginAsphaltClip(ctx, width, height);
+            const res = origCharRender(ctx, width, height, camX, camY, anchorScreenY, ...rest);
+            VLHorizonClipper.endAsphaltClip(ctx);
+
+            this.npcs = allNpcs;
+            return res;
           }
-          const res = origCharRender(...args);
-          if (allNpcs.length) this.npcs = allNpcs;
-          return res;
+          return origCharRender(ctx, width, height, camX, camY, anchorScreenY, ...rest);
         };
       }
 
-      if (window.VLWorld && typeof VLWorld.renderObjects === 'function') {
-        const origRenderObjs = VLWorld.renderObjects.bind(VLWorld);
-        VLWorld.renderObjects = function (...args) {
-          const p = window.VLCore?.player;
-          const pElev = getEntityElevation(p);
-          if (p && (pElev < -25 || (typeof p.floor === 'number' && p.floor < 0))) {
-            return;
-          }
-          return origRenderObjs(...args);
-        };
-      }
-
+      let lastT = performance.now();
       const tick = (now) => {
         const dt = Math.min(0.1, (now - lastT) / 1000);
         lastT = now;
@@ -568,10 +587,9 @@
       const words = norm.split(/[^а-яa-z0-9]+/).filter(Boolean);
 
       let namedMatch = null;
-      let namedBestDist = 260;
+      let namedBestDist = 340;
 
       VLCharacters.npcs.forEach((npc) => {
-        if (npc._hiddenByLevel) return;
         const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
         if (dist > namedBestDist || npc.isMasked) return;
 
@@ -585,15 +603,14 @@
 
       if (namedMatch) return namedMatch;
 
-      if (window.VLRadial && VLRadial.selectedTarget && !VLRadial.selectedTarget._hiddenByLevel) {
+      if (window.VLRadial && VLRadial.selectedTarget) {
         const dSel = Math.hypot((VLRadial.selectedTarget.x || 0) - (p.x || 0), (VLRadial.selectedTarget.y || 0) - (p.y || 0));
-        if (dSel <= 220) return VLRadial.selectedTarget;
+        if (dSel <= 260) return VLRadial.selectedTarget;
       }
 
       let nearest = null;
-      let minDist = 145;
+      let minDist = 190;
       VLCharacters.npcs.forEach((npc) => {
-        if (npc._hiddenByLevel) return;
         const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
         if (dist <= minDist) {
           minDist = dist;
@@ -622,7 +639,7 @@
     npcSay(npc, text) {
       if (!window.VLChat) return;
       const speaker = npc.isMasked ? `Гражданин [${npc.id}]` : `${npc.name} [${npc.id}]`;
-      VLChat.addMessage(`${speaker}: ${text}`, '#F8FAFC');
+      VLChat.addMessage(`${speaker} говорит: ${text}`, '#F8FAFC');
     },
 
     processPhraseForNpc(rawText) {
@@ -676,7 +693,7 @@
       if (/\b(сними|убери)\s+маск/.test(norm)) {
         npc.aiHold = true;
         VLMaskSystem.setMask(npc, false);
-        if (window.VLChat) VLChat.addMessage(`* ${npc.name} [${npc.id}] снял маску с лица.`, '#E09EFF');
+        if (window.VLChat) VLChat.addMessage(`* ${npc._realName || npc.name} [${npc.id}] снял маску с лица.`, '#E09EFF');
         return;
       }
 
@@ -742,10 +759,27 @@
   function installAbsoluteChatInterceptor() {
     const input = document.getElementById('vl-chat-input');
     const sendBtn = document.getElementById('vl-chat-send');
-    if (!input) {
+    if (!input || !window.VLChat) {
       setTimeout(installAbsoluteChatInterceptor, 80);
       return;
     }
+
+    const prevAdd = VLChat.addMessage.bind(VLChat);
+    VLChat.addMessage = function (text, color) {
+      const res = prevAdd(text, color);
+      if (typeof text === 'string' && text.includes('говорит:')) {
+        const idx = text.indexOf('говорит:');
+        const speakerPart = text.slice(0, idx);
+        const phrase = text.slice(idx + 8).replace(/<[^>]*>/g, '').trim();
+        const p = window.VLCore?.player;
+        const myRealName = p?._realShortName || p?._realName || 'Денис Вишневский';
+
+        if (phrase && (speakerPart.includes(myRealName) || speakerPart.includes(`Гражданин [${p?.id || 1}]`))) {
+          setTimeout(() => VLNpcVoiceController.processPhraseForNpc(phrase), 150);
+        }
+      }
+      return res;
+    };
 
     const getSelectedChannel = () => {
       const activePill = document.querySelector('.vl-chat-tab.active, .vl-chat-pill.active, [data-channel].active');
@@ -763,7 +797,7 @@
         if (!p || !p.factionId) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          window.VLChat?.addMessage('[Система] Не доступно', '#EF4444');
+          prevAdd('[Система] Не доступно', '#EF4444');
         }
       }
     }, true);
@@ -790,33 +824,28 @@
           e.stopImmediatePropagation();
         }
         input.value = '';
-        if (window.VLChat && typeof VLChat.closeInput === 'function') VLChat.closeInput();
+        if (typeof VLChat.closeInput === 'function') VLChat.closeInput();
 
         if (!hasFaction) {
-          window.VLChat?.addMessage('[Система] Не доступно', '#EF4444');
+          prevAdd('[Система] Не доступно', '#EF4444');
           return;
         }
 
         const org = p.factionName || 'Организация';
-        const name = p._realShortName || p.shortName || 'Денис Вишневский';
+        const name = p._realShortName || p._realName || 'Денис Вишневский';
         const rankTitle = p.factionRankTitle || `Ранг ${p.factionRank || 1}`;
         const dept = p.factionDept || 'Основной отдел';
 
         if (isRadioCmd || isRadioCh) {
           const msg = isRadioCmd ? raw.replace(/^\/(r|к)\s*/i, '').trim() : raw;
-          if (msg) window.VLChat?.addMessage(`[R] [${org}] ${name}, ${rankTitle} (${dept}): ${msg}`, '#4ADE80');
+          if (msg) prevAdd(`[R] [${org}] ${name}, ${rankTitle} (${dept}): ${msg}`, '#4ADE80');
         } else if (isDepCmd || isDepCh) {
           const msg = isDepCmd ? raw.replace(/^\/(d|в)\s*/i, '').trim() : raw;
-          if (msg) window.VLChat?.addMessage(`[D] [${org}] ${name}: ${msg}`, '#38BDF8');
+          if (msg) prevAdd(`[D] [${org}] ${name}: ${msg}`, '#38BDF8');
         } else if (isGovCmd || isGovCh) {
           const msg = isGovCmd ? raw.replace(/^\/gov\s*/i, '').trim() : raw;
-          if (msg) window.VLChat?.addMessage(msg, '#1E3A8A');
+          if (msg) prevAdd(msg, '#1E3A8A');
         }
-        return;
-      }
-
-      if (!raw.startsWith('/')) {
-        setTimeout(() => VLNpcVoiceController.processPhraseForNpc(raw), 180);
       }
     };
 
@@ -828,6 +857,16 @@
       sendBtn.addEventListener('click', (e) => handleSubmission(e), true);
     }
   }
+  function getAllRegisteredCommands() {
+    if (!window.VLCommands) return [];
+    const rawStore = VLCommands.commands || VLCommands.registry || VLCommands._commands || VLCommands.list;
+    if (!rawStore) return [];
+    if (rawStore instanceof Map) return Array.from(rawStore.values());
+    if (Array.isArray(rawStore)) return rawStore;
+    if (typeof rawStore === 'object') return Object.values(rawStore);
+    return [];
+  }
+
   function registerAllCommands() {
     if (!window.VLCommands) {
       setTimeout(registerAllCommands, 80);
@@ -835,12 +874,12 @@
     }
 
     VLCommands.register('/ap', '', 'Показать полный список всех команд проекта', (args, chat) => {
-      const reg = VLCommands.registry || {};
-      const entries = Object.values(reg);
+      const entries = getAllRegisteredCommands();
       chat.addMessage(`=== ВСЕ КОМАНДЫ ПРОЕКТА (${entries.length}) ===`, '#FACC15');
       const seen = new Set();
       entries.forEach((item) => {
-        const line = `${item.cmd}${item.usage ? ' ' + item.usage : ''} — ${item.desc}`;
+        if (!item || !item.cmd) return;
+        const line = `${item.cmd}${item.usage ? ' ' + item.usage : ''} — ${item.desc || ''}`;
         if (!seen.has(line)) {
           seen.add(line);
           chat.addMessage(`• ${line}`, '#E2E8F0');
@@ -937,6 +976,7 @@
   }
 
   window.VL_FACTION_CATALOG = FACTION_CATALOG;
+  window.VLHorizonClipper = VLHorizonClipper;
   window.VLNpcManager = VLNpcManager;
   window.VLMaskSystem = VLMaskSystem;
   window.VLNpcVoiceController = VLNpcVoiceController;
