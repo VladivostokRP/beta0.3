@@ -48,9 +48,7 @@
   };
 
   const VLTime = {
-    // Старт: 01.01.2027 11:00:00
     timestampMs: new Date(2027, 0, 1, 11, 0, 0).getTime(),
-    // 1 игровой час (3600 с) = 2 реальные минуты (120 с) -> множитель 30
     timeScale: 30,
     weather: 'clear',
     temperature: -11,
@@ -125,7 +123,6 @@
       const season = this.getSeason(d.getMonth());
       const hourFloat = d.getHours() + d.getMinutes() / 60;
 
-      // Расчёт освещённости (0.0 — глубокая ночь, 1.0 — яркий день)
       let daylight = 1.0;
       if (hourFloat < 5.5 || hourFloat >= 21.5) {
         daylight = 0.14;
@@ -138,7 +135,6 @@
       if (this.weather === 'cloudy' || this.weather === 'fog') daylight *= 0.84;
       if (this.weather === 'rain' || this.weather === 'snow') daylight *= 0.76;
 
-      // Оттенок неба / светофильтр сцен
       let skyTint = 'rgba(255, 255, 255, 0)';
       if (hourFloat >= 5.5 && hourFloat < 8.0) {
         skyTint = 'rgba(255, 198, 156, 0.16)';
@@ -250,14 +246,17 @@
       bank: 0,
       health: 100,
       hunger: 85,
+      energy: 94,
+      bodyTemp: 36.6,
       stamina: 100,
       wanted: 0,
+      inInterior: false,
       locationId: 'railway_square',
       locationName: 'Привокзальная площадь',
       x: 0,
       y: 0,
       dir: 'down',
-      speed: 115,
+      speed: 125,
       equipped: {
         head: hat,
         top: top,
@@ -275,7 +274,7 @@
 
     init() {
       window.addEventListener('keydown', (e) => {
-        if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
         this.keys[e.code] = true;
         if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.sprint = true;
         if (e.code === 'KeyE' || e.code === 'Enter') VLBus.emit('input:interact');
@@ -332,6 +331,9 @@
       this.weatherCanvas = document.getElementById('weather-canvas');
       this.weatherCtx = this.weatherCanvas.getContext('2d');
 
+      this.resizeCanvases();
+      window.addEventListener('resize', () => this.resizeCanvases());
+
       const saved = this.load();
       VLTime.init(saved?.time || null);
       this.player = saved?.player || createDefaultPlayer();
@@ -346,6 +348,20 @@
 
       this._lastFrameMs = performance.now();
       requestAnimationFrame((t) => this.loop(t));
+    },
+
+    resizeCanvases() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (this.worldCanvas) {
+        this.worldCanvas.width = w;
+        this.worldCanvas.height = h;
+      }
+      if (this.weatherCanvas) {
+        this.weatherCanvas.width = w;
+        this.weatherCanvas.height = h;
+      }
+      VLBus.emit('viewport:resize', { width: w, height: h });
     },
 
     registerScene(sceneObj) {
@@ -443,8 +459,8 @@
         this._activeScene.render(this.worldCtx, w, h, dt, this);
       } else {
         const grad = this.worldCtx.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, '#5a9be6');
-        grad.addColorStop(1, '#dce8f5');
+        grad.addColorStop(0, '#4f93e6');
+        grad.addColorStop(1, '#d7e6f7');
         this.worldCtx.fillStyle = grad;
         this.worldCtx.fillRect(0, 0, w, h);
       }
