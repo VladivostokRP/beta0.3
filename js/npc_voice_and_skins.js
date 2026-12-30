@@ -134,7 +134,7 @@
 
   function buildEntityCallAliases(npc) {
     const aliases = new Set();
-    const full = normalizeText(npc.name);
+    const full = normalizeText(npc._realName || npc.name);
     if (!full) return aliases;
     aliases.add(full);
 
@@ -243,21 +243,40 @@
     },
 
     pickUniqueFullName(isFemale) {
-      const used = new Set();
-      if (window.VLCore?.player?.shortName) used.add(window.VLCore.player.shortName.toLowerCase());
+      const usedFull = new Set();
+      const usedSurnames = new Set();
+      if (window.VLCore?.player?.shortName) usedFull.add(window.VLCore.player.shortName.toLowerCase());
       if (window.VLCharacters && Array.isArray(VLCharacters.npcs)) {
-        VLCharacters.npcs.forEach((n) => { if (n.name) used.add(n.name.toLowerCase()); });
+        VLCharacters.npcs.forEach((n) => {
+          const rn = (n._realName || n.name || '').toLowerCase();
+          if (rn) {
+            usedFull.add(rn);
+            const parts = rn.split(/\s+/);
+            if (parts[1]) usedSurnames.add(parts[1]);
+          }
+        });
       }
 
       const firstPool = isFemale ? FEMALE_FIRST_NAMES : MALE_FIRST_NAMES;
       const lastPool = isFemale ? FEMALE_LAST_NAMES : MALE_LAST_NAMES;
 
+      // Сначала стараемся подобрать полностью уникальную фамилию, чтобы не было однофамильцев
+      for (let attempt = 0; attempt < 120; attempt++) {
+        const fn = firstPool[Math.floor(Math.random() * firstPool.length)];
+        const ln = lastPool[Math.floor(Math.random() * lastPool.length)];
+        const candidate = `${fn} ${ln}`;
+        if (!usedFull.has(candidate.toLowerCase()) && !usedSurnames.has(ln.toLowerCase())) {
+          return candidate;
+        }
+      }
+
       for (let attempt = 0; attempt < 150; attempt++) {
         const fn = firstPool[Math.floor(Math.random() * firstPool.length)];
         const ln = lastPool[Math.floor(Math.random() * lastPool.length)];
         const candidate = `${fn} ${ln}`;
-        if (!used.has(candidate.toLowerCase())) return candidate;
+        if (!usedFull.has(candidate.toLowerCase())) return candidate;
       }
+
       return `${firstPool[0]} ${lastPool[0]} #${this.nextId}`;
     },
 
@@ -282,6 +301,7 @@
 
       const npc = {
         id, name: fullName, shortName: fullName,
+        _realName: fullName, _realShortName: fullName,
         gender: isFemale ? 'Женский' : 'Мужской',
         age: 19 + Math.floor(Math.random() * 28),
         x: spawnX, y: spawnY, z: p.z || 0, floor: p.floor ?? 0,
@@ -339,7 +359,7 @@
           bot.badge = 'Гражданин'; bot.badgeColor = '#475569';
           if (bot.civilianAppearance) bot.appearance = JSON.parse(JSON.stringify(bot.civilianAppearance));
         }
-        return { ok: true, msg: `Бот ${bot.name} [ID ${bot.id}] теперь Гражданин.` };
+        return { ok: true, msg: `Бот ${bot._realName || bot.name} [ID ${bot.id}] теперь Гражданин.` };
       }
 
       const fc = FACTION_CATALOG[key];
@@ -372,7 +392,7 @@
         });
       }
 
-      return { ok: true, msg: `Бот ${bot.name} [ID ${bot.id}] назначен во фракцию «${fc.name}» на ${rank} ранг (${bot.factionRankTitle}).` };
+      return { ok: true, msg: `Бот ${bot._realName || bot.name} [ID ${bot.id}] назначен во фракцию «${fc.name}» на ${rank} ранг (${bot.factionRankTitle}).` };
     },
 
     updateNpcs(dt) {
@@ -467,15 +487,25 @@
   const VLMaskSystem = {
     init() {
       this.patchChatMaskOutput();
-      this.patchCharacterVisualsAndNameplates();
+      this.patchCharacterVisuals();
     },
 
     setMask(entity, state) {
       if (!entity) return;
       entity.isMasked = Boolean(state);
-      if (entity === window.VLCore?.player) {
-        if (!entity._realShortName) entity._realShortName = entity.shortName || 'Денис Вишневский';
-        entity.shortName = entity.isMasked ? 'Гражданин' : entity._realShortName;
+      if (!entity._realName && entity.name && entity.name !== 'Гражданин') {
+        entity._realName = entity.name;
+      }
+      if (!entity._realShortName && entity.shortName && entity.shortName !== 'Гражданин') {
+        entity._realShortName = entity.shortName;
+      }
+
+      if (entity.isMasked) {
+        entity.name = 'Гражданин';
+        entity.shortName = 'Гражданин';
+      } else {
+        if (entity._realName) entity.name = entity._realName;
+        if (entity._realShortName) entity.shortName = entity._realShortName;
       }
     },
 
@@ -489,7 +519,7 @@
       VLChat.addMessage = function (text, color) {
         const p = window.VLCore?.player;
         if (p && p.isMasked && typeof text === 'string') {
-          const fullName = p._realShortName || p.shortName || p.name || 'Денис Вишневский';
+          const fullName = p._realShortName || p._realName || 'Денис Вишневский';
           const escaped = fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
           if (!text.startsWith('[R]') && !text.startsWith('[D]') && !text.startsWith('[Система]')) {
             text = text.replace(new RegExp(`${escaped}\\s*\\[(\\d+)\\]`, 'g'), `Гражданин [$1]`);
@@ -500,7 +530,7 @@
       };
     },
 
-    patchCharacterVisualsAndNameplates() {
+    patchCharacterVisuals() {
       if (window.VLOutfits && typeof VLOutfits.resolvePlayerAppearance === 'function') {
         const origResolve = VLOutfits.resolvePlayerAppearance.bind(VLOutfits);
         VLOutfits.resolvePlayerAppearance = function (player) {
@@ -516,75 +546,16 @@
         VLBus.on('world:updated', () => {
           const p = window.VLCore?.player;
           if (!p) return;
-          if (!p._realShortName && p.shortName && p.shortName !== 'Гражданин') {
-            p._realShortName = p.shortName;
-          }
+          if (!p._realName && p.name && p.name !== 'Гражданин') p._realName = p.name;
+          if (!p._realShortName && p.shortName && p.shortName !== 'Гражданин') p._realShortName = p.shortName;
+
           if (p.isMasked) {
+            p.name = 'Гражданин';
             p.shortName = 'Гражданин';
-          } else if (p.shortName === 'Гражданин' && p._realShortName) {
-            p.shortName = p._realShortName;
+          } else {
+            if (p.name === 'Гражданин' && p._realName) p.name = p._realName;
+            if (p.shortName === 'Гражданин' && p._realShortName) p.shortName = p._realShortName;
           }
-        });
-
-        VLBus.on('world:rendered', (frame) => {
-          if (!frame || !frame.ctx || !window.VLCharacters || !Array.isArray(VLCharacters.npcs)) return;
-          const { ctx, width, camX, camY, anchorScreenY } = frame;
-
-          VLCharacters.npcs.forEach((npc) => {
-            if (npc._hiddenByLevel) return;
-
-            const sx = Math.round(width / 2 + ((npc.x || 0) - camX));
-            const sy = Math.round(anchorScreenY + ((npc.y || 0) - camY));
-            const topY = sy - 64;
-
-            const displayName = npc.isMasked ? 'Гражданин' : (npc.name || 'Гражданин');
-            const badgeText = npc.badge || 'Гражданин';
-            const badgeBg = npc.badgeColor || '#475569';
-            const hpVal = Math.max(0, Math.min(100, Math.round(npc.health ?? 100)));
-
-            ctx.save();
-            ctx.font = '800 12px Montserrat, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-            ctx.fillText(displayName, sx + 1, topY + 1);
-            ctx.fillStyle = '#f8fafc';
-            ctx.fillText(displayName, sx, topY);
-
-            const rowY = topY + 5;
-            ctx.font = '800 9px Montserrat, sans-serif';
-            const idStr = `ID ${npc.id}`;
-            const hpStr = String(hpVal);
-
-            const idW = Math.max(34, ctx.measureText(idStr).width + 10);
-            const badgeW = Math.max(58, ctx.measureText(badgeText).width + 14);
-            const hpW = 28;
-            const totalW = idW + 4 + badgeW + 4 + hpW;
-            let curX = Math.round(sx - totalW / 2);
-
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
-            ctx.beginPath();
-            ctx.roundRect(curX, rowY, idW, 14, 7);
-            ctx.fill();
-            ctx.fillStyle = '#cbd5e1';
-            ctx.fillText(idStr, curX + idW / 2, rowY + 10);
-            curX += idW + 4;
-
-            ctx.fillStyle = badgeBg;
-            ctx.beginPath();
-            ctx.roundRect(curX, rowY, badgeW, 14, 7);
-            ctx.fill();
-            ctx.fillStyle = '#ffffff';
-            ctx.fillText(badgeText, curX + badgeW / 2, rowY + 10);
-            curX += badgeW + 4;
-
-            ctx.fillStyle = hpVal > 30 ? '#15803d' : '#b91c1c';
-            ctx.beginPath();
-            ctx.roundRect(curX, rowY, hpW, 14, 7);
-            ctx.fill();
-            ctx.fillStyle = '#dcfce7';
-            ctx.fillText(hpStr, curX + hpW / 2, rowY + 10);
-            ctx.restore();
-          });
         });
       }
     },
@@ -698,7 +669,7 @@
       if (/\b(надень|одень)\s+маск/.test(norm)) {
         npc.aiHold = true;
         VLMaskSystem.setMask(npc, true);
-        if (window.VLChat) VLChat.addMessage(`* Незнакомец [${npc.id}] надел маску на лицо.`, '#E09EFF');
+        if (window.VLChat) VLChat.addMessage(`* Гражданин [${npc.id}] надел маску на лицо.`, '#E09EFF');
         return;
       }
 
@@ -783,7 +754,6 @@
       return pillText || chatProp;
     };
 
-    // 1. Блокируем сразу при клике на кнопки «ДЕПАРТАМЕНТ», «ГОСВОЛНА», «РАЦИЯ» под полем ввода
     document.addEventListener('click', (e) => {
       const btn = e.target.closest('button, [data-channel], .vl-chat-tab, .vl-chat-pill');
       if (!btn) return;
@@ -798,7 +768,6 @@
       }
     }, true);
 
-    // 2. Перехватываем отправку (Enter и кнопку отправки) для всех команд и вкладок
     const handleSubmission = (e) => {
       const raw = (input.value || '').trim();
       if (!raw) return;
@@ -951,7 +920,7 @@
         return chat.addMessage(`[Система] Комплект «${skinKey}» не найден.`, '#EF4444');
       }
       target.appearance = JSON.parse(JSON.stringify(VLOutfits.presets[skinKey]));
-      chat.addMessage(`[Система] Одежда персонажа ${target.shortName || target.name} [ID ${target.id}] изменена на «${skinKey}».`, '#34D399');
+      chat.addMessage(`[Система] Одежда персонажа ${target._realName || target.name} [ID ${target.id}] изменена на «${skinKey}».`, '#34D399');
     });
 
     VLCommands.register('/mask', '', 'Надеть маску на лицо', (args, chat) => {
