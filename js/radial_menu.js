@@ -49,7 +49,7 @@
 
       .vl-rad-sector {
         fill: rgba(14, 21, 34, 0.86);
-        stroke: rgba(255, 255, 255, 0.12);
+        stroke: rgba(255, 255, 255, 0.14);
         stroke-width: 1.5;
         cursor: pointer;
         transition: fill 0.14s ease, stroke 0.14s ease;
@@ -142,7 +142,6 @@
         border-radius: 4px;
       }
 
-      /* Плашка активного режима выбора персонажа */
       .vl-target-banner {
         position: absolute;
         bottom: 24px;
@@ -187,7 +186,6 @@
     document.head.appendChild(style);
   }
 
-  // Уникальные кастомные векторные SVG-иконки для каждого пункта
   const RAD_ICONS = {
     garage: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M3 10L12 4L21 10V20H18V12H6V20H3V10Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 15H16M8 18H16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
     phone: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><rect x="7" y="2.5" width="10" height="19" rx="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="18" r="1.1" fill="currentColor"/><path d="M10 5.5H14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`,
@@ -216,7 +214,6 @@
     epaulettes: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M8 5H16L17 19H7L8 5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 9L13 11L15 11.3L13.5 12.7L13.8 14.7L12 13.7L10.2 14.7L10.5 12.7L9 11.3L11 11L12 9Z" stroke="currentColor" stroke-width="1.4"/></svg>`,
     dismiss: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M9 9L15 15M15 9L9 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   };
-  // Матрица фракций, прав рангов и служебной формы (настраивается лидером в будущем меню лидера)
   const VLFactionSystem = {
     factions: {
       mvd: {
@@ -261,7 +258,7 @@
       },
     },
 
-    factionActions: {}, // уникальные действия конкретной фракции (настраиваются позже)
+    factionActions: {},
 
     registerFactionAction(factionId, action) {
       if (!this.factionActions[factionId]) this.factionActions[factionId] = [];
@@ -270,19 +267,17 @@
 
     hasPermission(actor, permKey) {
       if (!actor || !actor.factionId) return false;
-      // Индивидуальные права, выданные лидером конкретному сотруднику/боту
       if (actor.customPermissions && typeof actor.customPermissions[permKey] === 'boolean') {
         return actor.customPermissions[permKey];
       }
       const f = this.factions[actor.factionId];
       if (!f) return false;
       const rank = Number(actor.factionRank) || 1;
-      if (rank >= 10) return true; // Лидер имеет полный доступ
+      if (rank >= 10) return true;
       const rPerms = f.rankPermissions[rank] || {};
       return Boolean(rPerms[permKey]);
     },
 
-    // Приём персонажа во фракцию: автовыдача формы 1-го ранга и сохранение гражданской одежды
     hireMember(target, factionId) {
       const f = this.factions[factionId];
       if (!f || !target) return false;
@@ -299,7 +294,6 @@
       target.badge = f.name;
       target.badgeColor = f.badgeColor;
 
-      // Автоматически надеваем форму 1-го ранга, назначенную лидером
       if (window.VLOutfits && VLOutfits.presets[f.rank1Uniform]) {
         target.appearance = JSON.parse(JSON.stringify(VLOutfits.presets[f.rank1Uniform]));
       }
@@ -313,7 +307,6 @@
       return true;
     },
 
-    // Увольнение (включая автоувольнение при 3/3 выговоров): снятие формы и возврат в гражданскую
     dismissMember(target, reason) {
       if (!target) return;
       target.factionId = null;
@@ -340,7 +333,6 @@
     },
   };
 
-  // Задел на будущее: фабрика живых ботов с инвентарём, балансом, документами и внешностью
   const VLBotFactory = {
     createRandomBot(overrides) {
       const maleNames = ['Артём Ковалёв', 'Максим Волков', 'Кирилл Соколов', 'Илья Морозов', 'Роман Лебедев', 'Егор Новиков'];
@@ -414,7 +406,6 @@
     menuStack: [],
     currentMenu: null,
 
-    // Выбор персонажа для взаимодействия по ЛКМ со световой подсветкой
     isSelectingTarget: false,
     selectedTarget: null,
 
@@ -448,7 +439,6 @@
       `;
       modalLayer.appendChild(overlay);
 
-      // Плашка внизу при активном режиме выбора персонажа ЛКМ
       const banner = document.createElement('div');
       banner.className = 'vl-target-banner';
       banner.id = 'vl-target-banner';
@@ -496,7 +486,6 @@
       }
     },
 
-    // 1. ГЛАВНОЕ МЕНЮ (6 секторов)
     getMainMenu() {
       const p = window.VLCore?.player;
       return {
@@ -573,7 +562,6 @@
       };
     },
 
-    // 2. ПОДМЕНЮ ДОКУМЕНТЫ (5 секторов)
     getDocumentsMenu() {
       const p = window.VLCore?.player;
       return {
@@ -639,7 +627,6 @@
       };
     },
 
-    // 3. ПОДМЕНЮ ВЗАИМОДЕЙСТВИЕ С ВЫБРАННЫМ ПЕРСОНАЖЕМ (7 секторов)
     getInteractionMenu(target) {
       const p = window.VLCore?.player;
       const pName = p?.shortName || 'Денис Вишневский';
@@ -736,7 +723,6 @@
       };
     },
 
-    // 4. ПОДМЕНЮ ФРАКЦИЯ: КАДРЫ (Динамически подстраивается под того, в нашей ли фракции цель)
     getFactionHRMenu(target) {
       const p = window.VLCore?.player;
       const f = VLFactionSystem.factions[p.factionId];
@@ -752,7 +738,6 @@
         this.clearTargetHighlight();
       };
 
-      // Если человек НЕ в нашей фракции — кнопка «Принять»
       if (!sameFaction) {
         return {
           id: 'faction_hr_invite',
@@ -779,7 +764,6 @@
         };
       }
 
-      // Если человек В НАШЕЙ фракции — полный набор кадровых кнопок (погоны только если есть у фракции)
       const hrItems = [
         {
           id: 'warn_give',
@@ -924,7 +908,7 @@
         items,
       };
     },
-        polarToCartesian(r, angleDeg) {
+    polarToCartesian(r, angleDeg) {
       const rad = ((angleDeg - 90) * Math.PI) / 180;
       return {
         x: r * Math.cos(rad),
@@ -977,7 +961,7 @@
       const count = items.length;
       if (!count) return;
 
-      const svgNS = 'http://w3.org';
+      const svgNS = svg.namespaceURI;
       const step = 360 / count;
       const gapDeg = count > 1 ? 2.4 : 0;
       const innerR = 86;
