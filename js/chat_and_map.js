@@ -1,6 +1,16 @@
 (function () {
   'use strict';
 
+  // Снимаем случайную блокировку Enter и стрелок во всех полях ввода игры
+  window.addEventListener('keydown', (e) => {
+    const el = document.activeElement;
+    const isField = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    if (!isField) return;
+    if (['Enter', 'NumpadEnter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Backspace', 'Delete'].includes(e.code)) {
+      return;
+    }
+  }, true);
+
   function injectChatStyles() {
     if (document.getElementById('vl-chat-styles')) return;
     const style = document.createElement('style');
@@ -24,30 +34,32 @@
         width: 100%;
         height: 195px;
         overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 8px 10px;
         border-radius: 10px;
-        background: rgba(8, 17, 32, 0.18);
+        background: rgba(8, 17, 32, 0.22);
         border: 1px solid transparent;
         display: flex;
         flex-direction: column;
         gap: 3px;
         transition: background 0.2s ease, border-color 0.2s ease;
         scrollbar-width: thin;
-        scrollbar-color: rgba(77, 168, 255, 0.45) transparent;
+        scrollbar-color: rgba(77, 168, 255, 0.55) rgba(8, 17, 32, 0.35);
       }
 
+      .vl-chat-log:hover,
       .vl-chat-wrap.active .vl-chat-log {
-        background: rgba(8, 18, 34, 0.68);
-        border-color: rgba(72, 168, 255, 0.35);
+        background: rgba(8, 18, 34, 0.72);
+        border-color: rgba(72, 168, 255, 0.38);
         backdrop-filter: blur(4px);
       }
 
       .vl-chat-log::-webkit-scrollbar {
-        width: 4px;
+        width: 5px;
       }
 
       .vl-chat-log::-webkit-scrollbar-thumb {
-        background: rgba(77, 168, 255, 0.5);
+        background: rgba(77, 168, 255, 0.6);
         border-radius: 4px;
       }
 
@@ -58,6 +70,7 @@
         color: #f0f6ff;
         text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 4px rgba(0, 0, 0, 0.85);
         word-break: break-word;
+        flex-shrink: 0;
       }
 
       .vl-chat-time {
@@ -68,7 +81,6 @@
         font-weight: 600;
       }
 
-      /* Панель ввода, открывается по клавише Е или ЛКМ */
       .vl-chat-controls {
         display: none;
         flex-direction: column;
@@ -83,8 +95,8 @@
         display: flex;
         align-items: center;
         gap: 6px;
-        background: rgba(9, 20, 38, 0.88);
-        border: 1.5px solid rgba(74, 168, 255, 0.65);
+        background: rgba(9, 20, 38, 0.9);
+        border: 1.5px solid rgba(74, 168, 255, 0.68);
         border-radius: 9px;
         padding: 4px 6px 4px 10px;
         box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), 0 0 12px rgba(56, 152, 255, 0.22);
@@ -136,7 +148,6 @@
         border-color: #7cc4ff;
       }
 
-      /* Кнопки режимов под строкой ввода */
       .vl-chat-channels {
         display: flex;
         flex-wrap: wrap;
@@ -169,7 +180,6 @@
         box-shadow: 0 0 10px rgba(56, 160, 255, 0.55);
       }
 
-      /* Подсказки команд при вводе / */
       .vl-cmd-hints {
         display: none;
         flex-wrap: wrap;
@@ -210,7 +220,6 @@
         margin-left: 3px;
       }
 
-      /* Окно настроек чата (по шестерёнке) */
       .vl-chat-settings {
         display: none;
         flex-direction: column;
@@ -248,17 +257,172 @@
         width: 120px;
         accent-color: #3898ff;
       }
+
+      /* Модальное окно Биндера (клавиша И / KeyB) */
+      .vl-binder-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(5, 11, 22, 0.82);
+        backdrop-filter: blur(5px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        pointer-events: auto;
+        z-index: 42;
+      }
+
+      .vl-binder-overlay.open {
+        display: flex;
+      }
+
+      .vl-binder-card {
+        width: min(640px, 94vw);
+        max-height: 84vh;
+        background: #0d1829;
+        border: 1.5px solid rgba(74, 168, 255, 0.52);
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 22px 55px rgba(0, 0, 0, 0.88);
+      }
+
+      .vl-binder-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        background: linear-gradient(90deg, #102442 0%, #16335e 100%);
+        border-bottom: 1px solid rgba(74, 168, 255, 0.35);
+      }
+
+      .vl-binder-title {
+        font-family: 'Montserrat', sans-serif;
+        font-size: 13.5px;
+        font-weight: 800;
+        color: #eaf5ff;
+        letter-spacing: 0.5px;
+      }
+
+      .vl-binder-body {
+        padding: 12px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        overflow-y: auto;
+      }
+
+      .vl-binder-groups-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .vl-b-group-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border-radius: 7px;
+        background: rgba(18, 38, 68, 0.85);
+        border: 1px solid rgba(74, 168, 255, 0.35);
+        color: #c2e0ff;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .vl-b-group-tab.active {
+        background: linear-gradient(180deg, #3ba4ff 0%, #1668d8 100%);
+        border-color: #a6d8ff;
+        color: #ffffff;
+      }
+
+      .vl-b-group-del {
+        color: #ff8598;
+        font-weight: 900;
+        padding-left: 3px;
+      }
+
+      .vl-b-row {
+        display: flex;
+        gap: 6px;
+      }
+
+      .vl-b-input {
+        flex: 1;
+        background: rgba(8, 17, 32, 0.9);
+        border: 1px solid rgba(74, 168, 255, 0.45);
+        border-radius: 7px;
+        padding: 7px 10px;
+        color: #ffffff;
+        font-size: 12.5px;
+        outline: none;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+
+      .vl-b-btn {
+        background: rgba(45, 136, 255, 0.28);
+        border: 1px solid rgba(77, 168, 255, 0.6);
+        color: #eaf5ff;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 6px 12px;
+        border-radius: 7px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .vl-b-btn.primary {
+        background: linear-gradient(180deg, #3ba4ff 0%, #1668d8 100%);
+        color: #ffffff;
+      }
+
+      .vl-b-btn.danger {
+        background: rgba(235, 59, 90, 0.24);
+        border-color: rgba(235, 59, 90, 0.6);
+        color: #ffc2cc;
+      }
+
+      .vl-b-list {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-height: 280px;
+        overflow-y: auto;
+      }
+
+      .vl-b-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 7px 10px;
+        background: rgba(14, 29, 52, 0.85);
+        border: 1px solid rgba(74, 168, 255, 0.28);
+        border-radius: 8px;
+      }
+
+      .vl-b-item-text {
+        flex: 1;
+        font-size: 12.5px;
+        color: #eef6ff;
+        word-break: break-word;
+      }
     `;
     document.head.appendChild(style);
   }
-  // 1. Обнуляем карту от придуманных локаций: оставляем только живую координатную сетку и авто-регистрацию
   function patchCleanRadarMap() {
     if (!window.VLHud) return;
 
     VLHud.landmarks = [];
     VLHud.mapZones = [];
 
-    // Метод для будущих модулей: когда создадим реальную локацию/здание, оно само добавится на карту
     VLHud.registerMapPoint = function (point) {
       if (!point || !point.name) return;
       this.landmarks = this.landmarks.filter((item) => item.id !== point.id);
@@ -272,14 +436,12 @@
     };
 
     VLHud.drawMapGeometry = function (ctx, w, h, centerX, centerY, scale) {
-      // Глубокий сине-графитовый фон тактического радара
       ctx.fillStyle = '#091526';
       ctx.fillRect(0, 0, w, h);
 
       ctx.save();
       ctx.translate(w / 2 - centerX * scale, h / 2 - centerY * scale);
 
-      // Координатная сетка (шаг 100 единиц)
       const step = 100 * scale;
       if (step >= 6) {
         const startX = Math.floor((centerX - w / (2 * scale)) / 100) * 100;
@@ -301,7 +463,6 @@
         ctx.stroke();
       }
 
-      // Центральные оси (X=0, Y=0)
       ctx.strokeStyle = 'rgba(84, 178, 255, 0.32)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
@@ -311,7 +472,6 @@
       ctx.lineTo(0, 2500 * scale);
       ctx.stroke();
 
-      // Отрисовка только реально добавленных в будущем локаций
       this.landmarks.forEach((lm) => {
         ctx.fillStyle = lm.color;
         ctx.beginPath();
@@ -324,7 +484,6 @@
         }
       });
 
-      // GPS маршрут и метка пользователя
       const p = VLCore.player;
       if (this.gpsTarget) {
         ctx.strokeStyle = '#38B6FF';
@@ -340,7 +499,6 @@
         ctx.fill();
       }
 
-      // Стрелка игрока
       ctx.save();
       ctx.translate(p.x * scale, p.y * scale);
       const angleMap = { up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 };
@@ -368,7 +526,6 @@
     }
   }
 
-  // 2. Единый реестр команд (все будущие модули смогут добавлять сюда свои команды)
   const VLCommands = {
     list: [],
     register(cmd, args, desc, handler) {
@@ -389,6 +546,224 @@
         return;
       }
       found.handler(args, chatApi);
+    },
+  };
+
+  // Биндер (клавиша И / KeyB вне чата)
+  const BINDER_KEY = 'vl_beta03_binder_v1';
+  const VLBinder = {
+    isOpen: false,
+    groups: [],
+    activeGroupId: null,
+
+    init() {
+      this.load();
+      const modalLayer = document.getElementById('modal-layer');
+      if (!modalLayer) return;
+
+      const overlay = document.createElement('div');
+      overlay.className = 'vl-binder-overlay';
+      overlay.id = 'vl-binder-overlay';
+      overlay.innerHTML = `
+        <div class="vl-binder-card">
+          <div class="vl-binder-head">
+            <div class="vl-binder-title">Биндер фраз и команд (клавиша И)</div>
+            <button type="button" class="vl-b-btn" id="vl-binder-close">Закрыть (ESC)</button>
+          </div>
+          <div class="vl-binder-body">
+            <div class="vl-b-row">
+              <input type="text" class="vl-b-input" id="vl-b-new-group" placeholder="Название новой группы (например: МВД, Отыгровки)..." />
+              <button type="button" class="vl-b-btn primary" id="vl-b-add-group">+ Группа</button>
+            </div>
+            <div class="vl-binder-groups-bar" id="vl-b-groups-bar"></div>
+            <div class="vl-b-row">
+              <input type="text" class="vl-b-input" id="vl-b-new-phrase" placeholder="Введите текст или /команду для выбранной группы..." />
+              <button type="button" class="vl-b-btn primary" id="vl-b-add-phrase">Сохранить</button>
+            </div>
+            <div class="vl-b-list" id="vl-b-phrase-list"></div>
+          </div>
+        </div>
+      `;
+      modalLayer.appendChild(overlay);
+
+      overlay.addEventListener('mousedown', (e) => {
+        if (e.target === overlay) this.close();
+      });
+
+      document.getElementById('vl-binder-close').addEventListener('click', () => this.close());
+      document.getElementById('vl-b-add-group').addEventListener('click', () => this.addGroup());
+      document.getElementById('vl-b-add-phrase').addEventListener('click', () => this.addPhrase());
+
+      document.getElementById('vl-b-new-group').addEventListener('keydown', (e) => {
+        if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+          e.preventDefault();
+          this.addGroup();
+        }
+      });
+
+      document.getElementById('vl-b-new-phrase').addEventListener('keydown', (e) => {
+        if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+          e.preventDefault();
+          this.addPhrase();
+        }
+      });
+
+      this.render();
+    },
+
+    load() {
+      try {
+        const raw = localStorage.getItem(BINDER_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) {
+            this.groups = parsed;
+            this.activeGroupId = this.groups[0].id;
+            return;
+          }
+        }
+      } catch (e) {}
+      this.groups = [{ id: 'grp_default', name: 'Общее', items: [] }];
+      this.activeGroupId = 'grp_default';
+    },
+
+    save() {
+      try {
+        localStorage.setItem(BINDER_KEY, JSON.stringify(this.groups));
+      } catch (e) {}
+    },
+
+    open() {
+      this.isOpen = true;
+      document.getElementById('vl-binder-overlay')?.classList.add('open');
+      this.render();
+    },
+
+    close() {
+      this.isOpen = false;
+      document.getElementById('vl-binder-overlay')?.classList.remove('open');
+    },
+
+    addGroup() {
+      const inp = document.getElementById('vl-b-new-group');
+      const name = (inp?.value || '').trim();
+      if (!name) return;
+      const id = 'grp_' + Date.now().toString(36);
+      this.groups.push({ id, name, items: [] });
+      this.activeGroupId = id;
+      inp.value = '';
+      this.save();
+      this.render();
+    },
+
+    deleteGroup(id) {
+      if (this.groups.length <= 1) return;
+      this.groups = this.groups.filter((g) => g.id !== id);
+      if (this.activeGroupId === id) {
+        this.activeGroupId = this.groups[0].id;
+      }
+      this.save();
+      this.render();
+    },
+
+    addPhrase() {
+      const inp = document.getElementById('vl-b-new-phrase');
+      const text = (inp?.value || '').trim();
+      if (!text) return;
+      const grp = this.groups.find((g) => g.id === this.activeGroupId);
+      if (!grp) return;
+      grp.items.push({ id: 'phr_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), text });
+      inp.value = '';
+      this.save();
+      this.render();
+    },
+
+    deletePhrase(phraseId) {
+      const grp = this.groups.find((g) => g.id === this.activeGroupId);
+      if (!grp) return;
+      grp.items = grp.items.filter((i) => i.id !== phraseId);
+      this.save();
+      this.render();
+    },
+
+    sendToChatInput(text) {
+      this.close();
+      if (window.VLChat) {
+        VLChat.open();
+        const input = document.getElementById('vl-chat-input');
+        if (input) {
+          input.value = text;
+          input.focus();
+          input.setSelectionRange(text.length, text.length);
+          VLChat.updateCommandHints(text);
+        }
+      }
+    },
+
+    render() {
+      const bar = document.getElementById('vl-b-groups-bar');
+      const list = document.getElementById('vl-b-phrase-list');
+      if (!bar || !list) return;
+
+      bar.innerHTML = '';
+      this.groups.forEach((g) => {
+        const tab = document.createElement('div');
+        tab.className = 'vl-b-group-tab' + (g.id === this.activeGroupId ? ' active' : '');
+        const label = document.createElement('span');
+        label.textContent = `${g.name} (${g.items.length})`;
+        tab.appendChild(label);
+
+        if (this.groups.length > 1) {
+          const del = document.createElement('span');
+          del.className = 'vl-b-group-del';
+          del.textContent = '×';
+          del.title = 'Удалить группу';
+          del.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.deleteGroup(g.id);
+          });
+          tab.appendChild(del);
+        }
+
+        tab.addEventListener('click', () => {
+          this.activeGroupId = g.id;
+          this.render();
+        });
+        bar.appendChild(tab);
+      });
+
+      list.innerHTML = '';
+      const activeGrp = this.groups.find((g) => g.id === this.activeGroupId);
+      if (!activeGrp || !activeGrp.items.length) {
+        list.innerHTML = '<div style="font-size:12px;color:#8bb4de;padding:8px;">В этой группе пока нет сохранённых фраз.</div>';
+        return;
+      }
+
+      activeGrp.items.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'vl-b-item';
+
+        const txt = document.createElement('div');
+        txt.className = 'vl-b-item-text';
+        txt.textContent = item.text;
+
+        const sendBtn = document.createElement('button');
+        sendBtn.type = 'button';
+        sendBtn.className = 'vl-b-btn primary';
+        sendBtn.textContent = 'Отправить';
+        sendBtn.addEventListener('click', () => this.sendToChatInput(item.text));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'vl-b-btn danger';
+        delBtn.textContent = 'Удалить';
+        delBtn.addEventListener('click', () => this.deletePhrase(item.id));
+
+        row.appendChild(txt);
+        row.appendChild(sendBtn);
+        row.appendChild(delBtn);
+        list.appendChild(row);
+      });
     },
   };
   function registerDefaultCommands() {
@@ -472,15 +847,15 @@
   }
 
   const CHAT_CHANNELS = [
-    { id: 'rp', label: 'РП', prefix: '' },
-    { id: 'nrp', label: 'НРП', prefix: '(( ' },
-    { id: 'do', label: 'СОБЫТИЕ', prefix: '/do ' },
-    { id: 'me', label: 'ДЕЙСТВИЕ', prefix: '/me ' },
-    { id: 'try', label: 'ПОПЫТКА', prefix: '/try ' },
-    { id: 'dep', label: 'ДЕПАРТАМЕНТ', prefix: '/d ' },
-    { id: 'gov', label: 'ГОСВОЛНА', prefix: '/gov ' },
-    { id: 'radio', label: 'РАЦИЯ', prefix: '/r ' },
-    { id: 'cmd', label: 'КОМАНДА', prefix: '/' },
+    { id: 'rp', label: 'РП' },
+    { id: 'nrp', label: 'НРП' },
+    { id: 'do', label: 'СОБЫТИЕ' },
+    { id: 'me', label: 'ДЕЙСТВИЕ' },
+    { id: 'try', label: 'ПОПЫТКА' },
+    { id: 'dep', label: 'ДЕПАРТАМЕНТ' },
+    { id: 'gov', label: 'ГОСВОЛНА' },
+    { id: 'radio', label: 'РАЦИЯ' },
+    { id: 'cmd', label: 'КОМАНДА' },
   ];
   const VLChat = {
     isOpen: false,
@@ -498,6 +873,7 @@
       injectChatStyles();
       patchCleanRadarMap();
       registerDefaultCommands();
+      VLBinder.init();
 
       const hudLayer = document.getElementById('hud-layer');
       if (!hudLayer) return;
@@ -512,6 +888,12 @@
           <div class="vl-chat-input-row">
             <span class="vl-chat-mode-badge" id="vl-chat-badge">РП</span>
             <input type="text" class="vl-chat-input" id="vl-chat-input" placeholder="Введите сообщение или /команду..." autocomplete="off" />
+            <button type="button" class="vl-chat-icon-btn" id="vl-chat-binder-btn" title="Открыть Биндер (И)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+                <path d="M5 4H19V20H5V4Z" stroke="#85C8FF" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M9 8H15M9 12H15M9 16H13" stroke="#BCE2FF" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
             <button type="button" class="vl-chat-icon-btn" id="vl-chat-gear" title="Настройки чата">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
                 <path d="M12 15.5A3.5 3.5 0 1 0 12 8.5a3.5 3.5 0 0 0 0 7Z" stroke="#85C8FF" stroke-width="2"/>
@@ -549,7 +931,7 @@
       this.renderChannelButtons();
       this.bindEvents();
 
-      this.addMessage('Добро пожаловать во Владивосток RP (beta 0.3). Нажмите Е или кликните по чату для ввода.', '#7CC4FF');
+      this.addMessage('Добро пожаловать во Владивосток RP (beta 0.3). Чат — Е, Биндер — И.', '#7CC4FF');
     },
 
     renderChannelButtons() {
@@ -656,12 +1038,11 @@
       }
 
       this.history.unshift(raw);
-      if (this.history.length > 40) this.history.pop();
+      if (this.history.length > 50) this.history.pop();
       this.historyIdx = -1;
 
       const pName = VLCore.player?.shortName || 'Денис Вишневский';
 
-      // Любой ввод, начинающийся с / — выполняем как команду
       if (raw.startsWith('/')) {
         if (raw.startsWith('/me ')) {
           this.addMessage(`* ${pName} ${raw.slice(4)}`, '#E09EFF');
@@ -736,25 +1117,38 @@
 
     bindEvents() {
       const wrap = document.getElementById('vl-chat-wrap');
+      const log = document.getElementById('vl-chat-log');
       const input = document.getElementById('vl-chat-input');
       const gearBtn = document.getElementById('vl-chat-gear');
+      const binderBtn = document.getElementById('vl-chat-binder-btn');
       const settingsPanel = document.getElementById('vl-chat-settings');
 
-      // ЛКМ по чату — открывает
+      // Плавная прокрутка колёсиком мыши в окне истории чата
+      log.addEventListener('wheel', (e) => {
+        e.stopPropagation();
+        log.scrollTop += e.deltaY * 0.65;
+      }, { passive: true });
+
       wrap.addEventListener('mousedown', (e) => {
         e.stopPropagation();
         if (!this.isOpen) this.open();
       });
 
-      // ЛКМ мимо чата — закрывает
       document.addEventListener('mousedown', (e) => {
         if (this.isOpen && !wrap.contains(e.target)) {
           this.close();
         }
       });
 
-      // Клавиша Е (KeyE) открывает чат, Escape закрывает
       window.addEventListener('keydown', (e) => {
+        if (VLBinder.isOpen) {
+          if (e.code === 'Escape') {
+            e.preventDefault();
+            VLBinder.close();
+          }
+          return;
+        }
+
         if (this.isOpen) {
           if (e.code === 'Escape') {
             e.preventDefault();
@@ -763,10 +1157,15 @@
           return;
         }
 
-        if (window.VLInputGuard && VLInputGuard.isTyping()) return;
+        const el = document.activeElement;
+        if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+
         if (e.code === 'KeyE') {
           e.preventDefault();
           this.open();
+        } else if (e.code === 'KeyB') {
+          e.preventDefault();
+          VLBinder.open();
         }
       });
 
@@ -775,14 +1174,16 @@
       });
 
       input.addEventListener('keydown', (e) => {
-        if (e.code === 'Enter') {
+        if (e.code === 'Enter' || e.code === 'NumpadEnter') {
           e.preventDefault();
+          e.stopPropagation();
           this.submitMessage();
         } else if (e.code === 'ArrowUp') {
           e.preventDefault();
           if (this.historyIdx + 1 < this.history.length) {
             this.historyIdx++;
             input.value = this.history[this.historyIdx];
+            input.setSelectionRange(input.value.length, input.value.length);
             this.updateCommandHints(input.value);
           }
         } else if (e.code === 'ArrowDown') {
@@ -790,6 +1191,7 @@
           if (this.historyIdx > 0) {
             this.historyIdx--;
             input.value = this.history[this.historyIdx];
+            input.setSelectionRange(input.value.length, input.value.length);
             this.updateCommandHints(input.value);
           } else {
             this.historyIdx = -1;
@@ -797,6 +1199,13 @@
             this.updateCommandHints('');
           }
         }
+        // ArrowLeft и ArrowRight не перехватываются — свободно двигают курсор в тексте
+      });
+
+      binderBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.close();
+        VLBinder.open();
       });
 
       gearBtn.addEventListener('click', (e) => {
@@ -806,7 +1215,7 @@
 
       document.getElementById('vl-set-height').addEventListener('input', (e) => {
         this.settings.height = Number(e.target.value);
-        document.getElementById('vl-chat-log').style.height = `${this.settings.height}px`;
+        log.style.height = `${this.settings.height}px`;
       });
 
       document.getElementById('vl-set-font').addEventListener('input', (e) => {
@@ -827,6 +1236,7 @@
   };
 
   window.VLCommands = VLCommands;
+  window.VLBinder = VLBinder;
   window.VLChat = VLChat;
 
   if (document.readyState === 'loading') {
