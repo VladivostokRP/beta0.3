@@ -924,7 +924,7 @@
         items,
       };
     },
-    polarToCartesian(r, angleDeg) {
+        polarToCartesian(r, angleDeg) {
       const rad = ((angleDeg - 90) * Math.PI) / 180;
       return {
         x: r * Math.cos(rad),
@@ -977,23 +977,24 @@
       const count = items.length;
       if (!count) return;
 
+      const svgNS = 'http://w3.org';
       const step = 360 / count;
       const gapDeg = count > 1 ? 2.4 : 0;
       const innerR = 86;
       const baseOuterR = 186;
-      const activeOuterR = 206;
+      const activeOuterR = 208;
 
       items.forEach((item, idx) => {
         const startA = idx * step - step / 2 + gapDeg / 2;
         const endA = (idx + 1) * step - step / 2 - gapDeg / 2;
         const midA = idx * step;
 
-        const path = document.createElementNS('http://w3.org', 'path');
+        const path = document.createElementNS(svgNS, 'path');
         path.setAttribute('d', this.createSectorPath(innerR, baseOuterR, startA, endA));
         path.setAttribute('class', 'vl-rad-sector');
 
         const basePos = this.polarToCartesian((innerR + baseOuterR) * 0.5, midA);
-        const activePos = this.polarToCartesian((innerR + activeOuterR) * 0.51, midA);
+        const activePos = this.polarToCartesian((innerR + activeOuterR) * 0.52, midA);
 
         const node = document.createElement('div');
         node.className = 'vl-rad-node';
@@ -1023,7 +1024,7 @@
             if (this.hoveredIndex === idx) this.hoveredIndex = -1;
             path.setAttribute('d', this.createSectorPath(innerR, baseOuterR, startA, endA));
             path.style.fill = 'rgba(14, 21, 34, 0.86)';
-            path.style.stroke = 'rgba(255, 255, 255, 0.12)';
+            path.style.stroke = 'rgba(255, 255, 255, 0.14)';
             path.style.strokeWidth = '1.5';
 
             node.style.left = `${(50 + (basePos.x / 440) * 100).toFixed(2)}%`;
