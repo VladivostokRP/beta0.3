@@ -2,13 +2,13 @@
   'use strict';
 
   const VLWorld = {
-    bgMode: 'city',
+    bgMode: 'city', // 'city' | 'bridge' | 'hills'
     camX: 0,
     camY: 0,
-    minY: -250,
-    sidewalkEndY: 90,
-    roadEndY: 330,
-    fenceY: 342,
+    minY: -580,
+    sidewalkEndY: 95,
+    roadEndY: 335,
+    fenceY: 348,
 
     surface: {
       snow: 0.72,
@@ -17,9 +17,12 @@
       leaves: 0.0,
     },
 
+    grainPattern: null,
     clouds: [],
     stars: [],
-    skyscrapers: [],
+    buildingsBack: [],
+    buildingsFront: [],
+    trees: [],
     particles: [],
     puddles: [],
     autumnLeaves: [],
@@ -33,6 +36,23 @@
       if (!Number.isFinite(p.z)) p.z = 0;
       if (!Number.isFinite(p.speed) || p.speed <= 0) p.speed = 125;
       if (!Number.isFinite(p.baseSpeed) || p.baseSpeed <= 0) p.baseSpeed = 125;
+    },
+
+    createGrainTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const g = c.getContext('2d');
+      const img = g.createImageData(128, 128);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = (Math.random() * 255) | 0;
+        img.data[i] = v;
+        img.data[i + 1] = v;
+        img.data[i + 2] = v;
+        img.data[i + 3] = 16;
+      }
+      g.putImageData(img, 0, 0);
+      this.grainPattern = g.createPattern(c, 'repeat');
     },
 
     attachToCore() {
@@ -63,6 +83,7 @@
     },
 
     init() {
+      this.createGrainTexture();
       this.generateStaticDecor();
       this.registerCommands();
       this.bindSeasonSync();
@@ -143,8 +164,8 @@
           this.surface.leaves = 0.0;
         } else if (target.id === 'spring') {
           if (VLTime.weather === 'snow') VLTime.weather = 'clear';
-          this.surface.snow = 0.08;
-          this.surface.roadSlush = 0.15;
+          this.surface.snow = 0.06;
+          this.surface.roadSlush = 0.12;
           this.surface.wetness = 0.35;
           this.surface.leaves = 0.0;
         } else if (target.id === 'summer') {
@@ -210,71 +231,83 @@
 
     generateStaticDecor() {
       this.stars = [];
-      for (let i = 0; i < 110; i++) {
+      for (let i = 0; i < 120; i++) {
         this.stars.push({
           rx: Math.random(),
           ry: Math.random() * 0.85,
-          size: 0.7 + Math.random() * 1.4,
+          size: 0.6 + Math.random() * 1.3,
           phase: Math.random() * Math.PI * 2,
         });
       }
 
       this.clouds = [];
-      for (let i = 0; i < 11; i++) {
+      for (let i = 0; i < 12; i++) {
         this.clouds.push({
-          x: i * 240 - 400,
-          y: 25 + (i % 4) * 32,
-          w: 150 + (i % 3) * 65,
-          h: 34 + (i % 2) * 14,
-          speed: 7 + (i % 4) * 3.5,
+          x: i * 260 - 400,
+          y: 24 + (i % 4) * 34,
+          w: 180 + (i % 3) * 75,
+          h: 36 + (i % 2) * 16,
+          speed: 6 + (i % 4) * 3,
         });
       }
 
-      this.skyscrapers = [];
-      for (let i = 0; i < 28; i++) {
+      // Дальний план зданий (атмосферная дымка)
+      this.buildingsBack = [];
+      for (let i = 0; i < 36; i++) {
+        this.buildingsBack.push({
+          w: 44 + (i % 4) * 14,
+          h: 48 + (i % 6) * 16,
+          seed: i * 11 + 3,
+        });
+      }
+
+      // Ближний детальный план небоскрёбов с 3D-гранями и остеклением
+      this.buildingsFront = [];
+      for (let i = 0; i < 24; i++) {
         const isTower = i % 3 === 0;
-        const w = isTower ? 38 + (i % 3) * 10 : 54 + (i % 4) * 12;
-        const h = isTower ? 92 + (i % 5) * 18 : 42 + (i % 4) * 12;
-        this.skyscrapers.push({
-          x: i * 86,
+        const w = isTower ? 54 + (i % 3) * 12 : 76 + (i % 4) * 16;
+        const h = isTower ? 112 + (i % 4) * 20 : 54 + (i % 3) * 14;
+        this.buildingsFront.push({
           w,
           h,
+          sideW: Math.round(w * 0.24),
           isTower,
           spire: isTower && i % 6 === 0,
-          seed: i * 17 + 5,
+          neonColor: i % 4 === 0 ? '#38a8ff' : (i % 4 === 2 ? '#58e6d9' : null),
+          seed: i * 23 + 7,
         });
       }
 
       this.particles = [];
-      for (let i = 0; i < 150; i++) {
+      for (let i = 0; i < 160; i++) {
         this.particles.push({
           x: Math.random() * 1920,
           y: Math.random() * 1080,
-          speedY: 90 + Math.random() * 180,
-          speedX: -25 + Math.random() * 15,
-          size: 1.5 + Math.random() * 2.2,
+          speedY: 95 + Math.random() * 185,
+          speedX: -24 + Math.random() * 14,
+          size: 1.4 + Math.random() * 2.1,
           sway: Math.random() * Math.PI * 2,
         });
       }
 
       this.puddles = [
-        { ox: 110, wy: -120, rx: 52, ry: 16 },
-        { ox: 340, wy: -35, rx: 68, ry: 20 },
-        { ox: 620, wy: -165, rx: 46, ry: 14 },
-        { ox: 790, wy: 25, rx: 58, ry: 17 },
-        { ox: 210, wy: 145, rx: 74, ry: 18 },
-        { ox: 540, wy: 245, rx: 82, ry: 20 },
-        { ox: 830, wy: 180, rx: 60, ry: 15 },
+        { ox: 120, wy: -180, rx: 56, ry: 15 },
+        { ox: 360, wy: -45, rx: 72, ry: 18 },
+        { ox: 640, wy: -260, rx: 48, ry: 13 },
+        { ox: 810, wy: 25, rx: 62, ry: 16 },
+        { ox: 220, wy: 150, rx: 78, ry: 17 },
+        { ox: 550, wy: 250, rx: 86, ry: 19 },
+        { ox: 840, wy: 185, rx: 64, ry: 14 },
       ];
 
       const leafColors = ['#d97724', '#c94a28', '#e3a832', '#9e3820', '#b8651e'];
       this.autumnLeaves = [];
-      for (let i = 0; i < 42; i++) {
+      for (let i = 0; i < 55; i++) {
         this.autumnLeaves.push({
           ox: (i * 47 + (i % 5) * 19) % 600,
-          wy: -235 + ((i * 31) % 315),
+          wy: -520 + ((i * 43) % 600),
           rot: (i * 1.1) % (Math.PI * 2),
-          size: 3.5 + (i % 3) * 1.4,
+          size: 3.4 + (i % 3) * 1.3,
           color: leafColors[i % leafColors.length],
           windFactor: (i % 4 === 0) ? 1 : 0,
         });
@@ -289,32 +322,32 @@
     },
     getSkyPalette(hours, minutes, weather) {
       const t = hours + minutes / 60;
-      let top = '#2b6cb8';
-      let mid = '#67a8e8';
-      let hor = '#cbe3fa';
+      let top = '#1f5ea8';
+      let mid = '#5a9ee2';
+      let hor = '#c2def7';
 
       if (t < 5.5 || t >= 21.5) {
-        top = '#060c1a';
-        mid = '#0d1b33';
-        hor = '#182c4d';
+        top = '#050b18';
+        mid = '#0b182e';
+        hor = '#162b4a';
       } else if (t < 8.0) {
-        top = '#1b3864';
-        mid = '#6a7ba8';
-        hor = '#f2a679';
+        top = '#18345e';
+        mid = '#6276a6';
+        hor = '#f0a275';
       } else if (t >= 18.0 && t < 21.5) {
-        top = '#172b52';
-        mid = '#6d5c8c';
-        hor = '#e88966';
+        top = '#15284d';
+        mid = '#665685';
+        hor = '#e68460';
       }
 
       if (weather === 'cloudy' || weather === 'fog') {
-        top = this.blendHex(top, '#3a4654', 0.55);
-        mid = this.blendHex(mid, '#5b6878', 0.55);
-        hor = this.blendHex(hor, '#8592a1', 0.55);
+        top = this.blendHex(top, '#384452', 0.55);
+        mid = this.blendHex(mid, '#586675', 0.55);
+        hor = this.blendHex(hor, '#82909e', 0.55);
       } else if (weather === 'rain' || weather === 'snow') {
-        top = this.blendHex(top, '#232c38', 0.68);
-        mid = this.blendHex(mid, '#3c4756', 0.68);
-        hor = this.blendHex(hor, '#5c6878', 0.68);
+        top = this.blendHex(top, '#202936', 0.68);
+        mid = this.blendHex(mid, '#384352', 0.68);
+        hor = this.blendHex(hor, '#576473', 0.68);
       }
 
       return { top, mid, hor };
@@ -340,17 +373,17 @@
       const pal = this.getSkyPalette(hours, minutes, weather);
       const grad = ctx.createLinearGradient(0, 0, 0, horizonY);
       grad.addColorStop(0, pal.top);
-      grad.addColorStop(0.58, pal.mid);
+      grad.addColorStop(0.62, pal.mid);
       grad.addColorStop(1, pal.hor);
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, horizonY + 2);
+      ctx.fillRect(0, 0, w, horizonY + 4);
 
       if (tState.daylight < 0.45 && weather !== 'rain' && weather !== 'snow') {
         const starAlpha = Math.max(0, (0.45 - tState.daylight) * 2.1);
         const nowSec = performance.now() / 1000;
         this.stars.forEach((st) => {
-          const twinkle = 0.65 + 0.35 * Math.sin(nowSec * 2.4 + st.phase);
-          ctx.fillStyle = `rgba(230, 244, 255, ${(starAlpha * twinkle).toFixed(2)})`;
+          const twinkle = 0.6 + 0.4 * Math.sin(nowSec * 2.2 + st.phase);
+          ctx.fillStyle = `rgba(225, 242, 255, ${(starAlpha * twinkle).toFixed(2)})`;
           ctx.beginPath();
           ctx.arc(st.rx * w, st.ry * horizonY, st.size, 0, Math.PI * 2);
           ctx.fill();
@@ -361,62 +394,74 @@
         const sunProg = (hourFloat - 6.0) / 13.5;
         const sunX = w * (0.18 + sunProg * 0.64);
         const sunY = horizonY * (0.82 - Math.sin(sunProg * Math.PI) * 0.56);
-        const sunAlpha = weather === 'clear' ? 1.0 : weather === 'cloudy' ? 0.38 : 0.14;
+        const sunAlpha = weather === 'clear' ? 1.0 : weather === 'cloudy' ? 0.35 : 0.12;
 
-        const glow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 95);
-        glow.addColorStop(0, `rgba(255, 250, 224, ${(0.95 * sunAlpha).toFixed(2)})`);
-        glow.addColorStop(0.35, `rgba(255, 224, 155, ${(0.35 * sunAlpha).toFixed(2)})`);
-        glow.addColorStop(1, 'rgba(255, 224, 155, 0)');
+        const glow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 115);
+        glow.addColorStop(0, `rgba(255, 252, 230, ${(0.95 * sunAlpha).toFixed(2)})`);
+        glow.addColorStop(0.3, `rgba(255, 226, 165, ${(0.38 * sunAlpha).toFixed(2)})`);
+        glow.addColorStop(1, 'rgba(255, 226, 165, 0)');
         ctx.fillStyle = glow;
         ctx.beginPath();
-        ctx.arc(sunX, sunY, 95, 0, Math.PI * 2);
+        ctx.arc(sunX, sunY, 115, 0, Math.PI * 2);
         ctx.fill();
 
         if (sunAlpha > 0.25) {
-          ctx.fillStyle = `rgba(255, 253, 238, ${sunAlpha.toFixed(2)})`;
+          ctx.fillStyle = `rgba(255, 254, 242, ${sunAlpha.toFixed(2)})`;
           ctx.beginPath();
-          ctx.arc(sunX, sunY, 17, 0, Math.PI * 2);
+          ctx.arc(sunX, sunY, 16, 0, Math.PI * 2);
           ctx.fill();
         }
       } else {
         const moonX = w * 0.48;
-        const moonY = horizonY * 0.36;
-        const moonAlpha = weather === 'clear' ? 0.95 : 0.28;
+        const moonY = horizonY * 0.35;
+        const moonAlpha = weather === 'clear' ? 0.95 : 0.26;
 
-        const mGlow = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 68);
-        mGlow.addColorStop(0, `rgba(205, 228, 255, ${(0.5 * moonAlpha).toFixed(2)})`);
-        mGlow.addColorStop(1, 'rgba(205, 228, 255, 0)');
+        const mGlow = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 85);
+        mGlow.addColorStop(0, `rgba(195, 222, 255, ${(0.45 * moonAlpha).toFixed(2)})`);
+        mGlow.addColorStop(0.45, `rgba(130, 175, 235, ${(0.16 * moonAlpha).toFixed(2)})`);
+        mGlow.addColorStop(1, 'rgba(130, 175, 235, 0)');
         ctx.fillStyle = mGlow;
         ctx.beginPath();
-        ctx.arc(moonX, moonY, 68, 0, Math.PI * 2);
+        ctx.arc(moonX, moonY, 85, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = `rgba(235, 244, 255, ${moonAlpha.toFixed(2)})`;
+        const discGrad = ctx.createRadialGradient(moonX - 4, moonY - 4, 2, moonX, moonY, 15);
+        discGrad.addColorStop(0, `rgba(248, 252, 255, ${moonAlpha.toFixed(2)})`);
+        discGrad.addColorStop(1, `rgba(198, 216, 238, ${moonAlpha.toFixed(2)})`);
+        ctx.fillStyle = discGrad;
         ctx.beginPath();
         ctx.arc(moonX, moonY, 15, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = `rgba(175, 195, 220, ${(0.45 * moonAlpha).toFixed(2)})`;
+        ctx.fillStyle = `rgba(150, 172, 198, ${(0.38 * moonAlpha).toFixed(2)})`;
         ctx.beginPath();
         ctx.arc(moonX - 4, moonY - 3, 3.2, 0, Math.PI * 2);
         ctx.arc(moonX + 5, moonY + 2, 2.3, 0, Math.PI * 2);
+        ctx.arc(moonX - 1, moonY + 5, 1.8, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      const span = w + 500;
+      // Объёмные многослойные облака с подсветкой сверху и тенью снизу
+      const span = w + 560;
       this.clouds.forEach((cl) => {
         cl.x += cl.speed * dt;
-        const screenX = (((cl.x - this.camX * 0.08) % span) + span) % span - 250;
+        const screenX = (((cl.x - this.camX * 0.08) % span) + span) % span - 280;
         const isStorm = weather === 'rain' || weather === 'snow' || weather === 'cloudy';
-        const cColor = isStorm
-          ? (tState.isNight ? 'rgba(28, 36, 48, 0.74)' : 'rgba(72, 84, 100, 0.66)')
-          : (tState.isNight ? 'rgba(42, 62, 92, 0.32)' : 'rgba(255, 255, 255, 0.54)');
 
-        ctx.fillStyle = cColor;
+        const clGrad = ctx.createLinearGradient(screenX, cl.y - cl.h * 0.5, screenX, cl.y + cl.h * 0.5);
+        if (isStorm) {
+          clGrad.addColorStop(0, tState.isNight ? 'rgba(54, 68, 86, 0.72)' : 'rgba(135, 148, 165, 0.75)');
+          clGrad.addColorStop(1, tState.isNight ? 'rgba(20, 28, 38, 0.82)' : 'rgba(65, 76, 90, 0.78)');
+        } else {
+          clGrad.addColorStop(0, tState.isNight ? 'rgba(68, 95, 132, 0.34)' : 'rgba(255, 255, 255, 0.68)');
+          clGrad.addColorStop(1, tState.isNight ? 'rgba(28, 44, 68, 0.25)' : 'rgba(205, 224, 245, 0.42)');
+        }
+
+        ctx.fillStyle = clGrad;
         ctx.beginPath();
-        ctx.ellipse(screenX, cl.y, cl.w * 0.5, cl.h * 0.45, 0, 0, Math.PI * 2);
-        ctx.ellipse(screenX - cl.w * 0.24, cl.y + 4, cl.w * 0.34, cl.h * 0.36, 0, 0, Math.PI * 2);
-        ctx.ellipse(screenX + cl.w * 0.26, cl.y + 5, cl.w * 0.36, cl.h * 0.38, 0, 0, Math.PI * 2);
+        ctx.ellipse(screenX, cl.y, cl.w * 0.5, cl.h * 0.44, 0, 0, Math.PI * 2);
+        ctx.ellipse(screenX - cl.w * 0.25, cl.y + 4, cl.w * 0.34, cl.h * 0.36, 0, 0, Math.PI * 2);
+        ctx.ellipse(screenX + cl.w * 0.27, cl.y + 5, cl.w * 0.36, cl.h * 0.38, 0, 0, Math.PI * 2);
         ctx.fill();
       });
 
@@ -461,100 +506,153 @@
       const isNight = tState.isNight;
       const season = tState.season;
 
-      let ridgeColor = '#3d5e7a';
+      // 1. Дальний хребет сопок в мягкой воздушной перспективе
+      const backRidgeGrad = ctx.createLinearGradient(0, horizonY - 85, 0, horizonY);
       if (isNight) {
-        ridgeColor = season === 'autumn' ? '#1c1824' : '#101d30';
+        backRidgeGrad.addColorStop(0, '#13233b');
+        backRidgeGrad.addColorStop(1, '#0c1626');
       } else if (season === 'winter') {
-        ridgeColor = '#748da8';
-      } else if (season === 'spring') {
-        ridgeColor = '#4a7a5c';
-      } else if (season === 'summer') {
-        ridgeColor = '#2e6644';
+        backRidgeGrad.addColorStop(0, '#9eb5cf');
+        backRidgeGrad.addColorStop(1, '#6f89a6');
       } else if (season === 'autumn') {
-        ridgeColor = '#8c5630';
+        backRidgeGrad.addColorStop(0, '#9c6a44');
+        backRidgeGrad.addColorStop(1, '#6e472b');
+      } else {
+        backRidgeGrad.addColorStop(0, '#5a8272');
+        backRidgeGrad.addColorStop(1, '#39594d');
       }
 
-      ctx.fillStyle = ridgeColor;
+      ctx.fillStyle = backRidgeGrad;
       ctx.beginPath();
       ctx.moveTo(0, horizonY);
-      for (let sx = 0; sx <= w + 60; sx += 40) {
-        const wx = sx + this.camX * 0.14;
-        const ridge = Math.sin(wx * 0.0032) * 34 + Math.cos(wx * 0.0075) * 16 + 46;
+      for (let sx = 0; sx <= w + 60; sx += 30) {
+        const wx = sx + this.camX * 0.11;
+        const ridge = Math.sin(wx * 0.0026) * 32 + Math.cos(wx * 0.0065) * 14 + 54;
         ctx.lineTo(sx, horizonY - ridge);
       }
       ctx.lineTo(w, horizonY);
       ctx.closePath();
       ctx.fill();
 
-      if (this.surface.snow > 0.25) {
-        ctx.strokeStyle = isNight
-          ? `rgba(180, 210, 240, ${(0.4 * this.surface.snow).toFixed(2)})`
-          : `rgba(248, 252, 255, ${(0.85 * this.surface.snow).toFixed(2)})`;
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
+      // 2. Ближний хребет сопок
+      const frontRidgeGrad = ctx.createLinearGradient(0, horizonY - 52, 0, horizonY);
+      if (isNight) {
+        frontRidgeGrad.addColorStop(0, '#0e192b');
+        frontRidgeGrad.addColorStop(1, '#08101c');
+      } else if (season === 'winter') {
+        frontRidgeGrad.addColorStop(0, '#829bb8');
+        frontRidgeGrad.addColorStop(1, '#58718f');
+      } else if (season === 'autumn') {
+        frontRidgeGrad.addColorStop(0, '#85512c');
+        frontRidgeGrad.addColorStop(1, '#57341b');
+      } else {
+        frontRidgeGrad.addColorStop(0, '#3e6b53');
+        frontRidgeGrad.addColorStop(1, '#264736');
       }
 
+      ctx.fillStyle = frontRidgeGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      for (let sx = 0; sx <= w + 60; sx += 25) {
+        const wx = sx + this.camX * 0.18;
+        const ridge = Math.cos(wx * 0.0038 + 1.1) * 22 + Math.sin(wx * 0.009) * 10 + 34;
+        ctx.lineTo(sx, horizonY - ridge);
+      }
+      ctx.lineTo(w, horizonY);
+      ctx.closePath();
+      ctx.fill();
+
       if (this.bgMode === 'city') {
-        const startIdx = Math.floor((this.camX * 0.28 - 120) / 86);
-        const endIdx = Math.ceil((this.camX * 0.28 + w + 120) / 86);
-
-        for (let i = startIdx; i <= endIdx; i++) {
-          const b = this.skyscrapers[((i % 28) + 28) % 28];
-          const bx = i * 86 - this.camX * 0.28;
+        // Дальний силуэтный ряд домов (параллакс 0.22)
+        const backStep = 64;
+        const bStart = Math.floor((this.camX * 0.22 - 100) / backStep);
+        const bEnd = Math.ceil((this.camX * 0.22 + w + 100) / backStep);
+        for (let i = bStart; i <= bEnd; i++) {
+          const b = this.buildingsBack[((i % 36) + 36) % 36];
+          const bx = i * backStep - this.camX * 0.22;
           const by = horizonY - b.h;
-
-          const bGrad = ctx.createLinearGradient(bx, by, bx + b.w, horizonY);
-          if (isNight) {
-            bGrad.addColorStop(0, b.isTower ? '#14243b' : '#101c2e');
-            bGrad.addColorStop(1, '#09111e');
-          } else {
-            bGrad.addColorStop(0, b.isTower ? '#49688a' : '#586d85');
-            bGrad.addColorStop(1, '#31455c');
-          }
-          ctx.fillStyle = bGrad;
+          ctx.fillStyle = isNight ? '#0d1829' : '#5e7691';
           ctx.fillRect(bx, by, b.w, b.h);
+        }
 
+        // Ближний детализированный ряд 3D-небоскрёбов и жилых башен (параллакс 0.34)
+        const frontStep = 108;
+        const fStart = Math.floor((this.camX * 0.34 - 140) / frontStep);
+        const fEnd = Math.ceil((this.camX * 0.34 + w + 140) / frontStep);
+
+        for (let i = fStart; i <= fEnd; i++) {
+          const b = this.buildingsFront[((i % 24) + 24) % 24];
+          const bx = i * frontStep - this.camX * 0.34;
+          const by = horizonY - b.h;
+          const frontW = b.w - b.sideW;
+
+          // Основной фасад (освещённая сторона)
+          const fGrad = ctx.createLinearGradient(bx, by, bx, horizonY);
+          if (isNight) {
+            fGrad.addColorStop(0, b.isTower ? '#182b47' : '#132238');
+            fGrad.addColorStop(1, '#09111f');
+          } else {
+            fGrad.addColorStop(0, b.isTower ? '#5b7ea3' : '#698099');
+            fGrad.addColorStop(1, '#3b5169');
+          }
+          ctx.fillStyle = fGrad;
+          ctx.fillRect(bx, by, frontW, b.h);
+
+          // Боковая грань в тени (3D-объём)
+          ctx.fillStyle = isNight ? '#070e1a' : '#2a3b4f';
+          ctx.fillRect(bx + frontW, by + 3, b.sideW, b.h - 3);
+
+          // Архитектурный карниз и снег на крыше зимой
+          ctx.fillStyle = isNight ? '#243c5e' : '#85a2bf';
+          ctx.fillRect(bx - 1, by - 2, frontW + 2, 3);
           if (this.surface.snow > 0.3) {
-            ctx.fillStyle = isNight ? 'rgba(180, 205, 232, 0.55)' : 'rgba(248, 252, 255, 0.88)';
-            ctx.fillRect(bx - 1, by - 2, b.w + 2, 3.5);
+            ctx.fillStyle = isNight ? 'rgba(185, 212, 240, 0.55)' : 'rgba(248, 252, 255, 0.9)';
+            ctx.fillRect(bx - 1, by - 4, frontW + 2, 2.5);
           }
 
-          ctx.fillStyle = isNight ? 'rgba(65, 130, 210, 0.14)' : 'rgba(215, 236, 255, 0.22)';
-          ctx.fillRect(bx, by, 5, b.h);
-
+          // Шпиль с сигнальным огнём
           if (b.spire) {
+            const sx = bx + frontW * 0.5;
             ctx.strokeStyle = isNight ? '#58a8ff' : '#89a8c7';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.moveTo(bx + b.w / 2, by);
-            ctx.lineTo(bx + b.w / 2, by - 18);
+            ctx.moveTo(sx, by - 2);
+            ctx.lineTo(sx, by - 22);
             ctx.stroke();
 
             if (isNight) {
-              ctx.fillStyle = '#ff3855';
+              ctx.fillStyle = '#ff3352';
               ctx.beginPath();
-              ctx.arc(bx + b.w / 2, by - 19, 2, 0, Math.PI * 2);
+              ctx.arc(sx, by - 23, 2.2, 0, Math.PI * 2);
               ctx.fill();
             }
           }
 
-          const cols = Math.floor((b.w - 10) / 8);
-          const rows = Math.floor((b.h - 10) / 10);
+          // Детализированное панорамное остекление фасада
+          const cols = Math.floor((frontW - 8) / 7);
+          const rows = Math.floor((b.h - 10) / 8);
           for (let r = 0; r < rows; r++) {
             for (let c = 0; c < cols; c++) {
-              const hash = (b.seed + r * 13 + c * 7) % 11;
+              const hash = (b.seed + r * 17 + c * 11) % 13;
               if (isNight) {
                 if (hash > 4) continue;
-                ctx.fillStyle = hash % 2 === 0 ? 'rgba(255, 224, 145, 0.78)' : 'rgba(130, 205, 255, 0.72)';
+                ctx.fillStyle = hash % 2 === 0 ? 'rgba(255, 226, 155, 0.72)' : 'rgba(135, 208, 255, 0.68)';
               } else {
-                ctx.fillStyle = hash % 3 === 0 ? 'rgba(195, 230, 255, 0.42)' : 'rgba(30, 48, 70, 0.45)';
+                ctx.fillStyle = hash % 3 === 0 ? 'rgba(205, 236, 255, 0.48)' : 'rgba(26, 42, 62, 0.42)';
               }
-              ctx.fillRect(bx + 6 + c * 8, by + 6 + r * 10, 4.5, 5.5);
+              ctx.fillRect(bx + 5 + c * 7, by + 6 + r * 8, 4.5, 5);
             }
+          }
+
+          // Деликатная неоновая вывеска на уровне первых этажей ночью
+          if (isNight && b.neonColor) {
+            ctx.fillStyle = b.neonColor;
+            ctx.fillRect(bx + 6, horizonY - 14, frontW - 12, 2.5);
           }
         }
       } else if (this.bgMode === 'bridge') {
-        const bayH = 26;
+        // Бухта Золотой Рог + Золотой мост
+        const bayH = 30;
         const bayGrad = ctx.createLinearGradient(0, horizonY - bayH, 0, horizonY);
         bayGrad.addColorStop(0, isNight ? '#0a2240' : '#2a69a8');
         bayGrad.addColorStop(1, isNight ? '#061428' : '#1b4b80');
@@ -566,11 +664,11 @@
         for (let base = -shift; base < w + bridgePeriod; base += bridgePeriod) {
           const p1x = base + 220;
           const p2x = base + 680;
-          const deckY = horizonY - 34;
-          const topY = horizonY - 128;
+          const deckY = horizonY - 36;
+          const topY = horizonY - 134;
 
           ctx.strokeStyle = isNight ? '#4682c4' : '#dce8f5';
-          ctx.lineWidth = 3.2;
+          ctx.lineWidth = 3.5;
           ctx.beginPath();
           ctx.moveTo(base, horizonY - 16);
           ctx.quadraticCurveTo((p1x + p2x) / 2, deckY - 12, base + bridgePeriod, horizonY - 16);
@@ -578,13 +676,13 @@
 
           [p1x, p2x].forEach((px) => {
             ctx.strokeStyle = isNight ? '#8cc4ff' : '#eef5fc';
-            ctx.lineWidth = 3.5;
+            ctx.lineWidth = 3.8;
             ctx.beginPath();
-            ctx.moveTo(px - 16, horizonY - 2);
+            ctx.moveTo(px - 17, horizonY - 2);
             ctx.lineTo(px, topY);
-            ctx.lineTo(px + 16, horizonY - 2);
-            ctx.moveTo(px - 9, deckY);
-            ctx.lineTo(px + 9, deckY);
+            ctx.lineTo(px + 17, horizonY - 2);
+            ctx.moveTo(px - 10, deckY);
+            ctx.lineTo(px + 10, deckY);
             ctx.stroke();
 
             ctx.strokeStyle = isNight ? 'rgba(115, 188, 255, 0.45)' : 'rgba(240, 248, 255, 0.65)';
@@ -616,6 +714,13 @@
           ctx.fill();
         }
       }
+
+      // Мягкая атмосферная дымка у самой линии горизонта для плавного перехода
+      const hazeGrad = ctx.createLinearGradient(0, horizonY - 22, 0, horizonY + 4);
+      hazeGrad.addColorStop(0, 'rgba(140, 180, 225, 0)');
+      hazeGrad.addColorStop(1, isNight ? 'rgba(16, 28, 48, 0.55)' : 'rgba(205, 226, 246, 0.48)');
+      ctx.fillStyle = hazeGrad;
+      ctx.fillRect(0, horizonY - 22, w, 26);
     },
     renderPuddlesAndReflections(ctx, w, horizonY, toScreenY, isNight, isRaining) {
       if (this.surface.wetness <= 0.05) return;
@@ -631,8 +736,9 @@
           const sy = toScreenY(pd.wy);
           if (sy + pd.ry < horizonY || sy - pd.ry > ctx.canvas.height) return;
 
-          const rx = pd.rx * (0.55 + wet * 0.45);
-          const ry = pd.ry * (0.55 + wet * 0.45);
+          const depthScale = Math.max(0.55, Math.min(1.15, (sy - horizonY) / 260));
+          const rx = pd.rx * (0.55 + wet * 0.45) * depthScale;
+          const ry = pd.ry * (0.55 + wet * 0.45) * depthScale;
 
           ctx.save();
           ctx.beginPath();
@@ -653,7 +759,7 @@
           ctx.fillRect(sx - rx, sy - ry, rx * 2, ry * 2);
 
           ctx.strokeStyle = isNight ? `rgba(130, 195, 255, ${(0.35 * wet).toFixed(2)})` : `rgba(255, 255, 255, ${(0.55 * wet).toFixed(2)})`;
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1.2;
           ctx.beginPath();
           ctx.ellipse(sx, sy, rx - 1, ry - 1, 0, 0, Math.PI * 2);
           ctx.stroke();
@@ -663,7 +769,7 @@
             ctx.strokeStyle = `rgba(220, 242, 255, ${((1 - rPhase) * 0.55).toFixed(2)})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.ellipse(sx + (idx % 3 - 1) * 12, sy, rPhase * 18, rPhase * 6, 0, 0, Math.PI * 2);
+            ctx.ellipse(sx + (idx % 3 - 1) * 12, sy, rPhase * 18 * depthScale, rPhase * 6 * depthScale, 0, 0, Math.PI * 2);
             ctx.stroke();
           }
 
@@ -694,67 +800,89 @@
       const roadBotScreen = toScreenY(this.roadEndY);
       const fenceBotScreen = toScreenY(this.fenceY);
 
+      // 1. ТРОТУАР С РЕАЛИСТИЧНОЙ 2.5D-БРУСЧАТКОЙ (начинается строго от horizonY без чёрного зазора)
       if (sidewalkBotScreen > horizonY) {
-        const swTop = Math.max(horizonY, sidewalkTopScreen);
+        const swTop = horizonY;
         const swH = sidewalkBotScreen - swTop;
 
-        const baseLight = isNight ? 42 : 124;
-        const wetDarken = Math.round(wet * (isNight ? 14 : 36));
-        const c1 = Math.max(15, baseLight - wetDarken);
-        const c2 = Math.max(20, c1 + (isNight ? 12 : 22));
+        const baseLight = isNight ? 36 : 116;
+        const wetDarken = Math.round(wet * (isNight ? 12 : 34));
+        const c1 = Math.max(14, baseLight - wetDarken);
+        const c2 = Math.max(18, c1 + (isNight ? 14 : 26));
 
         const tileBaseGrad = ctx.createLinearGradient(0, horizonY, 0, sidewalkBotScreen);
-        tileBaseGrad.addColorStop(0, `rgb(${c1}, ${c1 + 6}, ${c1 + 14})`);
-        tileBaseGrad.addColorStop(1, `rgb(${c2}, ${c2 + 7}, ${c2 + 16})`);
+        tileBaseGrad.addColorStop(0, `rgb(${c1}, ${c1 + 5}, ${c1 + 12})`);
+        tileBaseGrad.addColorStop(1, `rgb(${c2}, ${c2 + 6}, ${c2 + 15})`);
         ctx.fillStyle = tileBaseGrad;
         ctx.fillRect(0, swTop, w, swH);
 
+        // Зернистая фактура камня
+        if (this.grainPattern) {
+          ctx.save();
+          ctx.translate(-(this.camX % 128), -(this.camY % 128));
+          ctx.fillStyle = this.grainPattern;
+          ctx.fillRect(this.camX % 128, this.camY % 128, w + 128, swH + 128);
+          ctx.restore();
+        }
+
+        // Перспективная сетка брусчатки (дальние ряды у горизонта мелкие, ближние — крупнее и с микрофаской)
         ctx.save();
         ctx.beginPath();
         ctx.rect(0, swTop, w, swH);
         ctx.clip();
 
-        const tileW = 36;
-        const tileH = 18;
-        const worldStartY = Math.floor((this.camY + (swTop - anchorScreenY)) / tileH) * tileH;
+        const baseRowH = 12;
+        const baseTileW = 26;
+        const worldStartY = Math.floor((this.camY + (swTop - anchorScreenY)) / baseRowH) * baseRowH;
         const worldEndY = this.sidewalkEndY;
 
-        ctx.strokeStyle = isNight ? 'rgba(10, 15, 24, 0.62)' : 'rgba(38, 46, 58, 0.38)';
-        ctx.lineWidth = 1;
-
-        for (let wy = worldStartY; wy < worldEndY; wy += tileH) {
+        for (let wy = worldStartY; wy < worldEndY; wy += baseRowH) {
           const sy = toScreenY(wy);
-          const rowIdx = Math.round(wy / tileH);
+          if (sy > sidewalkBotScreen) break;
+
+          // Коэффициент перспективы от горизонта (0.45 у горизонта -> 1.15 внизу)
+          const tDepth = Math.max(0, Math.min(1.2, (sy - horizonY) / 320));
+          const perspScale = 0.48 + tDepth * 0.65;
+          const rowScreenH = baseRowH * perspScale;
+          const tileW = baseTileW * perspScale;
+
+          const rowIdx = Math.round(wy / baseRowH);
           const rowShift = (rowIdx % 2) * (tileW * 0.5);
 
-          ctx.beginPath();
-          ctx.moveTo(0, sy);
-          ctx.lineTo(w, sy);
-          ctx.stroke();
+          // Тёмный шов и светлая верхняя микрофаска ряда
+          ctx.fillStyle = isNight ? 'rgba(8, 12, 20, 0.52)' : 'rgba(34, 42, 54, 0.32)';
+          ctx.fillRect(0, sy, w, 1);
+          ctx.fillStyle = isNight ? 'rgba(95, 120, 152, 0.12)' : 'rgba(255, 255, 255, 0.22)';
+          ctx.fillRect(0, sy + 1, w, 1);
 
           const startTileX = Math.floor((this.camX - w / 2 - tileW) / tileW) * tileW;
           const endTileX = this.camX + w / 2 + tileW;
+          ctx.strokeStyle = isNight ? 'rgba(10, 14, 22, 0.45)' : 'rgba(38, 46, 58, 0.26)';
+          ctx.lineWidth = 0.9;
+
           for (let wx = startTileX; wx <= endTileX; wx += tileW) {
             const sx = w / 2 + (wx + rowShift - this.camX);
             ctx.beginPath();
             ctx.moveTo(sx, sy);
-            ctx.lineTo(sx, sy + tileH);
+            ctx.lineTo(sx, sy + rowScreenH);
             ctx.stroke();
 
+            // Мягкий слой снега на плитке зимой
             if (snow > 0.15) {
-              const distFromWalkCenter = Math.abs(wy - (-80));
-              const hash = Math.abs((wx * 7 + rowIdx * 19) % 10);
-              const snowChance = distFromWalkCenter > 75 ? 8 : 3;
+              const distFromWalkCenter = Math.abs(wy - (-160));
+              const hash = Math.abs((Math.round(wx) * 7 + rowIdx * 19) % 12);
+              const snowChance = distFromWalkCenter > 110 ? 9 : 3;
               if (hash < snowChance * snow) {
                 ctx.fillStyle = isNight
-                  ? `rgba(182, 208, 236, ${(0.34 * snow).toFixed(2)})`
-                  : `rgba(246, 250, 255, ${(0.72 * snow).toFixed(2)})`;
-                ctx.fillRect(sx + 1, sy + 1, tileW - 2, tileH - 2);
+                  ? `rgba(176, 204, 234, ${(0.28 * snow).toFixed(2)})`
+                  : `rgba(246, 250, 255, ${(0.64 * snow).toFixed(2)})`;
+                ctx.fillRect(sx + 0.5, sy + 1, tileW - 1, rowScreenH - 1);
               }
             }
           }
         }
 
+        // Осенние опавшие листья
         if (leaves > 0.1) {
           const nowSec = performance.now() / 1000;
           const leafPeriod = 600;
@@ -770,12 +898,13 @@
               const sy = toScreenY(lf.wy);
               if (sy < swTop || sy > sidewalkBotScreen - 6) continue;
 
+              const dScale = Math.max(0.5, Math.min(1.1, (sy - horizonY) / 300));
               ctx.save();
               ctx.translate(sx, sy);
               ctx.rotate(lf.rot + (lf.windFactor ? nowSec * 0.6 : 0));
               ctx.fillStyle = isNight ? '#5c3419' : lf.color;
               ctx.beginPath();
-              ctx.ellipse(0, 0, lf.size, lf.size * 0.55, 0, 0, Math.PI * 2);
+              ctx.ellipse(0, 0, lf.size * dScale, lf.size * 0.55 * dScale, 0, 0, Math.PI * 2);
               ctx.fill();
               ctx.restore();
             }
@@ -784,14 +913,15 @@
 
         ctx.restore();
 
-        if (sidewalkTopScreen > horizonY + 1) {
-          ctx.fillStyle = isNight ? '#1d2836' : '#556270';
-          ctx.fillRect(0, sidewalkTopScreen - 8, w, 8);
-          if (snow > 0.25) {
-            this.drawSnowDriftsRow(ctx, w, sidewalkTopScreen - 2, snow, isNight, 140);
-          }
+        // Верхняя гранитная балюстрада набережной (плавно стыкует горизонт и тротуар)
+        const railY = Math.max(horizonY, sidewalkTopScreen);
+        ctx.fillStyle = isNight ? '#1f2d40' : '#657587';
+        ctx.fillRect(0, railY - 4, w, 6);
+        if (snow > 0.25) {
+          this.drawSnowDriftsRow(ctx, w, railY + 2, snow * 0.75, isNight, 135);
         }
 
+        // Гранитный бордюр между тротуаром и дорогой + сугробы вдоль бордюра
         ctx.fillStyle = isNight ? '#465669' : '#b8c3cf';
         ctx.fillRect(0, sidewalkBotScreen - 6, w, 8);
         ctx.fillStyle = isNight ? '#222c38' : '#737f8c';
@@ -802,15 +932,24 @@
         }
       }
 
+      // 2. ШИРОКАЯ 4-ПОЛОСНАЯ ДОРОГА
       if (roadBotScreen > horizonY && sidewalkBotScreen < h) {
         const rdTop = Math.max(horizonY, sidewalkBotScreen + 6);
         const rdH = Math.min(h, roadBotScreen) - rdTop;
 
         if (rdH > 0) {
           ctx.fillStyle = isNight
-            ? (wet > 0.3 ? '#0e131a' : '#161b22')
-            : (wet > 0.3 ? '#20262e' : '#2f353d');
+            ? (wet > 0.3 ? '#0d1219' : '#151a21')
+            : (wet > 0.3 ? '#1e242c' : '#2c323a');
           ctx.fillRect(0, rdTop, w, rdH);
+
+          if (this.grainPattern) {
+            ctx.save();
+            ctx.translate(-(this.camX % 128), -(this.camY % 128));
+            ctx.fillStyle = this.grainPattern;
+            ctx.fillRect(this.camX % 128, this.camY % 128, w + 128, rdH + 128);
+            ctx.restore();
+          }
 
           ctx.save();
           ctx.beginPath();
@@ -904,6 +1043,18 @@
           seaGrad.addColorStop(1, '#0f3b69');
         }
         ctx.fillStyle = seaGrad;
+        ctx.fillRect(0, seaTop, w, h - seaTop);
+
+        const pathX = w * 0.48;
+        const pathGrad = ctx.createRadialGradient(pathX, seaTop + 30, 8, pathX, seaTop + 70, 160);
+        if (isNight) {
+          pathGrad.addColorStop(0, 'rgba(180, 218, 255, 0.24)');
+          pathGrad.addColorStop(1, 'rgba(180, 218, 255, 0)');
+        } else {
+          pathGrad.addColorStop(0, 'rgba(255, 248, 210, 0.34)');
+          pathGrad.addColorStop(1, 'rgba(255, 248, 210, 0)');
+        }
+        ctx.fillStyle = pathGrad;
         ctx.fillRect(0, seaTop, w, h - seaTop);
 
         const nowSec = performance.now() / 1000;
