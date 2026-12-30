@@ -383,7 +383,7 @@
     },
 
     // Плавный рендер каждого кадра видоискателя (60 FPS)
-    renderViewfinderFrame(canvas) {
+     renderViewfinderFrame(canvas) {
       if (!canvas) return;
       const w = 360;
       const h = 640;
@@ -394,12 +394,10 @@
       ctx.save();
       ctx.filter = this.getFilterCss();
 
-      const gameCanvas = window.VLCore?.gameCanvas;
+      const gameCanvas = window.VLCore?.canvas || document.querySelector('canvas');
       const p = window.VLCore?.player;
 
       if (this.tripodMode && gameCanvas && p) {
-        // РЕЖИМ ШТАТИВА (ОБРАТНАЯ СЪЁМКА):
-        // Камера закреплена на штативе (this.tripodPos), а игрок может свободно ходить, подходить ближе/дальше или танцевать
         const gw = gameCanvas.width;
         const gh = gameCanvas.height;
         const camX = window.VLWorld ? VLWorld.camX : p.x;
@@ -409,7 +407,6 @@
         const tripodScreenX = gw / 2 + (this.tripodPos.x - camX);
         const tripodScreenY = anchorY + (this.tripodPos.y - camY);
 
-        // Захватываем живой кадр игрового мира вокруг позиции штатива в высоком качестве
         const cropW = Math.min(gw, Math.round(gh * 0.62));
         const cropH = Math.min(gh, Math.round(cropW * (h / w)));
         const sx = Math.max(0, Math.min(gw - cropW, tripodScreenX - cropW * 0.5));
@@ -417,33 +414,42 @@
 
         ctx.drawImage(gameCanvas, sx, sy, cropW, cropH, 0, 0, w, h);
       } else if (gameCanvas && p) {
-        // ОБЫЧНЫЙ РЕЖИМ (СЕЛФИ ПО ПОЯС НА ФОНЕ МИРА):
-        // 1. Задний план — живой город, люди, асфальт и небо позади игрока
         const gw = gameCanvas.width;
         const gh = gameCanvas.height;
         const cropW = Math.min(gw, Math.round(gh * 0.52));
         const cropH = Math.min(gh, Math.round(cropW * (h / w)));
-        const sx = Math.max(0, Math.min(gw - cropW, gw * 0.5 - cropW * 0.5 + 35));
-        const sy = Math.max(0, Math.min(gh - cropH, gh * 0.52 - cropH * 0.58));
+        // Берём участок мира чуть левее центра, чтобы в фон не попадал маленький спрайт игрока
+        const sx = Math.max(0, Math.min(gw - cropW, Math.round(gw * 0.28 - cropW * 0.5)));
+        const sy = Math.max(0, Math.min(gh - cropH, Math.round(gh * 0.50 - cropH * 0.58)));
 
         ctx.drawImage(gameCanvas, sx, sy, cropW, cropH, 0, 0, w, h);
 
-        // 2. Крупный план самого персонажа ПО ПОЯС (в актуальной одежде и с анимацией)
         if (window.VLCharacterRenderer && window.VLOutfits) {
           const app = VLOutfits.resolvePlayerAppearance(p);
           const walkPhase = window.VLCharacters ? VLCharacters.walkPhase : 0;
           const move = window.VLInput ? VLInput.getMoveVector() : { active: false };
 
-          const selfieEntity = {
-            dir: 'down',
-            z: 0,
-            crouchAmount: (p.crouchAmount || 0) * 0.4,
-            walkPhase,
-            isMoving: move.active,
-            isSprint: Boolean(window.VLInput && VLInput.sprint && move.active),
-            name: '',
-            appearance: app,
-          };
+          ctx.save();
+          ctx.translate(w * 0.5, h * 1.18);
+          ctx.scale(5.4, 5.4);
+          VLCharacterRenderer.drawFrontOrBack(
+            ctx,
+            'down',
+            app,
+            move.active ? Math.sin(walkPhase) * 0.45 : 0,
+            move.active ? Math.abs(Math.cos(walkPhase)) * 1.1 : 0,
+            (p.crouchAmount || 0) * 5,
+            false
+          );
+          ctx.restore();
+        }
+      } else {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      ctx.restore();
+    },
 
           // Масштабируем персонажа так, чтобы он был ровно по пояс в нижней части кадра
           ctx.save();
