@@ -1,13 +1,20 @@
 (function () {
   'use strict';
 
-  // Снимаем случайную блокировку Enter и стрелок во всех полях ввода игры
-  window.addEventListener('keydown', (e) => {
+  // Отключаем обрыв цепочки событий в VLInputGuard, чтобы Enter и стрелки доходили до всех <input>/<textarea>
+  if (window.VLInputGuard) {
+    VLInputGuard.isTyping = function () {
+      return false;
+    };
+  }
+
+  document.addEventListener('focusin', () => {
     const el = document.activeElement;
-    const isField = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
-    if (!isField) return;
-    if (['Enter', 'NumpadEnter', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Backspace', 'Delete'].includes(e.code)) {
-      return;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) {
+      if (window.VLInput) {
+        VLInput.keys = {};
+        VLInput.sprint = false;
+      }
     }
   }, true);
 
@@ -258,7 +265,6 @@
         accent-color: #3898ff;
       }
 
-      /* Модальное окно Биндера (клавиша И / KeyB) */
       .vl-binder-overlay {
         position: absolute;
         inset: 0;
@@ -549,7 +555,6 @@
     },
   };
 
-  // Биндер (клавиша И / KeyB вне чата)
   const BINDER_KEY = 'vl_beta03_binder_v1';
   const VLBinder = {
     isOpen: false,
@@ -595,14 +600,14 @@
       document.getElementById('vl-b-add-phrase').addEventListener('click', () => this.addPhrase());
 
       document.getElementById('vl-b-new-group').addEventListener('keydown', (e) => {
-        if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+        if (e.key === 'Enter') {
           e.preventDefault();
           this.addGroup();
         }
       });
 
       document.getElementById('vl-b-new-phrase').addEventListener('keydown', (e) => {
-        if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+        if (e.key === 'Enter') {
           e.preventDefault();
           this.addPhrase();
         }
@@ -1027,7 +1032,6 @@
       });
       hintsBox.classList.add('visible');
     },
-
     submitMessage() {
       const input = document.getElementById('vl-chat-input');
       if (!input) return;
@@ -1123,7 +1127,6 @@
       const binderBtn = document.getElementById('vl-chat-binder-btn');
       const settingsPanel = document.getElementById('vl-chat-settings');
 
-      // Плавная прокрутка колёсиком мыши в окне истории чата
       log.addEventListener('wheel', (e) => {
         e.stopPropagation();
         log.scrollTop += e.deltaY * 0.65;
@@ -1174,7 +1177,7 @@
       });
 
       input.addEventListener('keydown', (e) => {
-        if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+        if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
           e.preventDefault();
           e.stopPropagation();
           this.submitMessage();
@@ -1199,7 +1202,6 @@
             this.updateCommandHints('');
           }
         }
-        // ArrowLeft и ArrowRight не перехватываются — свободно двигают курсор в тексте
       });
 
       binderBtn.addEventListener('click', (e) => {
