@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Владивосток RP — beta0.3</title>
+  <link rel="preconnect" href="https://googleapis.com" />
+  <link rel="preconnect" href="https://gstatic.com" crossorigin />
+  <link href="https://googleapis.com" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0b0e14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: 'Roboto', sans-serif;
+      color: #f3f6fa;
+    }
+
+    #game-viewport {
+      position: relative;
+      width: 390px;
+      height: 735px;
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #141923;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    @media (max-width: 430px) {
+      #game-viewport {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    #world-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #sky-tint-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      mix-blend-mode: multiply;
+      transition: background-color 1.2s linear;
+      z-index: 2;
+    }
+
+    #weather-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    #hud-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #controls-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    #modal-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    #boot-screen {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 30%, #1c2738 0%, #0d1118 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      transition: opacity 0.45s ease;
+    }
+
+    #boot-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .boot-badge {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      color: #4da3ff;
+      background: rgba(77, 163, 255, 0.12);
+      border: 1px solid rgba(77, 163, 255, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    .boot-title {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .boot-sub {
+      font-size: 12px;
+      color: #8f9bb3;
+      margin-top: 6px;
+      margin-bottom: 26px;
+    }
+
+    .boot-bar-wrap {
+      width: 210px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.09);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .boot-bar-fill {
+      width: 35%;
+      height: 100%;
+      background: linear-gradient(90deg, #2b82ff, #66b8ff);
+      border-radius: 999px;
+      animation: bootPulse 1.2s ease-in-out infinite alternate;
+    }
+
+    @keyframes bootPulse {
+      from { width: 25%; margin-left: 0; }
+      to { width: 75%; margin-left: 25%; }
+    }
+  </style>
+</head>
+<body>
+  <div id="game-viewport">
+    <canvas id="world-canvas" width="390" height="735"></canvas>
+    <div id="sky-tint-layer"></div>
+    <canvas id="weather-canvas" width="390" height="735"></canvas>
+
+    <div id="hud-layer"></div>
+    <div id="controls-layer"></div>
+    <div id="modal-layer"></div>
+
+    <div id="boot-screen">
+      <div class="boot-badge">Приморский край • 25 RUS</div>
+      <div class="boot-title">ВЛАДИВОСТОК</div>
+      <div class="boot-sub">Сборка beta0.3 • Инициализация мира</div>
+      <div class="boot-bar-wrap">
+        <div class="boot-bar-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ядро и модули игры (новые обновления подключаются только новыми строчками ниже) -->
+  <script src="js/core.js?v=1"></script>
+</body>
+</html>
