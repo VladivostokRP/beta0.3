@@ -1,6 +1,33 @@
 (function () {
   'use strict';
 
+  // ЖЁСТКИЙ ПЕРЕХВАТ КЛАВИАТУРЫ (capture: true):
+  // 1) Снимаем открытие чата с русской "У" (KeyE)
+  // 2) Назначаем открытие чата строго на русскую "Е" (KeyT)
+  window.addEventListener('keydown', (e) => {
+    const el = document.activeElement;
+    const isTyping = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    if (isTyping) return;
+
+    const k = (e.key || '').toLowerCase();
+
+    // Блокируем русскую "У" (физическая KeyE), чтобы она не открывала чат в chat_and_map.js
+    if (e.code === 'KeyE' || k === 'у') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      return;
+    }
+
+    // Открываем чат строго по русской "Е" (физическая KeyT)
+    if (e.code === 'KeyT' || k === 'е') {
+      if (window.VLChat && !VLChat.isOpen) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        VLChat.open();
+      }
+    }
+  }, true);
+
   const VLWorld = {
     bgMode: 'city', // 'city' | 'bridge' | 'hills'
     camX: 0,
@@ -17,12 +44,15 @@
       leaves: 0.0,
     },
 
-    grainPattern: null,
+    tilePatternDay: null,
+    tilePatternNight: null,
+    ridgeFarPoints: [],
+    ridgeMidPoints: [],
+    ridgeNearPoints: [],
     clouds: [],
     stars: [],
     buildingsBack: [],
     buildingsFront: [],
-    trees: [],
     particles: [],
     puddles: [],
     autumnLeaves: [],
@@ -38,21 +68,48 @@
       if (!Number.isFinite(p.baseSpeed) || p.baseSpeed <= 0) p.baseSpeed = 125;
     },
 
-    createGrainTexture() {
+    buildSmoothCobblePattern(isNight) {
       const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 128;
+      c.width = 256;
+      c.height = 256;
       const g = c.getContext('2d');
-      const img = g.createImageData(128, 128);
-      for (let i = 0; i < img.data.length; i += 4) {
-        const v = (Math.random() * 255) | 0;
-        img.data[i] = v;
-        img.data[i + 1] = v;
-        img.data[i + 2] = v;
-        img.data[i + 3] = 16;
+
+      // Базовый цвет гранитной брусчатки без шума
+      g.fillStyle = isNight ? '#212b38' : '#7d8896';
+      g.fillRect(0, 0, 256, 256);
+
+      const cols = 4;
+      const rows = 8;
+      const w = 256 / cols; // 64
+      const h = 256 / rows; // 32
+
+      for (let r = 0; r < rows; r++) {
+        const shift = (r % 2) * (w * 0.5);
+        for (let col = -1; col <= cols; col++) {
+          const x = col * w + shift;
+          const y = r * h;
+
+          // Лёгкая естественная вариация оттенка гранитного камня
+          const tone = ((r * 7 + col * 13 + 5) % 5) - 2;
+          const baseR = (isNight ? 36 : 128) + tone * 2;
+          const baseG = (isNight ? 46 : 139) + tone * 2;
+          const baseB = (isNight ? 59 : 153) + tone * 2;
+
+          const stoneGrad = g.createLinearGradient(x, y + 1, x, y + h - 1);
+          stoneGrad.addColorStop(0, `rgb(${baseR + 7}, ${baseG + 7}, ${baseB + 8})`);
+          stoneGrad.addColorStop(0.5, `rgb(${baseR}, ${baseG}, ${baseB})`);
+          stoneGrad.addColorStop(1, `rgb(${baseR - 8}, ${baseG - 8}, ${baseB - 7})`);
+
+          g.fillStyle = stoneGrad;
+          g.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
+
+          // Мягкая верхняя фаска плитки
+          g.fillStyle = isNight ? 'rgba(140, 175, 215, 0.08)' : 'rgba(255, 255, 255, 0.22)';
+          g.fillRect(x + 2, y + 1.5, w - 4, 1.2);
+        }
       }
-      g.putImageData(img, 0, 0);
-      this.grainPattern = g.createPattern(c, 'repeat');
+
+      return g.createPattern(c, 'repeat');
     },
 
     attachToCore() {
@@ -83,7 +140,8 @@
     },
 
     init() {
-      this.createGrainTexture();
+      this.tilePatternDay = this.buildSmoothCobblePattern(false);
+      this.tilePatternNight = this.buildSmoothCobblePattern(true);
       this.generateStaticDecor();
       this.registerCommands();
       this.bindSeasonSync();
@@ -115,7 +173,6 @@
         VLBus.on('time:day', normalizeWeatherForSeason);
       }
     },
-
     registerCommands() {
       if (!window.VLCommands) return;
 
@@ -229,7 +286,23 @@
       }
     },
 
+    buildMountainProfile(count, minH, maxH, seed) {
+      const pts = [];
+      let cur = (minH + maxH) * 0.5;
+      for (let i = 0; i < count; i++) {
+        const wave = Math.sin(i * 0.55 + seed) * 0.5 + Math.cos(i * 1.25 + seed * 1.7) * 0.35 + Math.sin(i * 2.4 + seed * 0.4) * 0.15;
+        cur = minH + ((wave + 1) * 0.5) * (maxH - minH);
+        pts.push(Math.round(cur));
+      }
+      return pts;
+    },
+
     generateStaticDecor() {
+      // Рельефные ломаные профили сопок (дальний, средний и ближний план)
+      this.ridgeFarPoints = this.buildMountainProfile(48, 42, 118, 1.3);
+      this.ridgeMidPoints = this.buildMountainProfile(48, 28, 86, 4.1);
+      this.ridgeNearPoints = this.buildMountainProfile(48, 16, 54, 7.8);
+
       this.stars = [];
       for (let i = 0; i < 120; i++) {
         this.stars.push({
@@ -251,7 +324,6 @@
         });
       }
 
-      // Дальний план зданий (атмосферная дымка)
       this.buildingsBack = [];
       for (let i = 0; i < 36; i++) {
         this.buildingsBack.push({
@@ -261,7 +333,6 @@
         });
       }
 
-      // Ближний детальный план небоскрёбов с 3D-гранями и остеклением
       this.buildingsFront = [];
       for (let i = 0; i < 24; i++) {
         const isTower = i % 3 === 0;
@@ -322,9 +393,9 @@
     },
     getSkyPalette(hours, minutes, weather) {
       const t = hours + minutes / 60;
-      let top = '#1f5ea8';
-      let mid = '#5a9ee2';
-      let hor = '#c2def7';
+      let top = '#1a5ba8';
+      let mid = '#4c95e0';
+      let hor = '#b8daf8';
 
       if (t < 5.5 || t >= 21.5) {
         top = '#050b18';
@@ -341,13 +412,13 @@
       }
 
       if (weather === 'cloudy' || weather === 'fog') {
-        top = this.blendHex(top, '#384452', 0.55);
-        mid = this.blendHex(mid, '#586675', 0.55);
-        hor = this.blendHex(hor, '#82909e', 0.55);
+        top = this.blendHex(top, '#384452', 0.5);
+        mid = this.blendHex(mid, '#586675', 0.5);
+        hor = this.blendHex(hor, '#82909e', 0.5);
       } else if (weather === 'rain' || weather === 'snow') {
-        top = this.blendHex(top, '#202936', 0.68);
-        mid = this.blendHex(mid, '#384352', 0.68);
-        hor = this.blendHex(hor, '#576473', 0.68);
+        top = this.blendHex(top, '#202936', 0.65);
+        mid = this.blendHex(mid, '#384352', 0.65);
+        hor = this.blendHex(hor, '#576473', 0.65);
       }
 
       return { top, mid, hor };
@@ -441,7 +512,6 @@
         ctx.fill();
       }
 
-      // Объёмные многослойные облака с подсветкой сверху и тенью снизу
       const span = w + 560;
       this.clouds.forEach((cl) => {
         cl.x += cl.speed * dt;
@@ -453,8 +523,8 @@
           clGrad.addColorStop(0, tState.isNight ? 'rgba(54, 68, 86, 0.72)' : 'rgba(135, 148, 165, 0.75)');
           clGrad.addColorStop(1, tState.isNight ? 'rgba(20, 28, 38, 0.82)' : 'rgba(65, 76, 90, 0.78)');
         } else {
-          clGrad.addColorStop(0, tState.isNight ? 'rgba(68, 95, 132, 0.34)' : 'rgba(255, 255, 255, 0.68)');
-          clGrad.addColorStop(1, tState.isNight ? 'rgba(28, 44, 68, 0.25)' : 'rgba(205, 224, 245, 0.42)');
+          clGrad.addColorStop(0, tState.isNight ? 'rgba(68, 95, 132, 0.34)' : 'rgba(255, 255, 255, 0.74)');
+          clGrad.addColorStop(1, tState.isNight ? 'rgba(28, 44, 68, 0.25)' : 'rgba(205, 224, 245, 0.45)');
         }
 
         ctx.fillStyle = clGrad;
@@ -501,81 +571,96 @@
         this.lightning.alpha = Math.max(0, this.lightning.alpha - dt * 3.2);
       }
     },
+    drawMountainLayer(ctx, w, horizonY, points, stepX, parallax, fillTop, fillBot, ridgeSnowColor) {
+      const count = points.length;
+      const startIdx = Math.floor((this.camX * parallax - stepX * 2) / stepX);
+      const endIdx = Math.ceil((this.camX * parallax + w + stepX * 2) / stepX);
+
+      const grad = ctx.createLinearGradient(0, horizonY - 120, 0, horizonY);
+      grad.addColorStop(0, fillTop);
+      grad.addColorStop(1, fillBot);
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(-stepX, horizonY);
+      for (let i = startIdx; i <= endIdx; i++) {
+        const hVal = points[((i % count) + count) % count];
+        const sx = i * stepX - this.camX * parallax;
+        ctx.lineTo(sx, horizonY - hVal);
+      }
+      ctx.lineTo((endIdx + 1) * stepX - this.camX * parallax, horizonY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Светотеневые грани склонов сопок (объёмный горный рельеф)
+      for (let i = startIdx; i < endIdx; i++) {
+        const h1 = points[((i % count) + count) % count];
+        const h2 = points[(((i + 1) % count) + count) % count];
+        const x1 = i * stepX - this.camX * parallax;
+        const x2 = (i + 1) * stepX - this.camX * parallax;
+        const y1 = horizonY - h1;
+        const y2 = horizonY - h2;
+
+        // Если склон спускается вправо — освещённая грань, если поднимается — теневой склон
+        ctx.fillStyle = h2 > h1 ? 'rgba(8, 16, 28, 0.16)' : 'rgba(235, 246, 255, 0.12)';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo((x1 + x2) * 0.5, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        if (ridgeSnowColor) {
+          ctx.strokeStyle = ridgeSnowColor;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1 + 1);
+          ctx.lineTo(x2, y2 + 1);
+          ctx.stroke();
+        }
+      }
+    },
+
     renderHorizonPanorama(ctx, w, horizonY) {
       const tState = window.VLTime ? VLTime.getState() : { isNight: false, season: 'winter' };
       const isNight = tState.isNight;
       const season = tState.season;
 
-      // 1. Дальний хребет сопок в мягкой воздушной перспективе
-      const backRidgeGrad = ctx.createLinearGradient(0, horizonY - 85, 0, horizonY);
+      // 3-слойные рельефные сопки Владивостока
+      const snowCap = this.surface.snow > 0.28
+        ? (isNight ? 'rgba(175, 208, 240, 0.32)' : 'rgba(248, 252, 255, 0.85)')
+        : null;
+
       if (isNight) {
-        backRidgeGrad.addColorStop(0, '#13233b');
-        backRidgeGrad.addColorStop(1, '#0c1626');
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 78, 0.09, '#162742', '#0d182b', snowCap);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 64, 0.15, '#111e33', '#09111f', snowCap);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 52, 0.22, '#0c1626', '#060c17', null);
       } else if (season === 'winter') {
-        backRidgeGrad.addColorStop(0, '#9eb5cf');
-        backRidgeGrad.addColorStop(1, '#6f89a6');
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 78, 0.09, '#9bb4d1', '#6f89a8', snowCap);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 64, 0.15, '#7c97b5', '#526c8a', snowCap);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 52, 0.22, '#5a7491', '#3b516b', snowCap);
       } else if (season === 'autumn') {
-        backRidgeGrad.addColorStop(0, '#9c6a44');
-        backRidgeGrad.addColorStop(1, '#6e472b');
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 78, 0.09, '#a6764e', '#754e2f', null);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 64, 0.15, '#8f582e', '#5e3619', null);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 52, 0.22, '#6e3f1d', '#472710', null);
       } else {
-        backRidgeGrad.addColorStop(0, '#5a8272');
-        backRidgeGrad.addColorStop(1, '#39594d');
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 78, 0.09, '#5e8878', '#3c5e52', null);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 64, 0.15, '#427058', '#294a39', null);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 52, 0.22, '#2d543f', '#1b3628', null);
       }
-
-      ctx.fillStyle = backRidgeGrad;
-      ctx.beginPath();
-      ctx.moveTo(0, horizonY);
-      for (let sx = 0; sx <= w + 60; sx += 30) {
-        const wx = sx + this.camX * 0.11;
-        const ridge = Math.sin(wx * 0.0026) * 32 + Math.cos(wx * 0.0065) * 14 + 54;
-        ctx.lineTo(sx, horizonY - ridge);
-      }
-      ctx.lineTo(w, horizonY);
-      ctx.closePath();
-      ctx.fill();
-
-      // 2. Ближний хребет сопок
-      const frontRidgeGrad = ctx.createLinearGradient(0, horizonY - 52, 0, horizonY);
-      if (isNight) {
-        frontRidgeGrad.addColorStop(0, '#0e192b');
-        frontRidgeGrad.addColorStop(1, '#08101c');
-      } else if (season === 'winter') {
-        frontRidgeGrad.addColorStop(0, '#829bb8');
-        frontRidgeGrad.addColorStop(1, '#58718f');
-      } else if (season === 'autumn') {
-        frontRidgeGrad.addColorStop(0, '#85512c');
-        frontRidgeGrad.addColorStop(1, '#57341b');
-      } else {
-        frontRidgeGrad.addColorStop(0, '#3e6b53');
-        frontRidgeGrad.addColorStop(1, '#264736');
-      }
-
-      ctx.fillStyle = frontRidgeGrad;
-      ctx.beginPath();
-      ctx.moveTo(0, horizonY);
-      for (let sx = 0; sx <= w + 60; sx += 25) {
-        const wx = sx + this.camX * 0.18;
-        const ridge = Math.cos(wx * 0.0038 + 1.1) * 22 + Math.sin(wx * 0.009) * 10 + 34;
-        ctx.lineTo(sx, horizonY - ridge);
-      }
-      ctx.lineTo(w, horizonY);
-      ctx.closePath();
-      ctx.fill();
 
       if (this.bgMode === 'city') {
-        // Дальний силуэтный ряд домов (параллакс 0.22)
         const backStep = 64;
-        const bStart = Math.floor((this.camX * 0.22 - 100) / backStep);
-        const bEnd = Math.ceil((this.camX * 0.22 + w + 100) / backStep);
+        const bStart = Math.floor((this.camX * 0.24 - 100) / backStep);
+        const bEnd = Math.ceil((this.camX * 0.24 + w + 100) / backStep);
         for (let i = bStart; i <= bEnd; i++) {
           const b = this.buildingsBack[((i % 36) + 36) % 36];
-          const bx = i * backStep - this.camX * 0.22;
+          const bx = i * backStep - this.camX * 0.24;
           const by = horizonY - b.h;
-          ctx.fillStyle = isNight ? '#0d1829' : '#5e7691';
+          ctx.fillStyle = isNight ? '#0d1829' : '#566f8a';
           ctx.fillRect(bx, by, b.w, b.h);
         }
 
-        // Ближний детализированный ряд 3D-небоскрёбов и жилых башен (параллакс 0.34)
         const frontStep = 108;
         const fStart = Math.floor((this.camX * 0.34 - 140) / frontStep);
         const fEnd = Math.ceil((this.camX * 0.34 + w + 140) / frontStep);
@@ -586,7 +671,6 @@
           const by = horizonY - b.h;
           const frontW = b.w - b.sideW;
 
-          // Основной фасад (освещённая сторона)
           const fGrad = ctx.createLinearGradient(bx, by, bx, horizonY);
           if (isNight) {
             fGrad.addColorStop(0, b.isTower ? '#182b47' : '#132238');
@@ -598,11 +682,9 @@
           ctx.fillStyle = fGrad;
           ctx.fillRect(bx, by, frontW, b.h);
 
-          // Боковая грань в тени (3D-объём)
           ctx.fillStyle = isNight ? '#070e1a' : '#2a3b4f';
           ctx.fillRect(bx + frontW, by + 3, b.sideW, b.h - 3);
 
-          // Архитектурный карниз и снег на крыше зимой
           ctx.fillStyle = isNight ? '#243c5e' : '#85a2bf';
           ctx.fillRect(bx - 1, by - 2, frontW + 2, 3);
           if (this.surface.snow > 0.3) {
@@ -610,7 +692,6 @@
             ctx.fillRect(bx - 1, by - 4, frontW + 2, 2.5);
           }
 
-          // Шпиль с сигнальным огнём
           if (b.spire) {
             const sx = bx + frontW * 0.5;
             ctx.strokeStyle = isNight ? '#58a8ff' : '#89a8c7';
@@ -628,7 +709,6 @@
             }
           }
 
-          // Детализированное панорамное остекление фасада
           const cols = Math.floor((frontW - 8) / 7);
           const rows = Math.floor((b.h - 10) / 8);
           for (let r = 0; r < rows; r++) {
@@ -644,14 +724,12 @@
             }
           }
 
-          // Деликатная неоновая вывеска на уровне первых этажей ночью
           if (isNight && b.neonColor) {
             ctx.fillStyle = b.neonColor;
             ctx.fillRect(bx + 6, horizonY - 14, frontW - 12, 2.5);
           }
         }
       } else if (this.bgMode === 'bridge') {
-        // Бухта Золотой Рог + Золотой мост
         const bayH = 30;
         const bayGrad = ctx.createLinearGradient(0, horizonY - bayH, 0, horizonY);
         bayGrad.addColorStop(0, isNight ? '#0a2240' : '#2a69a8');
@@ -699,28 +777,30 @@
           });
         }
       } else {
-        const tx = (((420 - this.camX * 0.22) % (w + 400)) + (w + 400)) % (w + 400) - 200;
-        ctx.strokeStyle = isNight ? '#6bb5ff' : '#4a6582';
+        // Режим 'hills' — телевышка на Орлиной сопке и маяк на мысе
+        const tx = (((460 - this.camX * 0.2) % (w + 500)) + (w + 500)) % (w + 500) - 250;
+        ctx.strokeStyle = isNight ? '#7cc4ff' : '#3a526b';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.moveTo(tx - 12, horizonY - 45);
-        ctx.lineTo(tx, horizonY - 135);
-        ctx.lineTo(tx + 12, horizonY - 45);
+        ctx.moveTo(tx - 14, horizonY - 58);
+        ctx.lineTo(tx, horizonY - 152);
+        ctx.lineTo(tx + 14, horizonY - 58);
+        ctx.moveTo(tx - 8, horizonY - 95);
+        ctx.lineTo(tx + 8, horizonY - 95);
         ctx.stroke();
         if (isNight) {
           ctx.fillStyle = '#ff2e4c';
           ctx.beginPath();
-          ctx.arc(tx, horizonY - 137, 2.5, 0, Math.PI * 2);
+          ctx.arc(tx, horizonY - 154, 2.6, 0, Math.PI * 2);
           ctx.fill();
         }
       }
 
-      // Мягкая атмосферная дымка у самой линии горизонта для плавного перехода
-      const hazeGrad = ctx.createLinearGradient(0, horizonY - 22, 0, horizonY + 4);
+      const hazeGrad = ctx.createLinearGradient(0, horizonY - 20, 0, horizonY + 4);
       hazeGrad.addColorStop(0, 'rgba(140, 180, 225, 0)');
-      hazeGrad.addColorStop(1, isNight ? 'rgba(16, 28, 48, 0.55)' : 'rgba(205, 226, 246, 0.48)');
+      hazeGrad.addColorStop(1, isNight ? 'rgba(16, 28, 48, 0.48)' : 'rgba(205, 226, 246, 0.42)');
       ctx.fillStyle = hazeGrad;
-      ctx.fillRect(0, horizonY - 22, w, 26);
+      ctx.fillRect(0, horizonY - 20, w, 24);
     },
     renderPuddlesAndReflections(ctx, w, horizonY, toScreenY, isNight, isRaining) {
       if (this.surface.wetness <= 0.05) return;
@@ -736,9 +816,8 @@
           const sy = toScreenY(pd.wy);
           if (sy + pd.ry < horizonY || sy - pd.ry > ctx.canvas.height) return;
 
-          const depthScale = Math.max(0.55, Math.min(1.15, (sy - horizonY) / 260));
-          const rx = pd.rx * (0.55 + wet * 0.45) * depthScale;
-          const ry = pd.ry * (0.55 + wet * 0.45) * depthScale;
+          const rx = pd.rx * (0.55 + wet * 0.45);
+          const ry = pd.ry * (0.55 + wet * 0.45);
 
           ctx.save();
           ctx.beginPath();
@@ -769,7 +848,7 @@
             ctx.strokeStyle = `rgba(220, 242, 255, ${((1 - rPhase) * 0.55).toFixed(2)})`;
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.ellipse(sx + (idx % 3 - 1) * 12, sy, rPhase * 18 * depthScale, rPhase * 6 * depthScale, 0, 0, Math.PI * 2);
+            ctx.ellipse(sx + (idx % 3 - 1) * 12, sy, rPhase * 18, rPhase * 6, 0, 0, Math.PI * 2);
             ctx.stroke();
           }
 
@@ -800,90 +879,46 @@
       const roadBotScreen = toScreenY(this.roadEndY);
       const fenceBotScreen = toScreenY(this.fenceY);
 
-      // 1. ТРОТУАР С РЕАЛИСТИЧНОЙ 2.5D-БРУСЧАТКОЙ (начинается строго от horizonY без чёрного зазора)
       if (sidewalkBotScreen > horizonY) {
         const swTop = horizonY;
         const swH = sidewalkBotScreen - swTop;
 
-        const baseLight = isNight ? 36 : 116;
-        const wetDarken = Math.round(wet * (isNight ? 12 : 34));
-        const c1 = Math.max(14, baseLight - wetDarken);
-        const c2 = Math.max(18, c1 + (isNight ? 14 : 26));
-
-        const tileBaseGrad = ctx.createLinearGradient(0, horizonY, 0, sidewalkBotScreen);
-        tileBaseGrad.addColorStop(0, `rgb(${c1}, ${c1 + 5}, ${c1 + 12})`);
-        tileBaseGrad.addColorStop(1, `rgb(${c2}, ${c2 + 6}, ${c2 + 15})`);
-        ctx.fillStyle = tileBaseGrad;
-        ctx.fillRect(0, swTop, w, swH);
-
-        // Зернистая фактура камня
-        if (this.grainPattern) {
+        const pat = isNight ? this.tilePatternNight : this.tilePatternDay;
+        if (pat) {
           ctx.save();
-          ctx.translate(-(this.camX % 128), -(this.camY % 128));
-          ctx.fillStyle = this.grainPattern;
-          ctx.fillRect(this.camX % 128, this.camY % 128, w + 128, swH + 128);
+          ctx.translate(-(this.camX % 256), -(this.camY % 256));
+          ctx.fillStyle = pat;
+          ctx.fillRect((this.camX % 256), swTop + (this.camY % 256), w + 512, swH + 512);
           ctx.restore();
+        } else {
+          ctx.fillStyle = isNight ? '#212b38' : '#7d8896';
+          ctx.fillRect(0, swTop, w, swH);
         }
 
-        // Перспективная сетка брусчатки (дальние ряды у горизонта мелкие, ближние — крупнее и с микрофаской)
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, swTop, w, swH);
-        ctx.clip();
-
-        const baseRowH = 12;
-        const baseTileW = 26;
-        const worldStartY = Math.floor((this.camY + (swTop - anchorScreenY)) / baseRowH) * baseRowH;
-        const worldEndY = this.sidewalkEndY;
-
-        for (let wy = worldStartY; wy < worldEndY; wy += baseRowH) {
-          const sy = toScreenY(wy);
-          if (sy > sidewalkBotScreen) break;
-
-          // Коэффициент перспективы от горизонта (0.45 у горизонта -> 1.15 внизу)
-          const tDepth = Math.max(0, Math.min(1.2, (sy - horizonY) / 320));
-          const perspScale = 0.48 + tDepth * 0.65;
-          const rowScreenH = baseRowH * perspScale;
-          const tileW = baseTileW * perspScale;
-
-          const rowIdx = Math.round(wy / baseRowH);
-          const rowShift = (rowIdx % 2) * (tileW * 0.5);
-
-          // Тёмный шов и светлая верхняя микрофаска ряда
-          ctx.fillStyle = isNight ? 'rgba(8, 12, 20, 0.52)' : 'rgba(34, 42, 54, 0.32)';
-          ctx.fillRect(0, sy, w, 1);
-          ctx.fillStyle = isNight ? 'rgba(95, 120, 152, 0.12)' : 'rgba(255, 255, 255, 0.22)';
-          ctx.fillRect(0, sy + 1, w, 1);
-
-          const startTileX = Math.floor((this.camX - w / 2 - tileW) / tileW) * tileW;
-          const endTileX = this.camX + w / 2 + tileW;
-          ctx.strokeStyle = isNight ? 'rgba(10, 14, 22, 0.45)' : 'rgba(38, 46, 58, 0.26)';
-          ctx.lineWidth = 0.9;
-
-          for (let wx = startTileX; wx <= endTileX; wx += tileW) {
-            const sx = w / 2 + (wx + rowShift - this.camX);
-            ctx.beginPath();
-            ctx.moveTo(sx, sy);
-            ctx.lineTo(sx, sy + rowScreenH);
-            ctx.stroke();
-
-            // Мягкий слой снега на плитке зимой
-            if (snow > 0.15) {
-              const distFromWalkCenter = Math.abs(wy - (-160));
-              const hash = Math.abs((Math.round(wx) * 7 + rowIdx * 19) % 12);
-              const snowChance = distFromWalkCenter > 110 ? 9 : 3;
-              if (hash < snowChance * snow) {
-                ctx.fillStyle = isNight
-                  ? `rgba(176, 204, 234, ${(0.28 * snow).toFixed(2)})`
-                  : `rgba(246, 250, 255, ${(0.64 * snow).toFixed(2)})`;
-                ctx.fillRect(sx + 0.5, sy + 1, tileW - 1, rowScreenH - 1);
-              }
-            }
-          }
+        if (wet > 0.05) {
+          ctx.fillStyle = `rgba(10, 18, 30, ${(wet * 0.34).toFixed(2)})`;
+          ctx.fillRect(0, swTop, w, swH);
         }
 
-        // Осенние опавшие листья
+        if (snow > 0.15) {
+          const snowTopY = toScreenY(-220);
+          const snowBotY = sidewalkBotScreen;
+          const snowGrad = ctx.createLinearGradient(0, Math.max(swTop, snowTopY - 80), 0, snowBotY);
+          const sCol = isNight ? '176, 206, 238' : '246, 250, 255';
+          snowGrad.addColorStop(0, `rgba(${sCol}, ${(0.58 * snow).toFixed(2)})`);
+          snowGrad.addColorStop(0.35, `rgba(${sCol}, ${(0.12 * snow).toFixed(2)})`);
+          snowGrad.addColorStop(0.72, `rgba(${sCol}, ${(0.12 * snow).toFixed(2)})`);
+          snowGrad.addColorStop(1, `rgba(${sCol}, ${(0.62 * snow).toFixed(2)})`);
+          ctx.fillStyle = snowGrad;
+          ctx.fillRect(0, swTop, w, swH);
+        }
+
         if (leaves > 0.1) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(0, swTop, w, swH);
+          ctx.clip();
+
           const nowSec = performance.now() / 1000;
           const leafPeriod = 600;
           const lStart = Math.floor((this.camX - w / 2 - 100) / leafPeriod) * leafPeriod;
@@ -898,22 +933,19 @@
               const sy = toScreenY(lf.wy);
               if (sy < swTop || sy > sidewalkBotScreen - 6) continue;
 
-              const dScale = Math.max(0.5, Math.min(1.1, (sy - horizonY) / 300));
               ctx.save();
               ctx.translate(sx, sy);
               ctx.rotate(lf.rot + (lf.windFactor ? nowSec * 0.6 : 0));
               ctx.fillStyle = isNight ? '#5c3419' : lf.color;
               ctx.beginPath();
-              ctx.ellipse(0, 0, lf.size * dScale, lf.size * 0.55 * dScale, 0, 0, Math.PI * 2);
+              ctx.ellipse(0, 0, lf.size, lf.size * 0.55, 0, 0, Math.PI * 2);
               ctx.fill();
               ctx.restore();
             }
           }
+          ctx.restore();
         }
 
-        ctx.restore();
-
-        // Верхняя гранитная балюстрада набережной (плавно стыкует горизонт и тротуар)
         const railY = Math.max(horizonY, sidewalkTopScreen);
         ctx.fillStyle = isNight ? '#1f2d40' : '#657587';
         ctx.fillRect(0, railY - 4, w, 6);
@@ -921,7 +953,6 @@
           this.drawSnowDriftsRow(ctx, w, railY + 2, snow * 0.75, isNight, 135);
         }
 
-        // Гранитный бордюр между тротуаром и дорогой + сугробы вдоль бордюра
         ctx.fillStyle = isNight ? '#465669' : '#b8c3cf';
         ctx.fillRect(0, sidewalkBotScreen - 6, w, 8);
         ctx.fillStyle = isNight ? '#222c38' : '#737f8c';
@@ -932,7 +963,6 @@
         }
       }
 
-      // 2. ШИРОКАЯ 4-ПОЛОСНАЯ ДОРОГА
       if (roadBotScreen > horizonY && sidewalkBotScreen < h) {
         const rdTop = Math.max(horizonY, sidewalkBotScreen + 6);
         const rdH = Math.min(h, roadBotScreen) - rdTop;
@@ -942,14 +972,6 @@
             ? (wet > 0.3 ? '#0d1219' : '#151a21')
             : (wet > 0.3 ? '#1e242c' : '#2c323a');
           ctx.fillRect(0, rdTop, w, rdH);
-
-          if (this.grainPattern) {
-            ctx.save();
-            ctx.translate(-(this.camX % 128), -(this.camY % 128));
-            ctx.fillStyle = this.grainPattern;
-            ctx.fillRect(this.camX % 128, this.camY % 128, w + 128, rdH + 128);
-            ctx.restore();
-          }
 
           ctx.save();
           ctx.beginPath();
@@ -1169,6 +1191,7 @@
         }
       }
     },
+
     renderWeatherParticles(dt) {
       const wCanvas = VLCore.weatherCanvas;
       const wCtx = VLCore.weatherCtx;
