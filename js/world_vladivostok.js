@@ -11,14 +11,12 @@
 
     const k = (e.key || '').toLowerCase();
 
-    // Блокируем русскую "У" (физическая KeyE), чтобы она не открывала чат в chat_and_map.js
     if (e.code === 'KeyE' || k === 'у') {
       e.preventDefault();
       e.stopImmediatePropagation();
       return;
     }
 
-    // Открываем чат строго по русской "Е" (физическая KeyT)
     if (e.code === 'KeyT' || k === 'е') {
       if (window.VLChat && !VLChat.isOpen) {
         e.preventDefault();
@@ -32,10 +30,11 @@
     bgMode: 'city', // 'city' | 'bridge' | 'hills'
     camX: 0,
     camY: 0,
-    minY: -580,
-    sidewalkEndY: 95,
-    roadEndY: 335,
-    fenceY: 348,
+    // Сбалансированные границы: на старте (Y = 0) сразу видно и тротуар, и 4-полосную дорогу
+    minY: -340,
+    sidewalkEndY: -10,
+    roadEndY: 245,
+    fenceY: 258,
 
     surface: {
       snow: 0.72,
@@ -44,8 +43,8 @@
       leaves: 0.0,
     },
 
-    tilePatternDay: null,
-    tilePatternNight: null,
+    asphaltPatternDay: null,
+    asphaltPatternNight: null,
     ridgeFarPoints: [],
     ridgeMidPoints: [],
     ridgeNearPoints: [],
@@ -68,46 +67,39 @@
       if (!Number.isFinite(p.baseSpeed) || p.baseSpeed <= 0) p.baseSpeed = 125;
     },
 
-    buildSmoothCobblePattern(isNight) {
+    // Бесшовный HD-паттерн тёмного асфальтового покрытия (без ряби и без белых кирпичей)
+    buildAsphaltPattern(isNight) {
       const c = document.createElement('canvas');
       c.width = 256;
       c.height = 256;
       const g = c.getContext('2d');
 
-      // Базовый цвет гранитной брусчатки без шума
-      g.fillStyle = isNight ? '#212b38' : '#7d8896';
+      g.fillStyle = isNight ? '#191f28' : '#3a414a';
       g.fillRect(0, 0, 256, 256);
 
-      const cols = 4;
-      const rows = 8;
-      const w = 256 / cols; // 64
-      const h = 256 / rows; // 32
-
-      for (let r = 0; r < rows; r++) {
-        const shift = (r % 2) * (w * 0.5);
-        for (let col = -1; col <= cols; col++) {
-          const x = col * w + shift;
-          const y = r * h;
-
-          // Лёгкая естественная вариация оттенка гранитного камня
-          const tone = ((r * 7 + col * 13 + 5) % 5) - 2;
-          const baseR = (isNight ? 36 : 128) + tone * 2;
-          const baseG = (isNight ? 46 : 139) + tone * 2;
-          const baseB = (isNight ? 59 : 153) + tone * 2;
-
-          const stoneGrad = g.createLinearGradient(x, y + 1, x, y + h - 1);
-          stoneGrad.addColorStop(0, `rgb(${baseR + 7}, ${baseG + 7}, ${baseB + 8})`);
-          stoneGrad.addColorStop(0.5, `rgb(${baseR}, ${baseG}, ${baseB})`);
-          stoneGrad.addColorStop(1, `rgb(${baseR - 8}, ${baseG - 8}, ${baseB - 7})`);
-
-          g.fillStyle = stoneGrad;
-          g.fillRect(x + 1.5, y + 1.5, w - 3, h - 3);
-
-          // Мягкая верхняя фаска плитки
-          g.fillStyle = isNight ? 'rgba(140, 175, 215, 0.08)' : 'rgba(255, 255, 255, 0.22)';
-          g.fillRect(x + 2, y + 1.5, w - 4, 1.2);
+      // Деликатная минеральная крошка асфальта (детерминированная, без мельтешения)
+      for (let y = 0; y < 256; y += 2) {
+        for (let x = 0; x < 256; x += 2) {
+          const hash = ((x * 73856093) ^ (y * 19349663)) & 255;
+          if (hash < 48) {
+            g.fillStyle = isNight ? 'rgba(255, 255, 255, 0.03)' : 'rgba(255, 255, 255, 0.045)';
+            g.fillRect(x, y, 2, 2);
+          } else if (hash > 210) {
+            g.fillStyle = 'rgba(0, 0, 0, 0.07)';
+            g.fillRect(x, y, 2, 2);
+          }
         }
       }
+
+      // Тонкие технологические швы асфальтобетонного покрытия
+      g.strokeStyle = isNight ? 'rgba(8, 12, 18, 0.35)' : 'rgba(24, 29, 36, 0.22)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(0, 128);
+      g.lineTo(256, 128);
+      g.moveTo(128, 0);
+      g.lineTo(128, 256);
+      g.stroke();
 
       return g.createPattern(c, 'repeat');
     },
@@ -140,8 +132,8 @@
     },
 
     init() {
-      this.tilePatternDay = this.buildSmoothCobblePattern(false);
-      this.tilePatternNight = this.buildSmoothCobblePattern(true);
+      this.asphaltPatternDay = this.buildAsphaltPattern(false);
+      this.asphaltPatternNight = this.buildAsphaltPattern(true);
       this.generateStaticDecor();
       this.registerCommands();
       this.bindSeasonSync();
@@ -288,20 +280,18 @@
 
     buildMountainProfile(count, minH, maxH, seed) {
       const pts = [];
-      let cur = (minH + maxH) * 0.5;
       for (let i = 0; i < count; i++) {
-        const wave = Math.sin(i * 0.55 + seed) * 0.5 + Math.cos(i * 1.25 + seed * 1.7) * 0.35 + Math.sin(i * 2.4 + seed * 0.4) * 0.15;
-        cur = minH + ((wave + 1) * 0.5) * (maxH - minH);
+        const wave = Math.sin(i * 0.42 + seed) * 0.55 + Math.cos(i * 0.95 + seed * 1.4) * 0.32 + Math.sin(i * 1.8 + seed * 0.5) * 0.13;
+        const cur = minH + ((wave + 1) * 0.5) * (maxH - minH);
         pts.push(Math.round(cur));
       }
       return pts;
     },
 
     generateStaticDecor() {
-      // Рельефные ломаные профили сопок (дальний, средний и ближний план)
-      this.ridgeFarPoints = this.buildMountainProfile(48, 42, 118, 1.3);
-      this.ridgeMidPoints = this.buildMountainProfile(48, 28, 86, 4.1);
-      this.ridgeNearPoints = this.buildMountainProfile(48, 16, 54, 7.8);
+      this.ridgeFarPoints = this.buildMountainProfile(56, 38, 108, 1.3);
+      this.ridgeMidPoints = this.buildMountainProfile(56, 26, 78, 4.1);
+      this.ridgeNearPoints = this.buildMountainProfile(56, 14, 48, 7.8);
 
       this.stars = [];
       for (let i = 0; i < 120; i++) {
@@ -362,13 +352,13 @@
       }
 
       this.puddles = [
-        { ox: 120, wy: -180, rx: 56, ry: 15 },
-        { ox: 360, wy: -45, rx: 72, ry: 18 },
-        { ox: 640, wy: -260, rx: 48, ry: 13 },
-        { ox: 810, wy: 25, rx: 62, ry: 16 },
-        { ox: 220, wy: 150, rx: 78, ry: 17 },
-        { ox: 550, wy: 250, rx: 86, ry: 19 },
-        { ox: 840, wy: 185, rx: 64, ry: 14 },
+        { ox: 120, wy: -150, rx: 56, ry: 15 },
+        { ox: 360, wy: -65, rx: 72, ry: 18 },
+        { ox: 640, wy: -210, rx: 48, ry: 13 },
+        { ox: 810, wy: -35, rx: 62, ry: 16 },
+        { ox: 220, wy: 55, rx: 78, ry: 17 },
+        { ox: 550, wy: 165, rx: 86, ry: 19 },
+        { ox: 840, wy: 95, rx: 64, ry: 14 },
       ];
 
       const leafColors = ['#d97724', '#c94a28', '#e3a832', '#9e3820', '#b8651e'];
@@ -376,7 +366,7 @@
       for (let i = 0; i < 55; i++) {
         this.autumnLeaves.push({
           ox: (i * 47 + (i % 5) * 19) % 600,
-          wy: -520 + ((i * 43) % 600),
+          wy: -320 + ((i * 29) % 300),
           rot: (i * 1.1) % (Math.PI * 2),
           size: 3.4 + (i % 3) * 1.3,
           color: leafColors[i % leafColors.length],
@@ -576,48 +566,36 @@
       const startIdx = Math.floor((this.camX * parallax - stepX * 2) / stepX);
       const endIdx = Math.ceil((this.camX * parallax + w + stepX * 2) / stepX);
 
-      const grad = ctx.createLinearGradient(0, horizonY - 120, 0, horizonY);
+      const grad = ctx.createLinearGradient(0, horizonY - 115, 0, horizonY);
       grad.addColorStop(0, fillTop);
       grad.addColorStop(1, fillBot);
 
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.moveTo(-stepX, horizonY);
-      for (let i = startIdx; i <= endIdx; i++) {
-        const hVal = points[((i % count) + count) % count];
-        const sx = i * stepX - this.camX * parallax;
-        ctx.lineTo(sx, horizonY - hVal);
+
+      let prevX = startIdx * stepX - this.camX * parallax;
+      let prevY = horizonY - points[((startIdx % count) + count) % count];
+      ctx.lineTo(prevX, prevY);
+
+      for (let i = startIdx + 1; i <= endIdx; i++) {
+        const curX = i * stepX - this.camX * parallax;
+        const curY = horizonY - points[((i % count) + count) % count];
+        const midX = (prevX + curX) * 0.5;
+        const midY = (prevY + curY) * 0.5;
+        ctx.quadraticCurveTo(prevX, prevY, midX, midY);
+        prevX = curX;
+        prevY = curY;
       }
+
       ctx.lineTo((endIdx + 1) * stepX - this.camX * parallax, horizonY);
       ctx.closePath();
       ctx.fill();
 
-      // Светотеневые грани склонов сопок (объёмный горный рельеф)
-      for (let i = startIdx; i < endIdx; i++) {
-        const h1 = points[((i % count) + count) % count];
-        const h2 = points[(((i + 1) % count) + count) % count];
-        const x1 = i * stepX - this.camX * parallax;
-        const x2 = (i + 1) * stepX - this.camX * parallax;
-        const y1 = horizonY - h1;
-        const y2 = horizonY - h2;
-
-        // Если склон спускается вправо — освещённая грань, если поднимается — теневой склон
-        ctx.fillStyle = h2 > h1 ? 'rgba(8, 16, 28, 0.16)' : 'rgba(235, 246, 255, 0.12)';
-        ctx.beginPath();
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.lineTo((x1 + x2) * 0.5, horizonY);
-        ctx.closePath();
-        ctx.fill();
-
-        if (ridgeSnowColor) {
-          ctx.strokeStyle = ridgeSnowColor;
-          ctx.lineWidth = 2.2;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1 + 1);
-          ctx.lineTo(x2, y2 + 1);
-          ctx.stroke();
-        }
+      if (ridgeSnowColor) {
+        ctx.strokeStyle = ridgeSnowColor;
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
       }
     },
 
@@ -626,27 +604,26 @@
       const isNight = tState.isNight;
       const season = tState.season;
 
-      // 3-слойные рельефные сопки Владивостока
       const snowCap = this.surface.snow > 0.28
-        ? (isNight ? 'rgba(175, 208, 240, 0.32)' : 'rgba(248, 252, 255, 0.85)')
+        ? (isNight ? 'rgba(175, 208, 240, 0.28)' : 'rgba(248, 252, 255, 0.8)')
         : null;
 
       if (isNight) {
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 78, 0.09, '#162742', '#0d182b', snowCap);
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 64, 0.15, '#111e33', '#09111f', snowCap);
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 52, 0.22, '#0c1626', '#060c17', null);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 84, 0.09, '#162742', '#0d182b', snowCap);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 68, 0.15, '#111e33', '#09111f', snowCap);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 54, 0.22, '#0c1626', '#060c17', null);
       } else if (season === 'winter') {
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 78, 0.09, '#9bb4d1', '#6f89a8', snowCap);
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 64, 0.15, '#7c97b5', '#526c8a', snowCap);
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 52, 0.22, '#5a7491', '#3b516b', snowCap);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 84, 0.09, '#9bb4d1', '#6f89a8', snowCap);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 68, 0.15, '#7c97b5', '#526c8a', snowCap);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 54, 0.22, '#5a7491', '#3b516b', snowCap);
       } else if (season === 'autumn') {
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 78, 0.09, '#a6764e', '#754e2f', null);
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 64, 0.15, '#8f582e', '#5e3619', null);
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 52, 0.22, '#6e3f1d', '#472710', null);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 84, 0.09, '#a6764e', '#754e2f', null);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 68, 0.15, '#8f582e', '#5e3619', null);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 54, 0.22, '#6e3f1d', '#472710', null);
       } else {
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 78, 0.09, '#5e8878', '#3c5e52', null);
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 64, 0.15, '#427058', '#294a39', null);
-        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 52, 0.22, '#2d543f', '#1b3628', null);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeFarPoints, 84, 0.09, '#5e8878', '#3c5e52', null);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeMidPoints, 68, 0.15, '#427058', '#294a39', null);
+        this.drawMountainLayer(ctx, w, horizonY, this.ridgeNearPoints, 54, 0.22, '#2d543f', '#1b3628', null);
       }
 
       if (this.bgMode === 'city') {
@@ -777,7 +754,6 @@
           });
         }
       } else {
-        // Режим 'hills' — телевышка на Орлиной сопке и маяк на мысе
         const tx = (((460 - this.camX * 0.2) % (w + 500)) + (w + 500)) % (w + 500) - 250;
         ctx.strokeStyle = isNight ? '#7cc4ff' : '#3a526b';
         ctx.lineWidth = 2.4;
@@ -871,7 +847,7 @@
       this.camX = p && Number.isFinite(p.x) ? p.x : 0;
       this.camY = p && Number.isFinite(p.y) ? p.y : 0;
 
-      const anchorScreenY = Math.round(h * 0.64);
+      const anchorScreenY = Math.round(h * 0.56);
       const toScreenY = (worldY) => anchorScreenY + (worldY - this.camY);
 
       const sidewalkTopScreen = Math.max(horizonY, toScreenY(this.minY));
@@ -879,11 +855,12 @@
       const roadBotScreen = toScreenY(this.roadEndY);
       const fenceBotScreen = toScreenY(this.fenceY);
 
+      const pat = isNight ? this.asphaltPatternNight : this.asphaltPatternDay;
+
       if (sidewalkBotScreen > horizonY) {
         const swTop = horizonY;
         const swH = sidewalkBotScreen - swTop;
 
-        const pat = isNight ? this.tilePatternNight : this.tilePatternDay;
         if (pat) {
           ctx.save();
           ctx.translate(-(this.camX % 256), -(this.camY % 256));
@@ -891,24 +868,27 @@
           ctx.fillRect((this.camX % 256), swTop + (this.camY % 256), w + 512, swH + 512);
           ctx.restore();
         } else {
-          ctx.fillStyle = isNight ? '#212b38' : '#7d8896';
+          ctx.fillStyle = isNight ? '#191f28' : '#3a414a';
           ctx.fillRect(0, swTop, w, swH);
         }
 
+        ctx.fillStyle = isNight ? 'rgba(55, 72, 95, 0.14)' : 'rgba(200, 212, 226, 0.12)';
+        ctx.fillRect(0, swTop, w, swH);
+
         if (wet > 0.05) {
-          ctx.fillStyle = `rgba(10, 18, 30, ${(wet * 0.34).toFixed(2)})`;
+          ctx.fillStyle = `rgba(6, 10, 16, ${(wet * 0.36).toFixed(2)})`;
           ctx.fillRect(0, swTop, w, swH);
         }
 
         if (snow > 0.15) {
-          const snowTopY = toScreenY(-220);
+          const snowTopY = toScreenY(-240);
           const snowBotY = sidewalkBotScreen;
-          const snowGrad = ctx.createLinearGradient(0, Math.max(swTop, snowTopY - 80), 0, snowBotY);
-          const sCol = isNight ? '176, 206, 238' : '246, 250, 255';
-          snowGrad.addColorStop(0, `rgba(${sCol}, ${(0.58 * snow).toFixed(2)})`);
-          snowGrad.addColorStop(0.35, `rgba(${sCol}, ${(0.12 * snow).toFixed(2)})`);
-          snowGrad.addColorStop(0.72, `rgba(${sCol}, ${(0.12 * snow).toFixed(2)})`);
-          snowGrad.addColorStop(1, `rgba(${sCol}, ${(0.62 * snow).toFixed(2)})`);
+          const snowGrad = ctx.createLinearGradient(0, Math.max(swTop, snowTopY - 60), 0, snowBotY);
+          const sCol = isNight ? '168, 198, 232' : '242, 247, 252';
+          snowGrad.addColorStop(0, `rgba(${sCol}, ${(0.48 * snow).toFixed(2)})`);
+          snowGrad.addColorStop(0.28, `rgba(${sCol}, 0)`);
+          snowGrad.addColorStop(0.78, `rgba(${sCol}, 0)`);
+          snowGrad.addColorStop(1, `rgba(${sCol}, ${(0.52 * snow).toFixed(2)})`);
           ctx.fillStyle = snowGrad;
           ctx.fillRect(0, swTop, w, swH);
         }
@@ -947,15 +927,15 @@
         }
 
         const railY = Math.max(horizonY, sidewalkTopScreen);
-        ctx.fillStyle = isNight ? '#1f2d40' : '#657587';
+        ctx.fillStyle = isNight ? '#1f2d40' : '#5e6e80';
         ctx.fillRect(0, railY - 4, w, 6);
         if (snow > 0.25) {
           this.drawSnowDriftsRow(ctx, w, railY + 2, snow * 0.75, isNight, 135);
         }
 
-        ctx.fillStyle = isNight ? '#465669' : '#b8c3cf';
+        ctx.fillStyle = isNight ? '#465669' : '#aeb9c4';
         ctx.fillRect(0, sidewalkBotScreen - 6, w, 8);
-        ctx.fillStyle = isNight ? '#222c38' : '#737f8c';
+        ctx.fillStyle = isNight ? '#222c38' : '#6c7885';
         ctx.fillRect(0, sidewalkBotScreen + 2, w, 4);
 
         if (snow > 0.25) {
@@ -968,10 +948,21 @@
         const rdH = Math.min(h, roadBotScreen) - rdTop;
 
         if (rdH > 0) {
-          ctx.fillStyle = isNight
-            ? (wet > 0.3 ? '#0d1219' : '#151a21')
-            : (wet > 0.3 ? '#1e242c' : '#2c323a');
-          ctx.fillRect(0, rdTop, w, rdH);
+          if (pat) {
+            ctx.save();
+            ctx.translate(-(this.camX % 256), -(this.camY % 256));
+            ctx.fillStyle = pat;
+            ctx.fillRect((this.camX % 256), rdTop + (this.camY % 256), w + 512, rdH + 512);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = isNight ? '#151a21' : '#2c323a';
+            ctx.fillRect(0, rdTop, w, rdH);
+          }
+
+          if (wet > 0.05) {
+            ctx.fillStyle = `rgba(5, 9, 14, ${(wet * 0.42).toFixed(2)})`;
+            ctx.fillRect(0, rdTop, w, rdH);
+          }
 
           ctx.save();
           ctx.beginPath();
@@ -1266,7 +1257,7 @@
           horizonY,
           camX: this.camX,
           camY: this.camY,
-          anchorScreenY: Math.round(h * 0.64),
+          anchorScreenY: Math.round(h * 0.56),
           dt,
         });
       }
