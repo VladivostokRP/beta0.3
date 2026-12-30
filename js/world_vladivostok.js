@@ -2,7 +2,7 @@
   'use strict';
 
   const VLWorld = {
-    bgMode: 'city', // 'city' | 'bridge' | 'hills'
+    bgMode: 'city',
     camX: 0,
     camY: 0,
     minY: -250,
@@ -10,12 +10,11 @@
     roadEndY: 330,
     fenceY: 342,
 
-    // Динамические уровни состояния поверхности (0.0 .. 1.0)
     surface: {
-      snow: 0.72,      // Старт 01.01.2027 — зима, лежит слой снега и сугробы
-      wetness: 0.0,    // Влажность плитки и асфальта + лужи
-      roadSlush: 0.45, // Зимняя слякоть и грязь на проезжей части
-      leaves: 0.0,     // Опавшая осенняя листва
+      snow: 0.72,
+      wetness: 0.0,
+      roadSlush: 0.45,
+      leaves: 0.0,
     },
 
     clouds: [],
@@ -26,15 +25,30 @@
     autumnLeaves: [],
     lightning: { alpha: 0, bolt: [], nextTimer: 4 },
 
-    init() {
-      this.generateStaticDecor();
-      this.registerCommands();
-      this.bindSeasonSync();
+    sanitizePlayerCoords() {
+      if (!window.VLCore || !VLCore.player) return;
+      const p = VLCore.player;
+      if (!Number.isFinite(p.x)) p.x = 0;
+      if (!Number.isFinite(p.y)) p.y = 0;
+      if (!Number.isFinite(p.z)) p.z = 0;
+      if (!Number.isFinite(p.speed) || p.speed <= 0) p.speed = 125;
+      if (!Number.isFinite(p.baseSpeed) || p.baseSpeed <= 0) p.baseSpeed = 125;
+    },
 
-      if (window.VLCore) {
-        VLCore.player.locationId = 'vladivostok_embankment';
-        VLCore.player.locationName = 'Набережная проспекта (Владивосток)';
-        VLCore.registerScene(this);
+    attachToCore() {
+      if (!window.VLCore) return;
+      if (!VLCore.player) {
+        setTimeout(() => this.attachToCore(), 30);
+        return;
+      }
+      this.sanitizePlayerCoords();
+      VLCore.player.locationId = 'vladivostok_embankment';
+      VLCore.player.locationName = 'Набережная проспекта';
+      VLCore.registerScene(this);
+
+      const locText = document.getElementById('vl-minimap-loc-text');
+      if (locText) {
+        locText.textContent = VLCore.player.locationName;
       }
 
       if (window.VLHud && typeof VLHud.registerMapPoint === 'function') {
@@ -48,8 +62,18 @@
       }
     },
 
+    init() {
+      this.generateStaticDecor();
+      this.registerCommands();
+      this.bindSeasonSync();
+
+      if (window.VLBus) {
+        VLBus.on('core:ready', () => this.attachToCore());
+      }
+      this.attachToCore();
+    },
+
     bindSeasonSync() {
-      // Автоматическая адаптация погоды при смене сезона или погоды по календарю
       const normalizeWeatherForSeason = () => {
         if (!window.VLTime) return;
         const d = new Date(VLTime.timestampMs);
@@ -149,7 +173,6 @@
       const seasonId = VLTime.getSeason(d.getMonth()).id;
       const weather = VLTime.weather;
 
-      // Если зимой включили дождь через /weather — переводим в снег, и наоборот
       if (seasonId === 'winter' && weather === 'rain') {
         VLTime.weather = 'snow';
         VLTime.recalcTemperature(d, seasonId);
@@ -160,7 +183,6 @@
 
       const activeWeather = VLTime.weather;
 
-      // Накопление / таяние снега, луж и листвы в реальном времени
       if (activeWeather === 'snow') {
         this.surface.snow = Math.min(1.0, this.surface.snow + dt * 0.035);
         this.surface.roadSlush = Math.min(0.95, this.surface.roadSlush + dt * 0.03);
@@ -169,7 +191,6 @@
         this.surface.wetness = Math.min(1.0, this.surface.wetness + dt * 0.06);
         this.surface.snow = Math.max(0, this.surface.snow - dt * 0.05);
       } else {
-        // Высыхание луж и медленное подтаивание в зависимости от сезона
         this.surface.wetness = Math.max(0, this.surface.wetness - dt * 0.012);
         if (seasonId === 'winter') {
           this.surface.snow = Math.max(0.45, this.surface.snow - dt * 0.002);
@@ -236,7 +257,6 @@
         });
       }
 
-      // Шаблон луж (повторяется каждые 900 px по X)
       this.puddles = [
         { ox: 110, wy: -120, rx: 52, ry: 16 },
         { ox: 340, wy: -35, rx: 68, ry: 20 },
@@ -247,7 +267,6 @@
         { ox: 830, wy: 180, rx: 60, ry: 15 },
       ];
 
-      // Шаблон опавших осенних листьев (повторяется каждые 600 px по X)
       const leafColors = ['#d97724', '#c94a28', '#e3a832', '#9e3820', '#b8651e'];
       this.autumnLeaves = [];
       for (let i = 0; i < 42; i++) {
@@ -263,6 +282,7 @@
     },
 
     canMoveTo(x, y) {
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
       if (y < this.minY) return false;
       if (y > this.fenceY - 12) return false;
       return true;
@@ -325,7 +345,6 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, horizonY + 2);
 
-      // Звёзды ночью
       if (tState.daylight < 0.45 && weather !== 'rain' && weather !== 'snow') {
         const starAlpha = Math.max(0, (0.45 - tState.daylight) * 2.1);
         const nowSec = performance.now() / 1000;
@@ -338,7 +357,6 @@
         });
       }
 
-      // Солнце или Луна
       if (hourFloat >= 6.0 && hourFloat <= 19.5) {
         const sunProg = (hourFloat - 6.0) / 13.5;
         const sunX = w * (0.18 + sunProg * 0.64);
@@ -385,7 +403,6 @@
         ctx.fill();
       }
 
-      // Облака и грозовые тучи
       const span = w + 500;
       this.clouds.forEach((cl) => {
         cl.x += cl.speed * dt;
@@ -403,7 +420,6 @@
         ctx.fill();
       });
 
-      // Молнии во время дождя
       if (weather === 'rain') {
         this.lightning.nextTimer -= dt;
         if (this.lightning.nextTimer <= 0) {
@@ -445,7 +461,6 @@
       const isNight = tState.isNight;
       const season = tState.season;
 
-      // Цвет сопок зависит от сезона (зима — сине-белые, весна — свежая зелень, лето — сочная зелень, осень — золотисто-рыжие)
       let ridgeColor = '#3d5e7a';
       if (isNight) {
         ridgeColor = season === 'autumn' ? '#1c1824' : '#101d30';
@@ -499,7 +514,6 @@
           ctx.fillStyle = bGrad;
           ctx.fillRect(bx, by, b.w, b.h);
 
-          // Снежные шапки на крышах домов зимой
           if (this.surface.snow > 0.3) {
             ctx.fillStyle = isNight ? 'rgba(180, 205, 232, 0.55)' : 'rgba(248, 252, 255, 0.88)';
             ctx.fillRect(bx - 1, by - 2, b.w + 2, 3.5);
@@ -625,7 +639,6 @@
           ctx.ellipse(sx, sy, rx, ry, 0, 0, Math.PI * 2);
           ctx.clip();
 
-          // Зеркальное отражение неба/огней в луже
           const reflGrad = ctx.createLinearGradient(sx, sy - ry, sx, sy + ry);
           if (isNight) {
             reflGrad.addColorStop(0, `rgba(22, 46, 82, ${(0.75 * wet).toFixed(2)})`);
@@ -639,14 +652,12 @@
           ctx.fillStyle = reflGrad;
           ctx.fillRect(sx - rx, sy - ry, rx * 2, ry * 2);
 
-          // Блик по краю лужи
           ctx.strokeStyle = isNight ? `rgba(130, 195, 255, ${(0.35 * wet).toFixed(2)})` : `rgba(255, 255, 255, ${(0.55 * wet).toFixed(2)})`;
           ctx.lineWidth = 1.4;
           ctx.beginPath();
           ctx.ellipse(sx, sy, rx - 1, ry - 1, 0, 0, Math.PI * 2);
           ctx.stroke();
 
-          // Круги на воде от падающих капель во время дождя
           if (isRaining) {
             const rPhase = (nowSec * 1.8 + idx * 0.37) % 1;
             ctx.strokeStyle = `rgba(220, 242, 255, ${((1 - rPhase) * 0.55).toFixed(2)})`;
@@ -670,9 +681,10 @@
       const slush = this.surface.roadSlush;
       const leaves = this.surface.leaves;
 
+      this.sanitizePlayerCoords();
       const p = window.VLCore?.player;
-      this.camX = p ? p.x : 0;
-      this.camY = p ? p.y : 0;
+      this.camX = p && Number.isFinite(p.x) ? p.x : 0;
+      this.camY = p && Number.isFinite(p.y) ? p.y : 0;
 
       const anchorScreenY = Math.round(h * 0.64);
       const toScreenY = (worldY) => anchorScreenY + (worldY - this.camY);
@@ -682,12 +694,10 @@
       const roadBotScreen = toScreenY(this.roadEndY);
       const fenceBotScreen = toScreenY(this.fenceY);
 
-      // 1. ТРОТУАР С ПЛИТКОЙ
       if (sidewalkBotScreen > horizonY) {
         const swTop = Math.max(horizonY, sidewalkTopScreen);
         const swH = sidewalkBotScreen - swTop;
 
-        // Базовый цвет плитки (темнеет при намокании от дождя)
         const baseLight = isNight ? 42 : 124;
         const wetDarken = Math.round(wet * (isNight ? 14 : 36));
         const c1 = Math.max(15, baseLight - wetDarken);
@@ -731,7 +741,6 @@
             ctx.lineTo(sx, sy + tileH);
             ctx.stroke();
 
-            // Тонкий слой снега на плитке зимой (остаётся расчищенная полоса по центру тротуара)
             if (snow > 0.15) {
               const distFromWalkCenter = Math.abs(wy - (-80));
               const hash = Math.abs((wx * 7 + rowIdx * 19) % 10);
@@ -746,7 +755,6 @@
           }
         }
 
-        // Осенние опавшие листья на тротуаре
         if (leaves > 0.1) {
           const nowSec = performance.now() / 1000;
           const leafPeriod = 600;
@@ -776,7 +784,6 @@
 
         ctx.restore();
 
-        // Верхний бордюр и сугробы у верхней границы тротуара
         if (sidewalkTopScreen > horizonY + 1) {
           ctx.fillStyle = isNight ? '#1d2836' : '#556270';
           ctx.fillRect(0, sidewalkTopScreen - 8, w, 8);
@@ -785,7 +792,6 @@
           }
         }
 
-        // Гранитный бордюр между тротуаром и дорогой + сугробы вдоль бордюра зимой
         ctx.fillStyle = isNight ? '#465669' : '#b8c3cf';
         ctx.fillRect(0, sidewalkBotScreen - 6, w, 8);
         ctx.fillStyle = isNight ? '#222c38' : '#737f8c';
@@ -796,13 +802,11 @@
         }
       }
 
-      // 2. ШИРОКАЯ 4-ПОЛОСНАЯ ДОРОГА
       if (roadBotScreen > horizonY && sidewalkBotScreen < h) {
         const rdTop = Math.max(horizonY, sidewalkBotScreen + 6);
         const rdH = Math.min(h, roadBotScreen) - rdTop;
 
         if (rdH > 0) {
-          // Мокрый асфальт становится глубже и контрастнее
           ctx.fillStyle = isNight
             ? (wet > 0.3 ? '#0e131a' : '#161b22')
             : (wet > 0.3 ? '#20262e' : '#2f353d');
@@ -817,7 +821,6 @@
           const laneH = roadTotalH / 4;
           const y0 = sidewalkBotScreen + 6;
 
-          // Зимняя дорожная грязь и слякоть на полосах движения
           if (slush > 0.12) {
             for (let lane = 0; lane < 4; lane++) {
               const ly = y0 + lane * laneH + laneH * 0.2;
@@ -832,18 +835,15 @@
             }
           }
 
-          // Краевые сплошные линии
           ctx.fillStyle = isNight ? 'rgba(210, 222, 235, 0.65)' : 'rgba(245, 248, 252, 0.85)';
           ctx.fillRect(0, y0 + 5, w, 2.5);
           ctx.fillRect(0, roadBotScreen - 7, w, 2.5);
 
-          // Двойная сплошная разделительная полоса
           const centerLineY = y0 + laneH * 2;
           ctx.fillStyle = isNight ? 'rgba(235, 240, 245, 0.78)' : '#ffffff';
           ctx.fillRect(0, centerLineY - 3, w, 2.5);
           ctx.fillRect(0, centerLineY + 2, w, 2.5);
 
-          // Прерывистая разметка попутных полос
           const dashPeriod = 90;
           const dashShift = (((this.camX - w / 2) % dashPeriod) + dashPeriod) % dashPeriod;
           ctx.fillStyle = isNight ? 'rgba(200, 215, 230, 0.55)' : 'rgba(245, 248, 252, 0.78)';
@@ -852,7 +852,6 @@
             ctx.fillRect(dx, y0 + laneH * 3 - 1.2, 42, 2.4);
           }
 
-          // Пешеходный переход («Зебра») каждые 1400 px
           const zebraPeriod = 1400;
           const zStart = Math.floor((this.camX - w / 2 - 120) / zebraPeriod) * zebraPeriod;
           const zEnd = this.camX + w / 2 + 120;
@@ -868,13 +867,8 @@
         }
       }
 
-      // 3. ЛУЖИ С РЕАЛЬНЫМИ ОТРАЖЕНИЯМИ НА ТРОТУАРЕ И ДОРОГЕ
       this.renderPuddlesAndReflections(ctx, w, horizonY, toScreenY, isNight, isRaining);
-
-      // 4. НАБЕРЕЖНАЯ ОГРАДА И МОРЕ СНИЗУ
       this.renderSeaAndFence(ctx, w, h, horizonY, roadBotScreen, fenceBotScreen, isNight, snow);
-
-      // 5. УЛИЧНЫЕ ФОНАРИ (с бликами в мокрую погоду)
       this.renderStreetLamps(ctx, w, horizonY, sidewalkBotScreen, isNight, wet);
     },
 
