@@ -170,8 +170,8 @@
 
   function botSpeak(npc, replyText) {
     if (!window.VLChat || typeof VLChat.addMessage !== 'function') return;
-    const displayName = npc.isMasked ? `Гражданин [${npc.id}]` : `${npc._realName || npc.name} [${npc.id}]`;
-    VLChat.addMessage(`${displayName} говорит: ${replyText}`, '#F8FAFC');
+    const displayName = npc.isMasked ? 'Гражданин [' + npc.id + ']' : (npc._realName || npc.name) + ' [' + npc.id + ']';
+    VLChat.addMessage(displayName + ' говорит: ' + replyText, '#F8FAFC');
   }
   const VLNpcVoiceReactions = {
     lastPhrase: '',
@@ -191,16 +191,117 @@
 
       const p = window.VLCore?.player || { x: 0, y: 0 };
 
-      // 0. Торговые переговоры и обмен с ботом (Что у тебя есть / Продай / Купи / Обмен)
-      if (
-        /\b(что у тебя есть|покажи товар|что продаешь|что есть с собой|продай|куплю у тебя|отдай|купи|возьми у меня|продам тебе|давай обмен|го обмен|обменяемся|предлагаю обмен|торг)\b/.test(clean)
-      ) {
+      // 0. ТОРГОВЛЯ И ОБМЕН С БОТОМ ("Что у тебя есть", "Продай ...", "Купи ...", "Давай обменяемся")
+      const isAskItems = /(что у тебя есть|покажи товар|что продаешь|что есть с собой)/.test(clean);
+      const isBuyFromNpc = /(^|\s)(продай|куплю|отдай)(\s|$|[!?.,])/.test(clean);
+      const isSellToNpc = /(^|\s)(купи|возьми|продам)(\s|$|[!?.,])/.test(clean);
+      const isBarter = /(давай обмен|го обмен|обменяемся|предлагаю обмен|торг)/.test(clean);
+
+      if (isAskItems || isBuyFromNpc || isSellToNpc || isBarter) {
         npc.aiHold = true;
         npc.aiFollow = false;
         npc.dir = getTurnDirection(npc, p, 'face');
-        if (window.VLTrade && typeof VLTrade.handleChatNegotiation === 'function') {
-          VLTrade.handleChatNegotiation(rawPhrase, npc);
+
+        const npcItems = Array.isArray(npc.inventory) ? npc.inventory : [];
+        const itemsListStr = npcItems.length
+          ? npcItems.map((it) => it.name + (it.count > 1 ? ' (' + it.count + ' шт.)' : '')).join(', ')
+          : 'ничего нет';
+
+        if (isAskItems) {
+          botSpeak(npc, 'У меня с собой: ' + itemsListStr + '. Наличных: ' + (npc.cash || 0).toLocaleString('ru-RU') + ' ₽.');
+          return;
         }
+
+        const priceMatch = clean.match(/(\d+)/);
+        const agreedPrice = priceMatch ? Math.max(50, Number(priceMatch[1])) : 500;
+
+        // Покупаем предмет у бота ("Мария продай мне пянсе за 500")
+        if (isBuyFromNpc) {
+          if (!npcItems.length) {
+            botSpeak(npc, 'Извини, у меня сейчас вообще ничего нет на продажу.');
+            return;
+          }
+
+          // Сравниваем слова без дефисов (пянсе == пян-се, вода == бутылка воды)
+          const cleanCompact = clean.replace(/-/g, '');
+          const words = cleanCompact.split(/[^а-яa-z0-9]+/).filter((w) => w.length >= 3);
+
+          const matchedItem = npcItems.find((it) => {
+            const itemCompact = norm(it.name).replace(/-/g, '');
+            return words.some((w) => {
+              const stem = w.slice(0, Math.max(3, w.length - 1));
+              return itemCompact.includes(stem);
+            });
+          });
+
+          if (!matchedItem) {
+            botSpeak(npc, 'Такого у меня нет. Могу продать: ' + itemsListStr + '.');
+            return;
+          }
+
+          botSpeak(npc, 'Хорошо, продам тебе «' + matchedItem.name + '» за ' + agreedPrice.toLocaleString('ru-RU') + ' ₽. Открываю обмен!');
+          setTimeout(() => {
+            if (window.VLTrade) {
+              VLTrade.openWith(npc, {
+                deal: {
+                  type: 'buy_from_npc',
+                  itemName: matchedItem.name,
+                  price: agreedPrice,
+                  npcItem: Object.assign({}, matchedItem, { count: 1 }),
+                },
+              });
+            }
+          }, 420);
+          return;
+        }
+
+        // Продаём свой предмет боту ("Купи пянсе за 400")
+        if (isSellToNpc) {
+          if ((npc.cash || 0) < agreedPrice) {
+            botSpeak(npc, 'У меня с собой только ' + (npc.cash || 0).toLocaleString('ru-RU') + ' ₽, не хватит.');
+            return;
+          }
+
+          const mySlots = window.VLInventory
+            ? VLInventory.slots.filter(Boolean)
+            : (Array.isArray(p.inventory) ? p.inventory : []);
+
+          const cleanCompact = clean.replace(/-/g, '');
+          const words = cleanCompact.split(/[^а-яa-z0-9]+/).filter((w) => w.length >= 3);
+
+          const myMatched = mySlots.find((it) => {
+            const itemCompact = norm(it.name).replace(/-/g, '');
+            return words.some((w) => {
+              const stem = w.slice(0, Math.max(3, w.length - 1));
+              return itemCompact.includes(stem);
+            });
+          });
+
+          if (!myMatched) {
+            botSpeak(npc, 'У тебя в рюкзаке такого предмета нет. Выдай через /give или предложи то, что есть с собой.');
+            return;
+          }
+
+          botSpeak(npc, 'Договорились, куплю «' + myMatched.name + '» за ' + agreedPrice.toLocaleString('ru-RU') + ' ₽. Выставляй в обмен!');
+          setTimeout(() => {
+            if (window.VLTrade) {
+              VLTrade.openWith(npc, {
+                deal: {
+                  type: 'sell_to_npc',
+                  itemName: myMatched.name,
+                  price: agreedPrice,
+                },
+              });
+            }
+          }, 420);
+          return;
+        }
+
+        // Свободный бартер ("Давай обменяемся")
+        botSpeak(npc, 'Давай посмотрим! У меня есть: ' + itemsListStr + '. Открываю меню обмена.');
+        setTimeout(() => {
+          if (window.VLTrade) VLTrade.openWith(npc, { deal: { type: 'barter' } });
+        }, 400);
         return;
       }
 
@@ -274,7 +375,7 @@
           npc.name = 'Гражданин';
           npc.shortName = 'Гражданин';
         }
-        VLChat.addMessage(`* Гражданин [${npc.id}] надел маску на лицо.`, '#E09EFF');
+        VLChat.addMessage('* Гражданин [' + npc.id + '] надел маску на лицо.', '#E09EFF');
         return;
       }
 
@@ -288,11 +389,11 @@
             npc.shortName = npc._realName;
           }
         }
-        VLChat.addMessage(`* ${npc._realName || npc.name} [${npc.id}] снял маску с лица.`, '#E09EFF');
+        VLChat.addMessage('* ' + (npc._realName || npc.name) + ' [' + npc.id + '] снял маску с лица.', '#E09EFF');
         return;
       }
 
-      // 7. Документы (Паспорт / Медкарта / Лицензии / Трудовая / Удостоверение)
+      // 7. Документы
       if (/(паспорт|мед|справк|лиценз|права|трудов|удостоверен|ксив)/.test(clean) && /(дай|покажи|предъяви|смотреть|глянуть|провер)/.test(clean)) {
         npc.aiHold = true;
         npc.aiFollow = false;
@@ -345,8 +446,8 @@
         if (Math.random() < 0.25) {
           npc.cash -= reqSum;
           if (window.VLCore?.player) VLCore.player.cash = (VLCore.player.cash || 0) + reqSum;
-          botSpeak(npc, `Ладно, держи ${reqSum.toLocaleString('ru-RU')} ₽, выручу тебя.`);
-          VLChat.addMessage(`[Система] ${npc.isMasked ? 'Гражданин' : npc.name} передал вам ${reqSum.toLocaleString('ru-RU')} ₽.`, '#34D399');
+          botSpeak(npc, 'Ладно, держи ' + reqSum.toLocaleString('ru-RU') + ' ₽, выручу тебя.');
+          VLChat.addMessage('[Система] ' + (npc.isMasked ? 'Гражданин' : npc.name) + ' передал вам ' + reqSum.toLocaleString('ru-RU') + ' ₽.', '#34D399');
         } else {
           const refusals = ['Извини, сам на мели до зарплаты.', 'Не могу, самому деньги нужны.', 'Нет лишних наличных, извини.'];
           botSpeak(npc, refusals[Math.floor(Math.random() * refusals.length)]);
