@@ -90,9 +90,8 @@
     const clean = norm(phrase);
     const words = clean.split(/[^а-яa-z0-9]+/).filter(Boolean);
 
-    // 1. Поиск по имени, фамилии или прозвищу (в радиусе 800px)
     let byName = null;
-    let bestNameDist = 800;
+    let bestNameDist = 1000;
     npcs.forEach((npc) => {
       if (npc.isMasked) return;
       const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
@@ -106,14 +105,12 @@
     });
     if (byName) return byName;
 
-    // 2. Выделенный через радиальное меню NPC
     if (window.VLRadial?.selectedTarget && npcs.includes(VLRadial.selectedTarget)) {
       return VLRadial.selectedTarget;
     }
 
-    // 3. Ближайший бот в радиусе 450px
     let nearest = null;
-    let bestDist = 450;
+    let bestDist = 500;
     npcs.forEach((npc) => {
       const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
       if (dist <= bestDist) {
@@ -154,7 +151,7 @@
     if (!clean) return;
 
     const now = Date.now();
-    if (clean === lastPhrase && now - lastTime < 500) return;
+    if (clean === lastPhrase && now - lastTime < 450) return;
     lastPhrase = clean;
     lastTime = now;
 
@@ -292,56 +289,68 @@
     }
   }
 
-  // Перехват №1: на самом верхнем уровне window при нажатии Enter в любом input
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && e.target && e.target.tagName === 'INPUT') {
-      const val = (e.target.value || '').trim();
-      if (val && !val.startsWith('/')) {
-        setTimeout(() => executeVoiceCommand(val), 120);
-      }
+  // Перехват массива сообщений VLChat (работает даже когда чат рисуется на Canvas!)
+  function hookCanvasChatLog() {
+    if (!window.VLChat) {
+      setTimeout(hookCanvasChatLog, 80);
+      return;
     }
-  }, true);
 
-  // Перехват №2: при клике на любую кнопку отправки в чате
-  window.addEventListener('click', (e) => {
-    const inp = document.querySelector('#vl-chat-input, .vl-chat-input, input[type="text"]');
-    if (inp && (e.target.closest('#vl-chat-send') || e.target.closest('.vl-chat-send'))) {
-      const val = (inp.value || '').trim();
-      if (val && !val.startsWith('/')) {
-        setTimeout(() => executeVoiceCommand(val), 120);
+    // Оборачиваем ВСЕ методы VLChat, которые принимают строку
+    Object.keys(VLChat).forEach((key) => {
+      if (typeof VLChat[key] === 'function' && !VLChat[key]._npcWrapped) {
+        const orig = VLChat[key].bind(VLChat);
+        const wrapped = function (...args) {
+          const firstStr = args.find((a) => typeof a === 'string');
+          if (firstStr && firstStr.includes('говорит:')) {
+            const idx = firstStr.indexOf('говорит:');
+            const speaker = firstStr.slice(0, idx);
+            const phrase = firstStr.slice(idx + 8).trim();
+            if (phrase && !/\[ID\s*1\d\d+\]/i.test(speaker)) {
+              setTimeout(() => executeVoiceCommand(phrase), 120);
+            }
+          }
+          return orig(...args);
+        };
+        wrapped._npcWrapped = true;
+        VLChat[key] = wrapped;
       }
-    }
-  }, true);
+    });
 
-  // Перехват №3: глобальный MutationObserver по всему экрану на появление «говорит: ...» от игрока
-  const bodyObserver = new MutationObserver((mutations) => {
-    mutations.forEach((m) => {
-      m.addedNodes.forEach((node) => {
-        if (!node || !node.textContent) return;
-        const txt = node.textContent.trim();
-        const idx = txt.indexOf('говорит:');
-        if (idx === -1) return;
+    // Наблюдаем за массивом сообщений внутри VLChat (если сообщения пушатся напрямую в массив)
+    setInterval(() => {
+      const arrays = Object.values(VLChat).filter((v) => Array.isArray(v) && v.length > 0);
+      arrays.forEach((arr) => {
+        const lastItem = arr[arr.length - 1];
+        const text = typeof lastItem === 'string' ? lastItem : (lastItem?.text || lastItem?.msg || lastItem?.message || '');
+        if (!text || text === arr._lastCheckedText) return;
+        arr._lastCheckedText = text;
 
-        const speaker = txt.slice(0, idx);
-        const phrase = txt.slice(idx + 8).trim();
-        if (!phrase || /\[ID\s*1\d\d+\]/i.test(speaker)) return;
-
-        const p = window.VLCore?.player;
-        const myName = p?._realShortName || p?._realName || 'Денис Вишневский';
-        if (speaker.includes(myName) || speaker.includes('Денис Вишневский') || speaker.includes(`Гражданин [${p?.id || 1}]`)) {
-          setTimeout(() => executeVoiceCommand(phrase), 120);
+        const idx = text.indexOf('говорит:');
+        if (idx !== -1) {
+          const speaker = text.slice(0, idx);
+          const phrase = text.slice(idx + 8).trim();
+          if (phrase && !/\[ID\s*1\d\d+\]/i.test(speaker)) {
+            executeVoiceCommand(phrase);
+          }
         }
       });
-    });
-  });
-
-  if (document.body) {
-    bodyObserver.observe(document.body, { childList: true, subtree: true });
-  } else {
-    document.addEventListener('DOMContentLoaded', () => {
-      bodyObserver.observe(document.body, { childList: true, subtree: true });
-    });
+    }, 100);
   }
 
+  // Дополнительно перехватываем ввод с клавиатуры (Enter) на фазе захвата window
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const el = document.activeElement;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
+        const val = (el.value || '').trim();
+        if (val && !val.startsWith('/')) {
+          setTimeout(() => executeVoiceCommand(val), 100);
+        }
+      }
+    }
+  }, true);
+
+  hookCanvasChatLog();
   window.VLNpcCommandsFix = { executeVoiceCommand };
 })();
