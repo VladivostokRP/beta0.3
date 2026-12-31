@@ -10,7 +10,7 @@
       .vl-trade-overlay {
         position: absolute;
         inset: 0;
-        background: radial-gradient(circle at center, rgba(10, 16, 28, 0.86) 0%, rgba(5, 9, 18, 0.95) 100%);
+        background: radial-gradient(circle at center, rgba(10, 16, 28, 0.88) 0%, rgba(5, 9, 18, 0.96) 100%);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
         display: none;
@@ -29,7 +29,7 @@
       }
 
       .vl-trade-wrap {
-        width: min(980px, 94vw);
+        width: min(1020px, 95vw);
         max-height: 92vh;
         display: grid;
         grid-template-columns: 1.15fr 1fr;
@@ -45,7 +45,7 @@
 
       .vl-trade-box {
         background: rgba(12, 19, 34, 0.96);
-        border: 1.5px solid rgba(74, 168, 255, 0.32);
+        border: 1.5px solid rgba(74, 168, 255, 0.35);
         border-radius: 13px;
         padding: 11px 14px;
         box-shadow: 0 18px 42px rgba(0, 0, 0, 0.78);
@@ -59,7 +59,7 @@
       }
 
       .vl-trade-box-title {
-        font-size: 14.5px;
+        font-size: 14px;
         font-weight: 900;
         color: #ffffff;
       }
@@ -84,15 +84,15 @@
       .vl-trade-offer-grid {
         display: grid;
         grid-template-columns: repeat(6, 1fr);
-        gap: 5px;
+        gap: 6px;
       }
 
       .vl-tr-slot {
         position: relative;
         aspect-ratio: 1 / 1;
-        border-radius: 6px;
-        background: rgba(24, 33, 50, 0.88);
-        border: 1px solid rgba(148, 163, 184, 0.16);
+        border-radius: 7px;
+        background: rgba(24, 33, 50, 0.9);
+        border: 1px solid rgba(148, 163, 184, 0.2);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -102,30 +102,46 @@
       }
 
       .vl-tr-slot:hover {
-        border-color: rgba(124, 196, 255, 0.65);
-        background: rgba(32, 46, 72, 0.95);
+        border-color: rgba(124, 196, 255, 0.75);
+        background: rgba(32, 46, 72, 0.96);
       }
 
-      .vl-tr-qty-badge {
+      .vl-tr-item-name {
         position: absolute;
         top: 3px;
+        left: 3px;
+        right: 3px;
+        text-align: center;
+        font-family: 'Roboto', sans-serif;
+        font-size: 7.5px;
+        font-weight: 700;
+        color: #cbd5e1;
+        line-height: 1.05;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        pointer-events: none;
+      }
+
+      .vl-tr-item-qty {
+        position: absolute;
+        bottom: 3px;
         right: 4px;
-        background: rgba(15, 23, 42, 0.9);
+        background: rgba(15, 23, 42, 0.88);
         border: 1px solid rgba(74, 168, 255, 0.45);
-        color: #7dd3fc;
+        border-radius: 4px;
+        padding: 0 4px;
         font-family: 'Montserrat', sans-serif;
         font-size: 8px;
-        font-weight: 900;
-        padding: 1px 4px;
-        border-radius: 4px;
-        line-height: 1.1;
+        font-weight: 800;
+        color: #7dd3fc;
         pointer-events: none;
       }
 
       .vl-tr-money-slot {
         position: relative;
         aspect-ratio: 1 / 1;
-        border-radius: 6px;
+        border-radius: 7px;
         background: rgba(20, 28, 44, 0.94);
         border: 1.5px solid rgba(148, 163, 184, 0.28);
         display: flex;
@@ -219,7 +235,7 @@
 
       .vl-trade-inv-panel {
         background: rgba(12, 19, 34, 0.96);
-        border: 1.5px solid rgba(74, 168, 255, 0.32);
+        border: 1.5px solid rgba(74, 168, 255, 0.35);
         border-radius: 13px;
         padding: 11px 14px;
         box-shadow: 0 18px 42px rgba(0, 0, 0, 0.78);
@@ -231,7 +247,7 @@
       .vl-trade-inv-grid {
         display: grid;
         grid-template-columns: repeat(5, 1fr);
-        gap: 5px;
+        gap: 6px;
       }
 
       .vl-trade-pager {
@@ -296,43 +312,6 @@
       }
     `;
     document.head.appendChild(style);
-  }
-
-  const TRADE_ICONS = {
-    hat: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M7 19C7 12.5 11 8 16 8C21 8 25 12.5 25 19H7Z" fill="#94a3b8"/><rect x="6" y="18" width="20" height="4.5" rx="2" fill="#64748b"/></svg>`,
-    mask: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M7 12L16 10L25 12V18C25 22 21 24.5 16 25.5C11 24.5 7 22 7 18V12Z" fill="#1e293b" stroke="#64748b" stroke-width="1.5"/></svg>`,
-    top: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M10 6L16 8.5L22 6L27 10L24.5 15L22 13.5V26H10V13.5L7.5 15L5 10L10 6Z" fill="#dc2626"/></svg>`,
-    legs: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M10 6H22L23.5 26H18L16 15L14 26H8.5L10 6Z" fill="#1e293b" stroke="#64748b" stroke-width="1.2"/></svg>`,
-    feet: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M7 14H15L17 19H25C26.5 19 27 20.5 27 22V24H7V14Z" fill="#ea580c"/></svg>`,
-    phone: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect x="10" y="5" width="12" height="22" rx="2.5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/><rect x="12" y="8" width="8" height="14" rx="1" fill="#1e3a8a"/><circle cx="16" cy="24.5" r="1" fill="#7dd3fc"/></svg>`,
-    water: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect x="11" y="9" width="10" height="18" rx="2.5" fill="#0284c7" stroke="#7dd3fc" stroke-width="1.3"/><rect x="13" y="5.5" width="6" height="3.5" rx="1" fill="#e2e8f0"/><rect x="11" y="14" width="10" height="5" fill="#38bdf8"/></svg>`,
-    food: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M7 18C7 11.5 11 8 16 8C21 8 25 11.5 25 18H7Z" fill="#f59e0b" stroke="#fde68a" stroke-width="1.2"/><rect x="6" y="18" width="20" height="4" rx="2" fill="#ea580c"/><rect x="7" y="22" width="18" height="3.5" rx="1.5" fill="#d97706"/></svg>`,
-    chocolate: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect x="9" y="5" width="14" height="22" rx="2" fill="#5c2d16" stroke="#b45309" stroke-width="1.3"/><path d="M9 13H23V27H9V13Z" fill="#7c3aed"/><path d="M13 5V13M19 5V13M9 9H23" stroke="#3e1d0d" stroke-width="1.2"/></svg>`,
-    cigarettes: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect x="9" y="7" width="14" height="19" rx="2" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.3"/><rect x="9" y="15" width="14" height="11" rx="1.5" fill="#dc2626"/><rect x="12" y="4" width="2.2" height="3" fill="#f59e0b"/><rect x="16" y="4" width="2.2" height="3" fill="#f59e0b"/></svg>`,
-    rod: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M6 25L25 6" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="20" r="3" fill="#475569" stroke="#cbd5e1" stroke-width="1.2"/><path d="M25 6V19" stroke="#e2e8f0" stroke-width="1" stroke-dasharray="2 2"/><circle cx="25" cy="20.5" r="2" fill="#ef4444"/></svg>`,
-    medkit: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect x="6" y="9" width="20" height="16" rx="3" fill="#dc2626"/><path d="M16 13V21M12 17H20" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/></svg>`,
-    repair: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><rect x="6" y="10" width="20" height="14" rx="2.5" fill="#d97706"/><path d="M12 10V8H20V10" stroke="#fde047" stroke-width="1.8"/></svg>`,
-    key: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><circle cx="11.5" cy="14" r="4.5" stroke="#facc15" stroke-width="2.2"/><path d="M15.5 14H25V18" stroke="#facc15" stroke-width="2.2"/></svg>`,
-    misc: `<svg width="28" height="28" viewBox="0 0 32 32" fill="none"><path d="M7 11L16 6.5L25 11V21L16 25.5L7 21V11Z" fill="#2563eb" stroke="#93c5fd" stroke-width="1.3"/><path d="M7 11L16 15.5L25 11M16 15.5V25.5" stroke="#93c5fd" stroke-width="1.2"/></svg>`,
-  };
-
-  function guessIcon(name) {
-    const low = String(name || '').toLowerCase();
-    if (low.includes('шапк') || low.includes('фуражк')) return 'hat';
-    if (low.includes('маск')) return 'mask';
-    if (low.includes('толстовк') || low.includes('куртк')) return 'top';
-    if (low.includes('штан') || low.includes('брюк')) return 'legs';
-    if (low.includes('ботин') || low.includes('кроссов')) return 'feet';
-    if (low.includes('смартфон') || low.includes('телефон')) return 'phone';
-    if (low.includes('вод') || low.includes('энергетик') || low.includes('сок') || low.includes('кофе')) return 'water';
-    if (low.includes('шоколад') || low.includes('конфет') || low.includes('батончик')) return 'chocolate';
-    if (low.includes('сигарет') || low.includes('пачк') || low.includes('зажигалк')) return 'cigarettes';
-    if (low.includes('удочк') || low.includes('спиннинг') || low.includes('рыб')) return 'rod';
-    if (low.includes('пян') || low.includes('еда') || low.includes('бургер') || low.includes('пицц')) return 'food';
-    if (low.includes('аптечк') || low.includes('бинт')) return 'medkit';
-    if (low.includes('ремкомплект') || low.includes('инструмент')) return 'repair';
-    if (low.includes('ключ')) return 'key';
-    return 'misc';
   }
   const VLTrade = {
     isOpen: false,
@@ -404,9 +383,9 @@
       if (typeof p.money === 'number') p.money = cleanVal;
     },
 
-    getPlayerSlotsArray() {
+    // Возвращает актуальный массив 50 ячеек рюкзака без перезатирания
+    getLiveSlots() {
       if (window.VLInventory && Array.isArray(VLInventory.slots)) {
-        VLInventory.syncFromPlayer();
         return VLInventory.slots;
       }
       const p = window.VLCore?.player;
@@ -414,13 +393,13 @@
       if (!Array.isArray(p.inventory)) p.inventory = [];
       const arr = new Array(50).fill(null);
       p.inventory.forEach((it, i) => {
-        if (i < 50) arr[i] = it;
+        if (i < 50) arr[i] = window.VLItemsRegistry ? VLItemsRegistry.normalize(it) : it;
       });
       return arr;
     },
 
     syncPlayerInventory() {
-      if (window.VLInventory) {
+      if (window.VLInventory && typeof VLInventory.pushBackToPlayer === 'function') {
         VLInventory.pushBackToPlayer();
         if (VLInventory.isOpen) VLInventory.render();
       }
@@ -431,6 +410,10 @@
       const options = opts || {};
       if (window.VLChat && VLChat.isOpen) VLChat.close();
       if (window.VLInventory && VLInventory.isOpen) VLInventory.close();
+
+      if (window.VLInventory && typeof VLInventory.syncFromPlayer === 'function') {
+        VLInventory.syncFromPlayer();
+      }
 
       this.partner = targetNpc;
       this.invPage = 0;
@@ -445,7 +428,10 @@
 
       if (this.agreedDeal) {
         if (this.agreedDeal.type === 'buy_from_npc' && this.agreedDeal.npcItem) {
-          this.partnerOfferSlots[0] = Object.assign({}, this.agreedDeal.npcItem);
+          const normNpcItem = window.VLItemsRegistry
+            ? VLItemsRegistry.normalize(this.agreedDeal.npcItem)
+            : Object.assign({}, this.agreedDeal.npcItem);
+          this.partnerOfferSlots[0] = normNpcItem;
         } else if (this.agreedDeal.type === 'sell_to_npc' && this.agreedDeal.price > 0) {
           this.partnerMoney = this.agreedDeal.price;
         }
@@ -464,12 +450,11 @@
 
     cancelTrade() {
       if (!this.isOpen) return;
-      const slots = this.getPlayerSlotsArray();
+      const slots = this.getLiveSlots();
       for (let i = 0; i < this.myOfferSlots.length; i++) {
         const item = this.myOfferSlots[i];
         if (!item) continue;
-        const emptyIdx = slots.findIndex((s) => s === null);
-        if (emptyIdx !== -1) slots[emptyIdx] = item;
+        this.returnItemToSlots(slots, item);
       }
       this.myOfferSlots = new Array(11).fill(null);
       this.myMoney = 0;
@@ -480,6 +465,24 @@
       document.getElementById('vl-trade-overlay')?.classList.remove('open');
       if (window.VLChat) {
         VLChat.addMessage('[Обмен] Вы отказались от обмена.', '#94A3B8');
+      }
+    },
+
+    returnItemToSlots(slots, item) {
+      if (item.stackable) {
+        for (let i = 0; i < slots.length; i++) {
+          const cur = slots[i];
+          if (cur && cur.stackable && cur.name === item.name && cur.count < (cur.maxStack || 50)) {
+            const add = Math.min((cur.maxStack || 50) - cur.count, item.count);
+            cur.count += add;
+            item.count -= add;
+            if (item.count <= 0) return;
+          }
+        }
+      }
+      const emptyIdx = slots.findIndex((s) => s === null);
+      if (emptyIdx !== -1) {
+        slots[emptyIdx] = item;
       }
     },
 
@@ -507,14 +510,29 @@
 
       if (!prevReady && this.partnerReady && this.isOpen && this.partner && window.VLChat) {
         const speaker = this.partner.isMasked ? 'Гражданин [' + this.partner.id + ']' : this.partner.name + ' [' + this.partner.id + ']';
-        VLChat.addMessage(speaker + ' говорит: Отлично, я готов к обмену!', '#F8FAFC');
+        VLChat.addMessage(speaker + ' говорит: Отлично, вижу вашу часть сделки. Подтверждайте обмен!', '#F8FAFC');
       }
     },
 
+    // Перенос предмета из инвентаря в "Ваше предложение" (с обновлением количества в реальном времени)
     moveInvToMyOffer(invIdx) {
-      const slots = this.getPlayerSlotsArray();
+      const slots = this.getLiveSlots();
       const item = slots[invIdx];
       if (!item) return;
+
+      // Если предмет стакается и уже есть в "Ваше предложение" — добавляем в этот слот
+      if (item.stackable) {
+        const existingOffer = this.myOfferSlots.find((o) => o && o.name === item.name);
+        if (existingOffer) {
+          existingOffer.count += item.count;
+          slots[invIdx] = null;
+          this.myReady = false;
+          this.syncPlayerInventory();
+          this.evaluateNpcReadiness();
+          this.render();
+          return;
+        }
+      }
 
       const freeOfferIdx = this.myOfferSlots.findIndex((s) => s === null);
       if (freeOfferIdx === -1) return;
@@ -527,15 +545,13 @@
       this.render();
     },
 
+    // Возврат предмета из "Ваше предложение" обратно в инвентарь
     moveMyOfferToInv(offerIdx) {
       const item = this.myOfferSlots[offerIdx];
       if (!item) return;
 
-      const slots = this.getPlayerSlotsArray();
-      const freeInvIdx = slots.findIndex((s) => s === null);
-      if (freeInvIdx === -1) return;
-
-      slots[freeInvIdx] = item;
+      const slots = this.getLiveSlots();
+      this.returnItemToSlots(slots, item);
       this.myOfferSlots[offerIdx] = null;
       this.myReady = false;
       this.syncPlayerInventory();
@@ -555,8 +571,8 @@
 
       const applyAmount = () => {
         const rawNum = Math.floor(Number(String(inp.value).replace(/\s+/g, '')) || 0);
-        if (rawNum > avail) {
-          if (window.VLChat) VLChat.addMessage('[Обмен] У вас недостаточно наличных средств (' + avail.toLocaleString('ru-RU') + ' ₽).', '#EF4444');
+        if (rawNum > avail && window.VLChat) {
+          VLChat.addMessage('[Обмен] У вас наличными только ' + avail.toLocaleString('ru-RU') + ' ₽.', '#EF4444');
         }
         const val = Math.max(0, Math.min(avail, rawNum));
         this.myMoney = val;
@@ -619,14 +635,23 @@
 
       if (!Array.isArray(npc.inventory)) npc.inventory = [];
       this.myOfferSlots.forEach((it) => {
-        if (it) npc.inventory.push(Object.assign({}, it));
+        if (!it) return;
+        const existingNpcItem = npc.inventory.find((ni) => ni.name === it.name);
+        if (existingNpcItem) {
+          existingNpcItem.count = (existingNpcItem.count || 1) + (it.count || 1);
+        } else {
+          npc.inventory.push(Object.assign({}, it));
+        }
       });
 
       this.partnerOfferSlots.forEach((it) => {
         if (!it) return;
         if (Array.isArray(npc.inventory)) {
           const idx = npc.inventory.findIndex((ni) => ni.name === it.name);
-          if (idx !== -1) npc.inventory.splice(idx, 1);
+          if (idx !== -1) {
+            npc.inventory[idx].count = (npc.inventory[idx].count || 1) - (it.count || 1);
+            if (npc.inventory[idx].count <= 0) npc.inventory.splice(idx, 1);
+          }
         }
         if (window.VLInventory) {
           VLInventory.addItem(it);
@@ -649,13 +674,14 @@
 
     renderSlotCardHtml(item) {
       if (!item) return '';
-      const iconKey = guessIcon(item.name);
-      const iconSvg = TRADE_ICONS[iconKey] || TRADE_ICONS[item.icon] || TRADE_ICONS.misc;
-      const qtyHtml = item.count > 1 ? '<span class="vl-tr-qty-badge">×' + item.count + '</span>' : '';
+      const normItem = window.VLItemsRegistry ? VLItemsRegistry.normalize(item) : item;
+      const iconSvg = window.VLItemsRegistry ? VLItemsRegistry.getIconSvg(normItem) : '';
+      const qtyHtml = normItem.count > 1 ? '<span class="vl-tr-item-qty">×' + normItem.count + '</span>' : '';
+
       return (
-        qtyHtml +
-        '<div style="width:28px; height:28px; display:flex; align-items:center; justify-content:center; pointer-events:none; margin-bottom:6px;">' + iconSvg + '</div>' +
-        '<div style="position:absolute; bottom:3px; left:3px; right:3px; text-align:center; font-family:Roboto,sans-serif; font-size:7.5px; font-weight:700; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none;">' + item.name + '</div>'
+        '<div class="vl-tr-item-name">' + normItem.name + '</div>' +
+        '<div style="width:32px; height:32px; margin-top:4px; display:flex; align-items:center; justify-content:center; pointer-events:none;">' + iconSvg + '</div>' +
+        qtyHtml
       );
     },
 
@@ -663,24 +689,35 @@
       const wrap = document.getElementById('vl-trade-wrap');
       if (!wrap) return;
 
-      const invSlots = this.getPlayerSlotsArray();
+      const invSlots = this.getLiveSlots();
       const pageStart = this.invPage * 25;
       const pageSlice = invSlots.slice(pageStart, pageStart + 25);
 
       const myCashText = this.myMoney > 0 ? this.myMoney.toLocaleString('ru-RU') + ' ₽' : 'Вы не передаёте деньги';
       const partnerCashText = this.partnerMoney > 0 ? this.partnerMoney.toLocaleString('ru-RU') + ' ₽' : 'Игрок не передаёт деньги';
+      const partnerLabel = this.partner
+        ? (this.partner.isMasked ? 'Предложение: Гражданин [' + this.partner.id + ']' : 'Предложение: ' + this.partner.name)
+        : 'Предложение игрока';
 
       const myOfferHtml = this.myOfferSlots.map((it, idx) =>
-        '<div class="vl-tr-slot" data-myoffer="' + idx + '" title="' + (it ? it.name : 'Пустой слот') + '">' + this.renderSlotCardHtml(it) + '</div>'
+        '<div class="vl-tr-slot" data-myoffer="' + idx + '" title="' + (it ? it.name + ' (' + it.count + ' шт.)' : 'Пустой слот') + '">' +
+          this.renderSlotCardHtml(it) +
+        '</div>'
       ).join('');
 
       const partnerOfferHtml = this.partnerOfferSlots.map((it) =>
-        '<div class="vl-tr-slot" title="' + (it ? it.name : 'Пустой слот') + '">' + this.renderSlotCardHtml(it) + '</div>'
+        '<div class="vl-tr-slot" title="' + (it ? it.name + ' (' + it.count + ' шт.)' : 'Пустой слот') + '">' +
+          this.renderSlotCardHtml(it) +
+        '</div>'
       ).join('');
 
       const invHtml = pageSlice.map((it, localIdx) => {
         const realIdx = pageStart + localIdx;
-        return '<div class="vl-tr-slot" data-trinv="' + realIdx + '" title="' + (it ? it.name : 'Пустая ячейка') + '">' + this.renderSlotCardHtml(it) + '</div>';
+        return (
+          '<div class="vl-tr-slot" data-trinv="' + realIdx + '" title="' + (it ? it.name + ' (' + it.count + ' шт.)' : 'Пустая ячейка') + '">' +
+            this.renderSlotCardHtml(it) +
+          '</div>'
+        );
       }).join('');
 
       wrap.innerHTML =
@@ -700,7 +737,7 @@
           '</div>' +
           '<div class="vl-trade-box">' +
             '<div class="vl-trade-box-head">' +
-              '<div class="vl-trade-box-title">Предложение игрока</div>' +
+              '<div class="vl-trade-box-title">' + partnerLabel + '</div>' +
               '<div class="vl-trade-status ' + (this.partnerReady ? 'ready' : '') + '">' + (this.partnerReady ? 'ГОТОВ' : 'НЕ ГОТОВ') + '</div>' +
             '</div>' +
             '<div class="vl-trade-offer-grid">' +
@@ -717,7 +754,10 @@
           '</div>' +
         '</div>' +
         '<div class="vl-trade-inv-panel">' +
-          '<div class="vl-trade-box-head" style="margin-bottom:2px;"><div class="vl-trade-box-title">Ваш инвентарь</div></div>' +
+          '<div class="vl-trade-box-head" style="margin-bottom:2px;">' +
+            '<div class="vl-trade-box-title">Ваш инвентарь</div>' +
+            '<span style="font-size:11px; font-weight:800; color:#4ade80;">Наличные: ' + this.getPlayerCash().toLocaleString('ru-RU') + ' ₽</span>' +
+          '</div>' +
           '<div class="vl-trade-inv-grid">' + invHtml + '</div>' +
           '<div class="vl-trade-pager">' +
             '<button type="button" class="vl-trade-page-btn" id="vl-tr-prev-page">◀</button>' +
