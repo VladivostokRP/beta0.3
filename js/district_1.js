@@ -109,24 +109,24 @@
   const VLKremlinGov = {
     xStart: -4510,
     xEnd: -1392,
-    towerX: -2820,
-    palaceX: -2100,
+    towerX: -3220,
+    palaceX: -2520,
 
     layout: {
-      wallBaseY: -225,
-      topSidewalkY1: -145,
-      topSidewalkY2: -112,
-      botSidewalkY1: 168,
-      botSidewalkY2: 208,
-      crosswalks: [-3350, -2520, -1780],
+      wallBaseY: -215,
+      topSidewalkY1: -125,
+      topSidewalkY2: -90,
+      botSidewalkY1: 175,
+      botSidewalkY2: 215,
+      crosswalks: [-3380, -2520, -1820],
     },
 
-    door1Pos: { x: -2100 - 95, y: -215 },
-    fleetMarkerPos: { x: -2100 + 95, y: -195 },
+    door1Pos: { x: -2520 - 95, y: -205 },
+    fleetMarkerPos: { x: -2520 + 95, y: -185 },
 
     door1OpenRatio: 0,
     inInterior: false,
-    savedStreetPos: { x: -2195, y: -165 },
+    savedStreetPos: { x: -2615, y: -155 },
     fleetModalOpen: false,
     lastFrameTime: 0,
 
@@ -150,7 +150,8 @@
     init() {
       injectKremlinStyles();
       this.createDOM();
-      this.registerInDistricts();
+      this.registerDistrictMeta();
+      this.hookCanvasDirectly();
       this.bindEvents();
     },
 
@@ -175,110 +176,152 @@
       });
     },
 
-    getScreenY(wy, viewH) {
-      const horizonY = window.VLWorld?.horizonY || viewH * 0.42;
-      const minY = window.VLWorld?.minY ?? -330;
-      const maxY = window.VLWorld?.maxY ?? 260;
-      const t = (wy - minY) / Math.max(1, maxY - minY);
-      return Math.round(horizonY + t * (viewH - horizonY));
+    registerDistrictMeta() {
+      const reg = () => {
+        if (window.VLDistricts && typeof VLDistricts.addDistrict === 'function') {
+          VLDistricts.addDistrict({
+            id: 'district_1',
+            name: 'Кремль (Правительство)',
+            xStart: this.xStart,
+            xEnd: this.xEnd,
+          });
+        } else {
+          setTimeout(reg, 60);
+        }
+      };
+      reg();
     },
 
-    registerInDistricts() {
-      if (!window.VLDistricts || typeof VLDistricts.addDistrict !== 'function') {
-        setTimeout(() => this.registerInDistricts(), 50);
+    // Железный перехват VLWorld.render: рисуем сразу после базовой земли и до персонажей/машин
+    hookCanvasDirectly() {
+      const tryHook = () => {
+        if (!window.VLWorld || typeof VLWorld.render !== 'function') {
+          setTimeout(tryHook, 50);
+          return;
+        }
+        if (VLWorld.render._kremlinDirectHooked) return;
+
+        const prevRender = VLWorld.render.bind(VLWorld);
+        const wrapped = function (ctx, ...args) {
+          prevRender(ctx, ...args);
+          if (ctx) {
+            const dpr = window.devicePixelRatio || 1;
+            const viewW = ctx.canvas ? ctx.canvas.width / dpr : window.innerWidth;
+            const viewH = ctx.canvas ? ctx.canvas.height / dpr : window.innerHeight;
+            VLKremlinGov.drawDistrict(ctx, viewW, viewH);
+          }
+        };
+        wrapped._kremlinDirectHooked = true;
+        VLWorld.render = wrapped;
+
+        if (window.VLDepthWorld && typeof VLDepthWorld.registerObject === 'function') {
+          VLDepthWorld.registerObject({
+            id: 'kremlin_wall_collider',
+            type: 'building_wall',
+            x: -2950,
+            y: -255,
+            width: 3100,
+            height: 60,
+            solid: true,
+            collider: { offsetX: 0, offsetY: 0, halfW: 1550, halfH: 32 },
+            render: () => {},
+          });
+        }
+      };
+      tryHook();
+    },
+
+    // Точный перевод мировых Y в экранные Y по реальной формуле движка (горизонт = 28% высоты экрана, Y = -330..+260)
+    worldToScreenY(wy, viewH) {
+      const minY = -330;
+      const maxY = 260;
+      const horizonScreenY = Math.round(viewH * 0.28);
+      const ratio = (wy - minY) / (maxY - minY);
+      return Math.round(horizonScreenY + ratio * (viewH - horizonScreenY));
+    },
+
+    drawDistrict(ctx, viewW, viewH) {
+      const p = window.VLCore?.player;
+      const camX = window.VLCore?.camera?.x ?? (p ? p.x : 0);
+
+      // Проверяем, что камера в пределах района Кремль (X: -4510 .. -1392)
+      if (camX + viewW < this.xStart || camX - viewW > this.xEnd) return;
+
+      if (window.VLKremlinTraffic) {
+        VLKremlinTraffic.init(this.xStart, this.xEnd, this.layout);
+        const now = performance.now();
+        const dt = this.lastFrameTime ? (now - this.lastFrameTime) / 1000 : 0.016;
+        this.lastFrameTime = now;
+        VLKremlinTraffic.update(dt, this.xStart, this.xEnd, this.layout);
+      }
+
+      if (this.inInterior) {
+        this.renderGovernmentInterior(ctx, camX, viewW, viewH);
         return;
       }
 
-      VLDistricts.addDistrict({
-        id: 'district_1',
-        name: 'Кремль (Правительство)',
-        xStart: this.xStart,
-        xEnd: this.xEnd,
-        render: (ctx, camX, viewW, viewH) => {
-          if (camX + viewW < this.xStart || camX - viewW > this.xEnd) return;
+      const toScreenX = (wx) => Math.round(wx - camX + viewW * 0.5);
+      const toScreenY = (wy) => this.worldToScreenY(wy, viewH);
 
-          if (window.VLKremlinTraffic) {
-            VLKremlinTraffic.init(this.xStart, this.xEnd, this.layout);
-            const now = performance.now();
-            const dt = this.lastFrameTime ? (now - this.lastFrameTime) / 1000 : 0.016;
-            this.lastFrameTime = now;
-            VLKremlinTraffic.update(dt, this.xStart, this.xEnd, this.layout);
-          }
+      // 1. Асфальт площади, верхний и нижний тротуары, 8-полосная магистраль (4+4) и зебры
+      if (window.VLKremlinArch) {
+        VLKremlinArch.drawAvenueAndSquare(ctx, toScreenX, toScreenY, this.xStart, this.xEnd, this.layout);
 
-          if (this.inInterior) {
-            this.renderGovernmentInterior(ctx, camX, viewW, viewH);
-            return;
-          }
+        const baseSY = toScreenY(this.layout.wallBaseY);
 
-          const toScreenX = (wx) => Math.round(wx - camX + viewW * 0.5);
-          const toScreenY = (wy) => this.getScreenY(wy, viewH);
+        // 2. Высокая кирпичная Кремлёвская стена с «ласточкиными хвостами»
+        VLKremlinArch.drawWallSegment(ctx, toScreenX(this.xStart + 10), toScreenX(this.towerX - 58), baseSY, 108);
+        VLKremlinArch.drawWallSegment(ctx, toScreenX(this.towerX + 58), toScreenX(this.palaceX - 222), baseSY, 108);
+        VLKremlinArch.drawWallSegment(ctx, toScreenX(this.palaceX + 222), toScreenX(this.xEnd - 10), baseSY, 108);
 
-          if (window.VLKremlinArch) {
-            VLKremlinArch.drawAvenueAndSquare(ctx, toScreenX, toScreenY, this.xStart, this.xEnd, this.layout);
+        // 3. Спасская башня с живыми курантами и рубиновой звездой
+        VLKremlinArch.drawSpasskayaTower(ctx, toScreenX(this.towerX), baseSY);
 
-            const baseSY = toScreenY(this.layout.wallBaseY);
-            VLKremlinArch.drawWallSegment(ctx, toScreenX(this.xStart + 10), toScreenX(this.towerX - 58), baseSY, 112);
-            VLKremlinArch.drawWallSegment(ctx, toScreenX(this.towerX + 58), toScreenX(this.palaceX - 222), baseSY, 112);
-            VLKremlinArch.drawWallSegment(ctx, toScreenX(this.palaceX + 222), toScreenX(this.xEnd - 10), baseSY, 112);
-
-            VLKremlinArch.drawSpasskayaTower(ctx, toScreenX(this.towerX), baseSY);
-
-            [-3560, -3470, -3385, -3115, -3030, -2945, -2640, -2550, -1760, -1670].forEach((ex, idx) => {
-              VLKremlinArch.drawBlueSpruce(ctx, toScreenX(ex), baseSY + 4, idx % 2 === 0 ? 1.02 : 0.9);
-            });
-
-            const p = window.VLCore?.player || { x: 0, y: 0 };
-            const distDoor1 = Math.hypot((p.x || 0) - this.door1Pos.x, (p.y || 0) - this.door1Pos.y);
-            this.door1OpenRatio += ((distDoor1 < 85 ? 1 : 0) - this.door1OpenRatio) * 0.16;
-
-            VLKremlinArch.drawGovernmentPalace(ctx, toScreenX(this.palaceX), baseSY, this.door1OpenRatio);
-          }
-
-          const mx = toScreenX(this.fleetMarkerPos.x);
-          const my = toScreenY(this.fleetMarkerPos.y);
-          const pulse = 0.78 + Math.sin(Date.now() * 0.006) * 0.22;
-
-          ctx.save();
-          const mGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 24);
-          mGlow.addColorStop(0, 'rgba(239, 68, 68, ' + (0.75 * pulse) + ')');
-          mGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
-          ctx.fillStyle = mGlow;
-          ctx.beginPath();
-          ctx.arc(mx, my, 24, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#dc2626';
-          ctx.strokeStyle = '#fecaca';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.ellipse(mx, my, 15, 7.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '800 8.5px Montserrat, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('АВТОПАРК', mx, my - 12);
-          ctx.restore();
-
-          if (window.VLKremlinTraffic) {
-            VLKremlinTraffic.render(ctx, toScreenX, toScreenY, viewW, this.layout);
-          }
-        },
-      });
-
-      if (window.VLDepthWorld && typeof VLDepthWorld.registerObject === 'function') {
-        VLDepthWorld.registerObject({
-          id: 'kremlin_wall_collider',
-          type: 'building_wall',
-          x: -2950,
-          y: -265,
-          width: 3100,
-          height: 60,
-          solid: true,
-          collider: { offsetX: 0, offsetY: 0, halfW: 1550, halfH: 32 },
-          render: () => {},
+        // 4. Кремлёвские голубые ели вдоль стены
+        [-3560, -3470, -3385, -3115, -3030, -2945, -2860, -2260, -2175, -1880].forEach((ex, idx) => {
+          VLKremlinArch.drawBlueSpruce(ctx, toScreenX(ex), baseSY + 4, idx % 2 === 0 ? 1.0 : 0.88);
         });
+
+        // 5. Правое здание — Дворец Правительства РФ с 2 дверями
+        const px = p ? p.x : 0;
+        const py = p ? p.y : 0;
+        const distDoor1 = Math.hypot(px - this.door1Pos.x, py - this.door1Pos.y);
+        this.door1OpenRatio += ((distDoor1 < 85 ? 1 : 0) - this.door1OpenRatio) * 0.16;
+
+        VLKremlinArch.drawGovernmentPalace(ctx, toScreenX(this.palaceX), baseSY, this.door1OpenRatio);
+      }
+
+      // 6. Красный служебный маркер у второй двери (Автопарк Правительства)
+      const mx = toScreenX(this.fleetMarkerPos.x);
+      const my = toScreenY(this.fleetMarkerPos.y);
+      const pulse = 0.78 + Math.sin(Date.now() * 0.006) * 0.22;
+
+      ctx.save();
+      const mGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 24);
+      mGlow.addColorStop(0, 'rgba(239, 68, 68, ' + (0.75 * pulse) + ')');
+      mGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = mGlow;
+      ctx.beginPath();
+      ctx.arc(mx, my, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#fecaca';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(mx, my, 15, 7.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 8.5px Montserrat, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('АВТОПАРК', mx, my - 12);
+      ctx.restore();
+
+      // 7. Современные светящиеся светофоры, живой 8-полосный поток машин и прохожие
+      if (window.VLKremlinTraffic) {
+        VLKremlinTraffic.render(ctx, toScreenX, toScreenY, viewW, this.layout);
       }
     },
 
@@ -412,7 +455,7 @@
 
           const idx = this.govFleet.indexOf(item);
           const spawnX = this.palaceX + 120 + idx * 175;
-          const spawnY = -165;
+          const spawnY = -155;
 
           const parts = item.plateText.split('|').map((s) => s.trim());
           VLVehicleManager.spawnVehicleInWorld(
