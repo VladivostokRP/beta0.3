@@ -427,7 +427,7 @@
         ctx.restore();
       },
     });
-    // 2. BMW X5 (G05 LCI) — обтекаемый кроссовер с плавными кривыми Безье и полной детализацией по фото 2
+        // 2. BMW X5 (G05 LCI) — точный мускулистый силуэт BMW X5 1-в-1
     VLVehicleManager.registerCarModel({
       id: 'bmw_x5',
       name: 'BMW X5 (G05)',
@@ -435,11 +435,11 @@
       plateType: 'white',
       govPrice: 12400000,
       defaultColor: '#0e131c',
-      width: 152,
-      height: 56,
+      width: 154,
+      height: 58,
       seatRows: [2, 2],
       seatNames: ['Водитель', 'Передний пассажир', 'Задний левый', 'Задний правый'],
-      windowCabin: { offsetX: -12, offsetY: -26, width: 68, height: 15 },
+      windowCabin: { offsetX: -14, offsetY: -27, width: 72, height: 15 },
       renderCar(ctx, sx, sy, veh, drawOccupantsFn) {
         const isLeft = veh.dir === 'left';
         const bodyColor = veh.color || '#0e131c';
@@ -448,9 +448,9 @@
         ctx.translate(sx, sy);
         if (isLeft) ctx.scale(-1, 1);
 
-        // Многослойная мягкая контактная тень
+        // Мягкая контактная тень на асфальте
         const shadowGrad = ctx.createRadialGradient(0, 13, 14, 0, 13, 76);
-        shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.6)');
+        shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.62)');
         shadowGrad.addColorStop(0.7, 'rgba(0, 0, 0, 0.3)');
         shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = shadowGrad;
@@ -458,67 +458,75 @@
         ctx.ellipse(0, 13, 76, 12, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Сглаженный, аэродинамичный кузов BMW X5 (плавная крыша, покатый капот и скруглённые бамперы)
+        // Оригинальный клиновидный силуэт BMW X5 (G05):
+        // ровная длинная крыша, наклонная задняя стойка, длинный горизонтальный капот и строгий вертикальный передок
         ctx.fillStyle = bodyColor;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
         ctx.lineWidth = 1.25;
         ctx.beginPath();
-        ctx.moveTo(-69, -3);
-        ctx.bezierCurveTo(-73, -9, -71, -16, -67, -21);
-        ctx.bezierCurveTo(-63, -29, -56, -35, -49, -38);
-        ctx.bezierCurveTo(-34, -41.5, -8, -41.5, 11, -37.5);
-        ctx.bezierCurveTo(23, -34, 30, -25.5, 39, -22.5);
-        ctx.bezierCurveTo(55, -21.5, 67, -18, 73, -10.5);
-        ctx.bezierCurveTo(75.5, -6.5, 75, -3.5, 72.5, -2);
+        ctx.moveTo(-70, -3);
+        ctx.lineTo(-71, -15);
+        ctx.quadraticCurveTo(-69, -22, -64, -25);
+        ctx.lineTo(-53, -38.5);
+        ctx.quadraticCurveTo(-51, -40.5, -47, -40.5);
+        ctx.lineTo(6, -40.5);
+        ctx.quadraticCurveTo(10, -40.5, 13, -38);
+        ctx.lineTo(31, -23.5);
+        ctx.lineTo(66, -21.5);
+        ctx.quadraticCurveTo(72, -20.5, 73.5, -15);
+        ctx.lineTo(74.5, -4);
+        ctx.quadraticCurveTo(74.5, -2, 71, -2);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Металлический блик штамповки борта
+        // Металлический блик лака на борту
         ctx.save();
         ctx.clip();
         ctx.fillStyle = createBodyPaintGradient(ctx, -40, -2, bodyColor);
         ctx.fillRect(-75, -42, 152, 42);
         ctx.restore();
 
-        // Задний спойлер M-Sport и антенна "акулий плавник"
+        // Задний спойлер крыши и антенна "акулий плавник"
         ctx.fillStyle = bodyColor;
         ctx.beginPath();
-        ctx.moveTo(-55, -37.5);
-        ctx.quadraticCurveTo(-64, -38, -67, -35);
-        ctx.lineTo(-53, -34.5);
+        ctx.moveTo(-51, -40.5);
+        ctx.lineTo(-58, -40.5);
+        ctx.lineTo(-56, -37.5);
+        ctx.lineTo(-51, -37.5);
         ctx.closePath();
         ctx.fill();
 
         ctx.beginPath();
-        ctx.moveTo(-36, -39.5);
-        ctx.quadraticCurveTo(-31, -44.5, -27.5, -39.5);
+        ctx.moveTo(-40, -40.5);
+        ctx.lineTo(-35, -45);
+        ctx.lineTo(-32, -40.5);
         ctx.closePath();
         ctx.fill();
 
-        // Интегрированный серебристый рейлинг на крыше
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 1.45;
+        // Интегрированный серебристый рейлинг вдоль крыши
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(-45, -39.8);
-        ctx.bezierCurveTo(-28, -41.8, -8, -41.5, 9, -38.8);
+        ctx.moveTo(-46, -41.5);
+        ctx.lineTo(6, -41.5);
         ctx.stroke();
 
-        // Внутренняя подложка салона с контурами сидений
+        // Тёмная подложка салона с контурами сидений
         ctx.fillStyle = '#0c1220';
         ctx.beginPath();
-        ctx.moveTo(-54, -22);
-        ctx.bezierCurveTo(-50, -31, -45, -34.5, -39, -35.5);
-        ctx.bezierCurveTo(-22, -37.5, -3, -37.5, 9, -34);
-        ctx.bezierCurveTo(19, -29.5, 25, -25, 29, -22);
+        ctx.moveTo(-56, -23);
+        ctx.lineTo(-47, -37);
+        ctx.lineTo(8, -37);
+        ctx.lineTo(25, -23);
         ctx.closePath();
         ctx.fill();
 
-        // Подголовники кожаных сидений
-        ctx.fillStyle = '#78350f';
+        // Подголовники переднего и заднего ряда
+        ctx.fillStyle = '#475569';
         ctx.beginPath();
-        ctx.roundRect(-24, -33, 4.5, 6, 2);
-        ctx.roundRect(1, -33, 4.5, 6, 2);
+        ctx.roundRect(-24, -33.5, 4.5, 6, 1.5);
+        ctx.roundRect(1, -33.5, 4.5, 6, 1.5);
         ctx.fill();
 
         // Живой персонаж внутри прозрачного окна
@@ -527,164 +535,151 @@
         drawOccupantsFn(ctx, 0, 0, veh);
         ctx.restore();
 
-        // Округлый контур боковых окон BMW с хромированной окантовкой и изгибом Хофмайстера
-        const bmwGlass = ctx.createLinearGradient(-52, -36, 26, -22);
+        // Остекление BMW X5 с хромированной окантовкой и фирменным изгибом Хофмайстера
+        const bmwGlass = ctx.createLinearGradient(-54, -37, 24, -23);
         bmwGlass.addColorStop(0, 'rgba(148, 197, 235, 0.2)');
-        bmwGlass.addColorStop(0.5, 'rgba(255, 255, 255, 0.13)');
+        bmwGlass.addColorStop(0.5, 'rgba(255, 255, 255, 0.12)');
         bmwGlass.addColorStop(1, 'rgba(148, 197, 235, 0.08)');
         ctx.fillStyle = bmwGlass;
-        ctx.strokeStyle = '#f1f5f9';
+        ctx.strokeStyle = '#e2e8f0';
         ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.moveTo(-54, -22);
-        ctx.bezierCurveTo(-50, -31, -45, -34.5, -39, -35.5);
-        ctx.bezierCurveTo(-22, -37.5, -3, -37.5, 9, -34);
-        ctx.bezierCurveTo(19, -29.5, 25, -25, 29, -22);
+        ctx.moveTo(-56, -23);
+        ctx.lineTo(-47, -37);
+        ctx.lineTo(8, -37);
+        ctx.lineTo(25, -23);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
-        // Глянцевые стойки дверей (Shadow Line) и зазоры дверей
+        // Глянцевые стойки дверей (Shadow Line) и линии дверных проёмов
         ctx.fillStyle = '#090d16';
-        ctx.fillRect(-10.5, -36.5, 4.5, 14.5);
-        ctx.fillRect(-35.5, -35.5, 3.5, 13.5);
+        ctx.fillRect(-11.5, -37.5, 4.5, 15);
+        ctx.fillRect(-37, -37.5, 3.5, 15);
 
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.65)';
-        ctx.lineWidth = 0.85;
+        ctx.lineWidth = 0.9;
         ctx.beginPath();
-        ctx.moveTo(-9, -22); ctx.quadraticCurveTo(-11, -12, -9, -3.5);
-        ctx.moveTo(19, -22); ctx.quadraticCurveTo(21, -12, 18, -3.5);
+        ctx.moveTo(-10, -23); ctx.lineTo(-10, -3.5);
+        ctx.moveTo(19, -23); ctx.lineTo(19, -3.5);
         ctx.stroke();
 
-        // Фирменная плечевая линия BMW вдоль дверных ручек и нижний хромированный молдинг порога
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+        // Чёткое ребро жёсткости (плечевая линия BMW) и нижний хромированный молдинг порога
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
         ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.moveTo(-62, -17.5);
-        ctx.bezierCurveTo(-25, -17.8, 18, -17, 48, -15.5);
+        ctx.moveTo(-64, -18.5);
+        ctx.lineTo(54, -17.5);
         ctx.stroke();
 
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(-30, -3.5);
+        ctx.moveTo(-29, -3.5);
         ctx.lineTo(29, -3.5);
         ctx.stroke();
 
-        // Фирменная хромированная боковая "жабра" (Air Breather) на переднем крыле
-        ctx.fillStyle = '#f1f5f9';
+        // Фирменная вертикальная хромированная "жабра" (Air Breather) за передним колесом
+        ctx.fillStyle = '#e2e8f0';
         ctx.beginPath();
-        ctx.moveTo(27.5, -15.5);
-        ctx.lineTo(31.5, -15.5);
-        ctx.lineTo(29.5, -5.8);
-        ctx.lineTo(25.5, -5.8);
+        ctx.moveTo(27.5, -16);
+        ctx.lineTo(31, -16);
+        ctx.lineTo(29.5, -6);
+        ctx.lineTo(26, -6);
         ctx.closePath();
         ctx.fill();
 
-        // Рельефные дверные ручки
+        // Дверные ручки
         ctx.fillStyle = '#cbd5e1';
         ctx.beginPath();
-        ctx.roundRect(-27, -15.6, 6.8, 2, 1);
-        ctx.roundRect(-1, -15.6, 6.8, 2, 1);
+        ctx.roundRect(-27, -16.2, 6.5, 2, 1);
+        ctx.roundRect(-1, -16.2, 6.5, 2, 1);
         ctx.fill();
 
-        // Аэродинамическое зеркало BMW на ножке с повторителем поворота
+        // Боковое зеркало BMW на ножке
         ctx.fillStyle = bodyColor;
         ctx.strokeStyle = '#94a3b8';
-        ctx.lineWidth = 1.05;
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(16, -22);
-        ctx.lineTo(18, -25.5);
-        ctx.quadraticCurveTo(23, -26.5, 26, -24.5);
-        ctx.quadraticCurveTo(26.5, -21, 22, -20.5);
-        ctx.closePath();
+        ctx.roundRect(16, -26, 9.5, 5.5, 2.5);
         ctx.fill();
         ctx.stroke();
 
-        // Сине-белая эмблема BMW на носу капота
+        // Плоская сине-белая эмблема BMW на кромке капота (без торчащего круга)
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(62.5, -16.5, 3.3, 0, Math.PI * 2);
+        ctx.ellipse(65, -20.5, 3, 1.4, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#0284c7';
         ctx.beginPath();
-        ctx.moveTo(62.5, -16.5);
-        ctx.arc(62.5, -16.5, 2.4, 0, Math.PI * 0.5);
-        ctx.moveTo(62.5, -16.5);
-        ctx.arc(62.5, -16.5, 2.4, Math.PI, Math.PI * 1.5);
+        ctx.ellipse(65, -20.5, 2, 0.9, 0, 0, Math.PI);
         ctx.fill();
 
-        // Объёмные скруглённые "ноздри" решётки радиатора BMW с хромированной рамкой и вертикальными планками
+        // Строгие вертикальные "ноздри" решётки радиатора BMW вровень с передком
         ctx.fillStyle = '#090d16';
-        ctx.strokeStyle = '#f8fafc';
-        ctx.lineWidth = 1.35;
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineWidth = 1.3;
         ctx.beginPath();
-        ctx.moveTo(63.5, -13.5);
-        ctx.bezierCurveTo(68, -14, 72.5, -12.5, 73.5, -9);
-        ctx.bezierCurveTo(73.5, -6, 69, -5.2, 64.5, -5.5);
-        ctx.bezierCurveTo(62.5, -8.5, 62.5, -11.5, 63.5, -13.5);
+        ctx.roundRect(65.5, -17.5, 8.5, 9.5, 2);
         ctx.fill();
         ctx.stroke();
 
         ctx.strokeStyle = '#cbd5e1';
         ctx.lineWidth = 0.85;
         ctx.beginPath();
-        ctx.moveTo(66.5, -13.2); ctx.lineTo(67, -5.8);
-        ctx.moveTo(69.5, -12.8); ctx.lineTo(70, -6);
+        ctx.moveTo(68.2, -17); ctx.lineTo(68.2, -8.5);
+        ctx.moveTo(71, -17); ctx.lineTo(71, -8.5);
         ctx.stroke();
 
-        // Узкие раскосые фары BMW LCI со стреловидными ДХО и синим лазерным акцентом
+        // Узкая хищная фара BMW G05 со стреловидными ДХО и синим лазерным акцентом
         ctx.fillStyle = veh.engineOn ? '#e0f2fe' : '#94a3b8';
         ctx.beginPath();
-        ctx.moveTo(46, -15.8);
-        ctx.quadraticCurveTo(55, -14.8, 62.5, -13);
-        ctx.lineTo(61.5, -10.4);
-        ctx.quadraticCurveTo(53, -11.6, 45, -13.2);
+        ctx.moveTo(47, -18.2);
+        ctx.lineTo(64.5, -17);
+        ctx.lineTo(64, -14);
+        ctx.lineTo(46, -15.5);
         ctx.closePath();
         ctx.fill();
 
         ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(53.5, -13.6, 4, 1.5);
+        ctx.fillRect(54, -16.8, 4, 1.4);
 
-        // Серебристая окантовка бокового воздухозаборника бампера X5
-        ctx.strokeStyle = '#e2e8f0';
-        ctx.lineWidth = 1.25;
+        // Спортивный воздухозаборник переднего бампера M-Sport
+        ctx.fillStyle = '#090d16';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(57, -3.5);
-        ctx.quadraticCurveTo(66, -3.5, 72.5, -4.5);
+        ctx.roundRect(57, -6.8, 16, 4.2, 1.5);
+        ctx.fill();
         ctx.stroke();
 
         // Свет фар строго вперёд по дороге
         if (veh.engineOn) {
-          const beam = ctx.createLinearGradient(73, -11, 176, -7);
+          const beam = ctx.createLinearGradient(74, -14, 176, -9);
           beam.addColorStop(0, 'rgba(224, 242, 254, 0.45)');
           beam.addColorStop(1, 'rgba(224, 242, 254, 0)');
           ctx.fillStyle = beam;
           ctx.beginPath();
-          ctx.moveTo(73, -13);
-          ctx.lineTo(176, -19);
+          ctx.moveTo(74, -16);
+          ctx.lineTo(176, -21);
           ctx.lineTo(176, 6);
-          ctx.lineTo(73, -6);
+          ctx.lineTo(74, -8);
           ctx.closePath();
           ctx.fill();
         }
 
-        // Трёхмерный задний фонарь BMW X5 + диффузор и патрубок выхлопа
+        // Трёхмерный задний светодиодный фонарь BMW X5 + патрубок выхлопа
         ctx.fillStyle = veh.engineOn ? '#ef4444' : '#991b1b';
         ctx.beginPath();
-        ctx.moveTo(-70, -18.5);
-        ctx.quadraticCurveTo(-63, -19.8, -56, -18);
-        ctx.lineTo(-57.5, -14.5);
-        ctx.quadraticCurveTo(-64, -15, -70.5, -15.5);
-        ctx.closePath();
+        ctx.roundRect(-71, -20.5, 13, 4.5, 1.5);
         ctx.fill();
 
         ctx.fillStyle = '#cbd5e1';
         ctx.beginPath();
-        ctx.roundRect(-69, -4.5, 6.5, 2.8, 1);
+        ctx.roundRect(-70, -4.5, 6.5, 2.8, 1);
         ctx.fill();
 
-        // Округлые расширители колёсных арок и диски BMW 21"
+        // Колёсные арки и фирменные многоспицевые диски BMW
         ctx.fillStyle = '#090d16';
         ctx.strokeStyle = '#334155';
         ctx.lineWidth = 1;
@@ -711,3 +706,4 @@
     registerForeignCarsPack();
   }
 })();
+
