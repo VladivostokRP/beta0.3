@@ -117,7 +117,6 @@
     const clean = norm(phrase);
     const words = clean.split(/[^а-яa-z0-9]+/).filter(Boolean);
 
-    // 1. Поиск по имени, фамилии или уменьшительному прозвищу
     let namedBot = null;
     let bestNamedDist = 1200;
 
@@ -136,12 +135,10 @@
     }
     if (namedBot) return namedBot;
 
-    // 2. Если имя не названо — проверяем выделенного через ПКМ бота
     if (window.VLRadial && VLRadial.selectedTarget && npcs.includes(VLRadial.selectedTarget)) {
       return VLRadial.selectedTarget;
     }
 
-    // 3. Иначе берём ближайшего бота рядом с игроком
     let nearestBot = null;
     let minDist = 600;
     for (let i = 0; i < npcs.length; i++) {
@@ -193,6 +190,19 @@
       if (!npc) return;
 
       const p = window.VLCore?.player || { x: 0, y: 0 };
+
+      // 0. Торговые переговоры и обмен с ботом (Что у тебя есть / Продай / Купи / Обмен)
+      if (
+        /\b(что у тебя есть|покажи товар|что продаешь|что есть с собой|продай|куплю у тебя|отдай|купи|возьми у меня|продам тебе|давай обмен|го обмен|обменяемся|предлагаю обмен|торг)\b/.test(clean)
+      ) {
+        npc.aiHold = true;
+        npc.aiFollow = false;
+        npc.dir = getTurnDirection(npc, p, 'face');
+        if (window.VLTrade && typeof VLTrade.handleChatNegotiation === 'function') {
+          VLTrade.handleChatNegotiation(rawPhrase, npc);
+        }
+        return;
+      }
 
       // 1. Подойди / Ко мне
       if (/(^|\s)(ко мне|подойди|иди сюда)(\s|$|[!?.,])/.test(clean)) {
@@ -346,7 +356,6 @@
   };
 
   function bindAllHooks() {
-    // Перехват 1: обёртка VLChat.addMessage (срабатывает при появлении строки игрока в чате)
     if (window.VLChat && typeof VLChat.addMessage === 'function' && !VLChat.addMessage._voiceHooked) {
       const origAdd = VLChat.addMessage.bind(VLChat);
       const wrappedAdd = function (text, color) {
@@ -355,7 +364,6 @@
           const idx = text.indexOf('говорит:');
           const speaker = text.slice(0, idx);
           const phrase = text.slice(idx + 8).trim();
-          // Игнорируем реплики самих ботов [ID 100+]
           if (phrase && !/\[ID\s*1\d\d+\]/i.test(speaker)) {
             setTimeout(() => VLNpcVoiceReactions.handle(phrase), 120);
           }
@@ -366,7 +374,6 @@
       VLChat.addMessage = wrappedAdd;
     }
 
-    // Перехват 2: наблюдение за DOM-логом #vl-chat-log
     const chatLog = document.getElementById('vl-chat-log');
     if (chatLog && !chatLog._voiceObs) {
       chatLog._voiceObs = true;
@@ -388,7 +395,6 @@
     }
   }
 
-  // Перехват 3: нажатие Enter в поле ввода чата (capture phase)
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
       const inp = document.getElementById('vl-chat-input');
