@@ -115,6 +115,9 @@
 
   const GOV_ICON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 10L12 4L21 10H3Z" stroke="#facc15" stroke-width="1.8" stroke-linejoin="round"/><path d="M6 10V18M10 10V18M14 10V18M18 10V18M3 20H21" stroke="#f8fafc" stroke-width="1.8" stroke-linecap="round"/></svg>';
 
+  const SPRUCE_COORDS = [-3560, -3470, -3385, -3115, -3030, -2945, -2860, -2260, -2175, -1880];
+  const DECOR_ANCHORS = [-3850, -3420, -3050, -2850, -2300, -2050, -1650];
+
   const VLKremlinGov = {
     xStart: -4510,
     xEnd: -1392,
@@ -137,6 +140,7 @@
     inInterior: false,
     savedStreetPos: { x: -2615, y: -175 },
     fleetModalOpen: false,
+    staticColliders: [],
 
     govFleet: [
       {
@@ -157,12 +161,14 @@
 
     init() {
       injectKremlinStyles();
+      this.buildStaticColliders();
       this.createDOM();
       this.registerDistrictMeta();
       if (window.VLKremlinTraffic) {
         VLKremlinTraffic.init(this.xStart, this.xEnd, this.layout);
       }
       this.patchHorizonClipInKremlin();
+      this.patchMovementAndCollisions();
       this.hookMainBackgroundLayer();
       this.bindEvents();
     },
@@ -173,6 +179,117 @@
 
     isInsideDistrict(x) {
       return x >= this.xStart && x <= this.xEnd;
+    },
+
+    // Построение карты твёрдых прямоугольных и круглых коллизий архитектуры и декора Кремля
+    buildStaticColliders() {
+      const list = [];
+      const wallY = this.layout.wallBaseY;
+
+      // 1. Кремлёвская стена, Спасская башня и боковые крылья Дворца Правительства (с нишей для главной двери x = -2615)
+      list.push({ type: 'box', x1: this.xStart, y1: wallY - 40, x2: this.palaceX - 122, y2: wallY + 12 });
+      list.push({ type: 'box', x1: this.palaceX - 68, y1: wallY - 40, x2: this.xEnd, y2: wallY + 12 });
+      list.push({ type: 'box', x1: this.palaceX - 122, y1: wallY - 40, x2: this.palaceX - 68, y2: wallY - 6 });
+
+      // 2. Выступающие порталы Спасской башни и колонны Дворца Правительства
+      list.push({ type: 'box', x1: this.towerX - 54, y1: wallY, x2: this.towerX + 54, y2: wallY + 18 });
+      [-136, -56, 56, 136].forEach((colOffset) => {
+        list.push({ type: 'circle', x: this.palaceX + colOffset, y: wallY + 14, r: 9 });
+      });
+
+      // 3. Голубые ели вдоль Кремлёвской стены
+      SPRUCE_COORDS.forEach((ex) => {
+        list.push({ type: 'circle', x: ex, y: wallY + 15, r: 14 });
+      });
+
+      // 4. Парадные фонари, вазоны с цветами и лавочки на нижнем бульваре
+      DECOR_ANCHORS.forEach((lx) => {
+        list.push({ type: 'circle', x: lx, y: -136, r: 7 });
+        list.push({ type: 'circle', x: lx + 44, y: -135, r: 10 });
+        list.push({ type: 'box', x1: lx + 91, y1: 344, x2: lx + 129, y2: 358 });
+      });
+
+      this.staticColliders = list;
+    },
+
+    // Единая проверка проходимости точки (nx, ny) для игрока и ботов
+    canOccupyPoint(nx, ny, radius, ignoreEntity) {
+      const r = Number.isFinite(radius) ? radius : 11;
+
+      if (this.inInterior) {
+        if (nx < -4355 + r || nx > -4045 - r) return false;
+        if (ny < -225 + r || ny > 178 - r) return false;
+        // Стол президиума в верхней части зала
+        if (nx > -4312 - r && nx < -4088 + r && ny > -182 - r && ny < -136 + r) return false;
+        return true;
+      }
+
+      if (nx < this.xStart + r || nx > this.xEnd - r) return false;
+      if (ny < this.layout.wallBaseY + 6 || ny > this.layout.botSidewalkY2 - 14) return false;
+
+      // Проверка статических объектов (стены, башня, дворец, ели, фонари, вазоны, лавочки)
+      for (let i = 0; i < this.staticColliders.length; i++) {
+        const c = this.staticColliders[i];
+        if (c.type === 'box') {
+          if (nx + r > c.x1 && nx - r < c.x2 && ny + r * 0.65 > c.y1 && ny - r * 0.65 < c.y2) {
+            return false;
+          }
+        } else if (c.type === 'circle') {
+          if (Math.hypot(nx - c.x, ny - c.y) < c.r + r) {
+            return false;
+          }
+        }
+      }
+
+      // Проверка машин 8-полосного трафика, прохожих и опор светофоров
+      if (window.VLKremlinTraffic && typeof VLKremlinTraffic.checkTrafficCollision === 'function') {
+        if (VLKremlinTraffic.checkTrafficCollision(nx, ny, r)) {
+          return false;
+        }
+      }
+
+      // Проверка заспавненных ботов (/bot) и игрока, чтобы не проходить друг сквозь друга
+      const p = this.getPlayer();
+      if (p && ignoreEntity !== p && Math.hypot(nx - p.x, ny - p.y) < 18) {
+        return false;
+      }
+      if (window.VLCharacters && Array.isArray(VLCharacters.npcs)) {
+        for (let i = 0; i < VLCharacters.npcs.length; i++) {
+          const npc = VLCharacters.npcs[i];
+          if (!npc || npc === ignoreEntity) continue;
+          if (Math.hypot(nx - npc.x, ny - npc.y) < 18) {
+            return false;
+          }
+        }
+      }
+
+      return true;
+    },
+    // Снимаем ограничение fenceY: 258 из world_vladivostok.js внутри Кремля и подключаем коллизии
+    patchMovementAndCollisions() {
+      const tryPatch = () => {
+        if (!window.VLWorld || typeof VLWorld.canMoveTo !== 'function') {
+          setTimeout(tryPatch, 40);
+          return;
+        }
+        if (VLWorld.canMoveTo._kremlinCollisionHooked) return;
+
+        const origCanMoveTo = VLWorld.canMoveTo.bind(VLWorld);
+        const wrappedCanMoveTo = function (x, y) {
+          const p = VLKremlinGov.getPlayer();
+          if (p && (VLKremlinGov.inInterior || VLKremlinGov.isInsideDistrict(p.x) || VLKremlinGov.isInsideDistrict(x))) {
+            if (!VLKremlinGov.canOccupyPoint(x, y, 11, p)) return false;
+            if (window.VLDepthWorld && typeof VLDepthWorld.checkCollision === 'function') {
+              if (VLDepthWorld.checkCollision(x, y, 11)) return false;
+            }
+            return true;
+          }
+          return origCanMoveTo(x, y);
+        };
+        wrappedCanMoveTo._kremlinCollisionHooked = true;
+        VLWorld.canMoveTo = wrappedCanMoveTo;
+      };
+      tryPatch();
     },
 
     createDOM() {
@@ -317,27 +434,20 @@
       ctx.restore();
     },
 
-    clampEntitiesInsideKremlin() {
-      const p = this.getPlayer();
-      if (p && !this.inInterior && this.isInsideDistrict(p.x)) {
-        if (p.y < this.layout.wallBaseY + 12) p.y = this.layout.wallBaseY + 12;
-        if (p.y > this.layout.botSidewalkY2 - 14) p.y = this.layout.botSidewalkY2 - 14;
-      }
-
-      if (window.VLCharacters && Array.isArray(VLCharacters.npcs)) {
-        VLCharacters.npcs.forEach((npc) => {
-          if (!npc || !this.isInsideDistrict(npc.x)) return;
-          if (npc.y < this.layout.wallBaseY + 12) npc.y = this.layout.wallBaseY + 12;
-          if (npc.y > this.layout.botSidewalkY2 - 14) npc.y = this.layout.botSidewalkY2 - 14;
-        });
-      }
+    clampNpcsInsideKremlin() {
+      if (!window.VLCharacters || !Array.isArray(VLCharacters.npcs)) return;
+      VLCharacters.npcs.forEach((npc) => {
+        if (!npc || !this.isInsideDistrict(npc.x)) return;
+        if (npc.y < this.layout.wallBaseY + 12) npc.y = this.layout.wallBaseY + 12;
+        if (npc.y > this.layout.botSidewalkY2 - 14) npc.y = this.layout.botSidewalkY2 - 14;
+      });
     },
 
     renderCompleteDistrict(ctx, viewW, viewH, isFullScreen) {
       const p = this.getPlayer();
       const camX = p ? p.x : 0;
 
-      this.clampEntitiesInsideKremlin();
+      this.clampNpcsInsideKremlin();
 
       if (this.inInterior) {
         this.renderGovernmentInterior(ctx, camX, viewW, viewH);
@@ -362,11 +472,11 @@
 
         VLKremlinArch.drawSpasskayaTower(ctx, toScreenX(this.towerX), baseSY);
 
-        [-3560, -3470, -3385, -3115, -3030, -2945, -2860, -2260, -2175, -1880].forEach((ex, idx) => {
+        SPRUCE_COORDS.forEach((ex, idx) => {
           VLKremlinArch.drawBlueSpruce(ctx, toScreenX(ex), baseSY + 4, idx % 2 === 0 ? 1.02 : 0.9);
         });
 
-        [-3850, -3420, -3050, -2850, -2300, -2050, -1650].forEach((lx) => {
+        DECOR_ANCHORS.forEach((lx) => {
           VLKremlinArch.drawKremlinLantern(ctx, toScreenX(lx), toScreenY(-136));
           VLKremlinArch.drawFlowerUrn(ctx, toScreenX(lx + 44), toScreenY(-135));
           VLKremlinArch.drawBench(ctx, toScreenX(lx + 110), toScreenY(355));
@@ -408,18 +518,11 @@
       ctx.restore();
 
       if (window.VLKremlinTraffic) {
-        VLKremlinTraffic.init(this.xStart, this.xEnd, this.layout);
         VLKremlinTraffic.render(ctx, toScreenX, toScreenY, viewW, this.layout);
       }
     },
 
     renderGovernmentInterior(ctx, camX, viewW, viewH) {
-      const p = this.getPlayer();
-      if (p) {
-        p.x = Math.max(-4360, Math.min(-4040, p.x));
-        p.y = Math.max(-240, Math.min(180, p.y));
-      }
-
       const cx = Math.round(-4200 - camX + viewW * 0.5);
       const cy = Math.round(viewH * 0.56);
 
