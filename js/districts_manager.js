@@ -10,7 +10,6 @@
       this.hookWorldRender();
     },
 
-    // Невидимая логическая граница района по X от низа до верха карты
     addDistrict(spec) {
       if (!spec || !spec.id) return;
       const x1 = Math.min(Number(spec.xStart) || 0, Number(spec.xEnd) || 0);
@@ -42,8 +41,11 @@
         if (VLWorld.render._districtsHooked) return;
 
         const origRender = VLWorld.render.bind(VLWorld);
-        const wrappedRender = function (ctx, viewW, viewH) {
-          origRender(ctx, viewW, viewH);
+        const wrappedRender = function (ctx, ...rest) {
+          origRender(ctx, ...rest);
+          const dpr = window.devicePixelRatio || 1;
+          const viewW = rest[0] || (ctx && ctx.canvas ? ctx.canvas.width / dpr : window.innerWidth);
+          const viewH = rest[1] || (ctx && ctx.canvas ? ctx.canvas.height / dpr : window.innerHeight);
           VLDistricts.renderDistrictsLayer(ctx, viewW, viewH);
         };
         wrappedRender._districtsHooked = true;
@@ -53,11 +55,11 @@
     },
 
     renderDistrictsLayer(ctx, viewW, viewH) {
+      if (!ctx || !Number.isFinite(viewW) || !Number.isFinite(viewH)) return;
       const camX = window.VLCore?.camera?.x || 0;
       const pX = Math.round(window.VLCore?.player?.x || 0);
       const activeDistrict = this.getDistrictAtX(pX);
 
-      // Отрисовка объектов/окружения каждого района (без видимых линий границ)
       this.list.forEach((d) => {
         if (typeof d.render === 'function') {
           d.render(ctx, camX, viewW, viewH, d);
