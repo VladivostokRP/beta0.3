@@ -113,20 +113,20 @@
     palaceX: -2520,
 
     layout: {
-      wallBaseY: -222,
-      topSidewalkY1: -148,
-      topSidewalkY2: -115,
-      botSidewalkY1: 225,
-      botSidewalkY2: 295,
+      wallBaseY: -240,
+      topSidewalkY1: -130,
+      topSidewalkY2: -80,
+      botSidewalkY1: 320,
+      botSidewalkY2: 460,
       crosswalks: [-3380, -2520, -1820],
     },
 
-    door1Pos: { x: -2520 - 95, y: -206 },
-    fleetMarkerPos: { x: -2520 + 95, y: -188 },
+    door1Pos: { x: -2520 - 95, y: -222 },
+    fleetMarkerPos: { x: -2520 + 95, y: -202 },
 
     door1OpenRatio: 0,
     inInterior: false,
-    savedStreetPos: { x: -2615, y: -165 },
+    savedStreetPos: { x: -2615, y: -175 },
     fleetModalOpen: false,
 
     govFleet: [
@@ -150,6 +150,9 @@
       injectKremlinStyles();
       this.createDOM();
       this.registerDistrictMeta();
+      if (window.VLKremlinTraffic) {
+        VLKremlinTraffic.init(this.xStart, this.xEnd, this.layout);
+      }
       this.hookRenderPipeline();
       this.hookMinimap();
       this.bindEvents();
@@ -197,51 +200,55 @@
     },
 
     hookRenderPipeline() {
+      let frameCounter = 0;
+      let drawnFrame = -1;
+
+      if (window.VLBus) {
+        VLBus.on('render:frame', () => { frameCounter++; });
+      }
+
+      const drawOncePerFrame = (ctx) => {
+        if (!ctx || drawnFrame === frameCounter) return;
+        drawnFrame = frameCounter;
+        const dpr = window.devicePixelRatio || 1;
+        const viewW = ctx.canvas ? ctx.canvas.width / dpr : window.innerWidth;
+        const viewH = ctx.canvas ? ctx.canvas.height / dpr : window.innerHeight;
+        VLKremlinGov.renderCompleteDistrict(ctx, viewW, viewH);
+      };
+
+      const tryHookRenderer = () => {
+        const cr = window.VLCharacterRenderer;
+        if (cr && !cr._kremlinHooked) {
+          cr._kremlinHooked = true;
+          ['drawCharacter', 'drawSideProfile', 'render'].forEach((fnName) => {
+            if (typeof cr[fnName] === 'function') {
+              const origFn = cr[fnName].bind(cr);
+              cr[fnName] = function (ctx, ...args) {
+                drawOncePerFrame(ctx);
+                return origFn(ctx, ...args);
+              };
+            }
+          });
+        } else if (!cr) {
+          setTimeout(tryHookRenderer, 40);
+        }
+      };
+
       const tryHookWorld = () => {
-        if (!window.VLWorld || typeof VLWorld.render !== 'function') {
-          setTimeout(tryHookWorld, 50);
-          return;
+        if (window.VLWorld && typeof VLWorld.render === 'function' && !VLWorld.render._kremlinFallbackHooked) {
+          VLWorld.render._kremlinFallbackHooked = true;
+          const prevWorld = VLWorld.render.bind(VLWorld);
+          VLWorld.render = function (ctx, ...args) {
+            prevWorld(ctx, ...args);
+            drawOncePerFrame(ctx);
+          };
+        } else if (!window.VLWorld) {
+          setTimeout(tryHookWorld, 40);
         }
-        if (VLWorld.render._kremlinWorldHooked) return;
-
-        const prevWorldRender = VLWorld.render.bind(VLWorld);
-        const wrappedWorld = function (ctx, ...args) {
-          prevWorldRender(ctx, ...args);
-          if (ctx) {
-            const dpr = window.devicePixelRatio || 1;
-            const viewW = ctx.canvas ? ctx.canvas.width / dpr : window.innerWidth;
-            const viewH = ctx.canvas ? ctx.canvas.height / dpr : window.innerHeight;
-            VLKremlinGov.drawGroundAndBuildings(ctx, viewW, viewH);
-          }
-        };
-        wrappedWorld._kremlinWorldHooked = true;
-        VLWorld.render = wrappedWorld;
       };
 
-      const tryHookDepth = () => {
-        if (!window.VLDepthWorld || typeof VLDepthWorld.render !== 'function') {
-          setTimeout(tryHookDepth, 50);
-          return;
-        }
-        if (VLDepthWorld.render._kremlinEntitiesHooked) return;
-
-        const prevDepthRender = VLDepthWorld.render.bind(VLDepthWorld);
-        const wrappedDepth = function (ctx, ...args) {
-          const res = prevDepthRender(ctx, ...args);
-          if (ctx) {
-            const dpr = window.devicePixelRatio || 1;
-            const viewW = ctx.canvas ? ctx.canvas.width / dpr : window.innerWidth;
-            const viewH = ctx.canvas ? ctx.canvas.height / dpr : window.innerHeight;
-            VLKremlinGov.drawTrafficAndWalkers(ctx, viewW, viewH);
-          }
-          return res;
-        };
-        wrappedDepth._kremlinEntitiesHooked = true;
-        VLDepthWorld.render = wrappedDepth;
-      };
-
+      tryHookRenderer();
       tryHookWorld();
-      tryHookDepth();
     },
 
     hookMinimap() {
@@ -260,7 +267,7 @@
             if (mctx) {
               const mw = minimapCanvas.width;
               const mh = minimapCanvas.height;
-              const scale = 0.14;
+              const scale = 0.12;
               const cx = mw * 0.5;
               const cy = mh * 0.5;
 
@@ -313,21 +320,20 @@
     },
 
     worldToScreenY(wy, viewH) {
-      const minY = -330;
-      const maxY = 260;
-      const horizonScreenY = Math.round(viewH * 0.28);
-      const ratio = (wy - minY) / (maxY - minY);
-      return Math.round(horizonScreenY + ratio * (viewH - horizonScreenY));
+      const p = this.getPlayer();
+      const camY = window.VLCore?.camera?.y ?? (p ? p.y : 0);
+      return Math.round(wy - camY + viewH * 0.52);
     },
 
-    drawGroundAndBuildings(ctx, viewW, viewH) {
+    renderCompleteDistrict(ctx, viewW, viewH) {
       const p = this.getPlayer();
       const camX = window.VLCore?.camera?.x ?? (p ? p.x : 0);
 
       if (camX + viewW < this.xStart || camX - viewW > this.xEnd) return;
 
       if (p && !this.inInterior && p.x >= this.xStart && p.x <= this.xEnd) {
-        if (p.y < this.layout.wallBaseY + 6) p.y = this.layout.wallBaseY + 6;
+        if (p.y < this.layout.wallBaseY + 8) p.y = this.layout.wallBaseY + 8;
+        if (p.y > this.layout.botSidewalkY2 - 14) p.y = this.layout.botSidewalkY2 - 14;
       }
 
       if (this.inInterior) {
@@ -339,24 +345,24 @@
       const toScreenY = (wy) => this.worldToScreenY(wy, viewH);
 
       if (window.VLKremlinArch) {
-        VLKremlinArch.drawAvenueAndSquare(ctx, toScreenX, toScreenY, this.xStart, this.xEnd, this.layout, viewH);
+        VLKremlinArch.drawAvenueAndSquare(ctx, toScreenX, toScreenY, this.xStart, this.xEnd, this.layout, viewH + 400);
 
         const baseSY = toScreenY(this.layout.wallBaseY);
 
-        VLKremlinArch.drawWallSegment(ctx, toScreenX(this.xStart + 10), toScreenX(this.towerX - 52), baseSY, 106);
-        VLKremlinArch.drawWallSegment(ctx, toScreenX(this.towerX + 52), toScreenX(this.palaceX - 226), baseSY, 106);
-        VLKremlinArch.drawWallSegment(ctx, toScreenX(this.palaceX + 226), toScreenX(this.xEnd - 10), baseSY, 106);
+        VLKremlinArch.drawWallSegment(ctx, toScreenX(this.xStart + 10), toScreenX(this.towerX - 52), baseSY, 112);
+        VLKremlinArch.drawWallSegment(ctx, toScreenX(this.towerX + 52), toScreenX(this.palaceX - 226), baseSY, 112);
+        VLKremlinArch.drawWallSegment(ctx, toScreenX(this.palaceX + 226), toScreenX(this.xEnd - 10), baseSY, 112);
 
         VLKremlinArch.drawSpasskayaTower(ctx, toScreenX(this.towerX), baseSY);
 
         [-3560, -3470, -3385, -3115, -3030, -2945, -2860, -2260, -2175, -1880].forEach((ex, idx) => {
-          VLKremlinArch.drawBlueSpruce(ctx, toScreenX(ex), baseSY + 4, idx % 2 === 0 ? 1.0 : 0.88);
+          VLKremlinArch.drawBlueSpruce(ctx, toScreenX(ex), baseSY + 4, idx % 2 === 0 ? 1.02 : 0.9);
         });
 
         [-3650, -3450, -3050, -2850, -2300, -2050, -1750].forEach((lx) => {
-          VLKremlinArch.drawKremlinLantern(ctx, toScreenX(lx), toScreenY(-150));
-          VLKremlinArch.drawFlowerUrn(ctx, toScreenX(lx + 42), toScreenY(-149));
-          VLKremlinArch.drawBench(ctx, toScreenX(lx + 110), toScreenY(242));
+          VLKremlinArch.drawKremlinLantern(ctx, toScreenX(lx), toScreenY(-136));
+          VLKremlinArch.drawFlowerUrn(ctx, toScreenX(lx + 44), toScreenY(-135));
+          VLKremlinArch.drawBench(ctx, toScreenX(lx + 110), toScreenY(355));
         });
 
         const px = p ? p.x : 0;
@@ -393,21 +399,9 @@
       ctx.textAlign = 'center';
       ctx.fillText('АВТОПАРК', mx, my - 12);
       ctx.restore();
-    },
-
-    drawTrafficAndWalkers(ctx, viewW, viewH) {
-      if (this.inInterior) return;
-      const p = this.getPlayer();
-      const camX = window.VLCore?.camera?.x ?? (p ? p.x : 0);
-
-      if (camX + viewW < this.xStart || camX - viewW > this.xEnd) return;
-
-      const toScreenX = (wx) => Math.round(wx - camX + viewW * 0.5);
-      const toScreenY = (wy) => this.worldToScreenY(wy, viewH);
 
       if (window.VLKremlinTraffic) {
         VLKremlinTraffic.init(this.xStart, this.xEnd, this.layout);
-        VLKremlinTraffic.update(this.xStart, this.xEnd, this.layout);
         VLKremlinTraffic.render(ctx, toScreenX, toScreenY, viewW, this.layout);
       }
     },
@@ -542,7 +536,7 @@
 
           const idx = this.govFleet.indexOf(item);
           const spawnX = this.palaceX + 120 + idx * 175;
-          const spawnY = -165;
+          const spawnY = -175;
 
           const parts = item.plateText.split('|').map((s) => s.trim());
           VLVehicleManager.spawnVehicleInWorld(
