@@ -34,7 +34,7 @@
           dir: dir,
           x: startX,
           y: laneY,
-          baseSpeed: 135 + (i % 5) * 28,
+          baseSpeed: 135 + (i % 5) * 32,
           curSpeed: 140,
           emoji: '',
           emojiTimer: 0,
@@ -52,7 +52,7 @@
 
       this.walkers = outfits.map((app, idx) => {
         const onSquare = idx < 3;
-        const yPos = onSquare ? (-188 + idx * 16) : (idx % 2 === 0 ? -128 : 188);
+        const yPos = onSquare ? (-178 + idx * 16) : (idx % 2 === 0 ? -115 : 228);
         return {
           x: -4100 + idx * 420,
           y: yPos,
@@ -67,7 +67,7 @@
     },
 
     update(dt, xStart, xEnd, layout) {
-      const step = Math.min(0.08, dt || 0.016);
+      const step = Math.min(0.08, Math.max(0.008, dt || 0.016));
 
       this.lightTimer -= step;
       if (this.lightTimer <= 0) {
@@ -109,24 +109,27 @@
         const sign = isRight ? 1 : -1;
         let desiredSpeed = car.baseSpeed;
 
+        // Остановка перед стоп-линией на красный / жёлтый
         if (this.lightPhase === 'red' || this.lightPhase === 'yellow') {
           for (let i = 0; i < layout.crosswalks.length; i++) {
             const cwX = layout.crosswalks[i];
-            const stopLineX = isRight ? (cwX - 74) : (cwX + 74);
+            const stopLineX = isRight ? (cwX - 75) : (cwX + 75);
             const distToStop = (stopLineX - car.x) * sign;
-            if (distToStop > -10 && distToStop < 165) {
-              desiredSpeed = Math.min(desiredSpeed, Math.max(0, (distToStop - 34) * 1.4));
+            if (distToStop > -10 && distToStop < 175) {
+              desiredSpeed = Math.min(desiredSpeed, Math.max(0, (distToStop - 36) * 1.45));
             }
           }
         }
 
+        // Пропускаем игрока на проезжей части
         if (p && p.y > roadTop - 10 && p.y < roadBot + 10) {
           const distToPlayer = (p.x - car.x) * sign;
-          if (distToPlayer > 0 && distToPlayer < 170) {
-            desiredSpeed = Math.min(desiredSpeed, Math.max(0, (distToPlayer - 55) * 1.3));
+          if (distToPlayer > 0 && distToPlayer < 175) {
+            desiredSpeed = Math.min(desiredSpeed, Math.max(0, (distToPlayer - 58) * 1.35));
           }
         }
 
+        // Обгон в соседнюю полосу своего направления
         const minLane = isRight ? 4 : 0;
         const maxLane = isRight ? 7 : 3;
 
@@ -135,14 +138,14 @@
           if (other === car || other.dir !== car.dir) continue;
           if (Math.abs(other.y - car.y) < laneH * 0.72) {
             const gap = (other.x - car.x) * sign;
-            if (gap > 0 && gap < 185) {
+            if (gap > 0 && gap < 190) {
               if (car.targetLane === car.lane && desiredSpeed > 60) {
                 const candidates = [car.lane - 1, car.lane + 1].filter((l) => l >= minLane && l <= maxLane);
                 for (let c = 0; c < candidates.length; c++) {
                   const candLane = candidates[c];
                   const candY = roadTop + (candLane + 0.5) * laneH;
                   const laneBusy = this.cars.some(
-                    (o) => o !== car && o.dir === car.dir && Math.abs(o.y - candY) < laneH * 0.7 && Math.abs(o.x - car.x) < 175
+                    (o) => o !== car && o.dir === car.dir && Math.abs(o.y - candY) < laneH * 0.7 && Math.abs(o.x - car.x) < 180
                   );
                   if (!laneBusy) {
                     car.targetLane = candLane;
@@ -150,7 +153,7 @@
                   }
                 }
               }
-              desiredSpeed = Math.min(desiredSpeed, Math.max(0, (gap - 135) * 1.8));
+              desiredSpeed = Math.min(desiredSpeed, Math.max(0, (gap - 140) * 1.8));
             }
           }
         }
@@ -158,7 +161,7 @@
         const targetY = roadTop + (car.targetLane + 0.5) * laneH;
         const dy = targetY - car.y;
         if (Math.abs(dy) > 0.6) {
-          car.y += Math.sign(dy) * Math.min(Math.abs(dy), 48 * step);
+          car.y += Math.sign(dy) * Math.min(Math.abs(dy), 52 * step);
         } else {
           car.y = targetY;
           car.lane = car.targetLane;
@@ -184,7 +187,7 @@
       let reacted = 0;
 
       this.cars.forEach((car) => {
-        if (Math.hypot(car.x - p.x, car.y - p.y) < 320) {
+        if (Math.hypot(car.x - p.x, car.y - p.y) < 340) {
           car.emoji = reactions[Math.floor(Math.random() * reactions.length)];
           car.emojiTimer = 2.6;
           reacted++;
@@ -198,8 +201,8 @@
 
     drawTrafficLight(ctx, baseX, baseY, facingDir) {
       const dir = facingDir === 'left' ? -1 : 1;
-      const poleH = 124;
-      const armW = 72;
+      const poleH = 128;
+      const armW = 86;
       const topY = baseY - poleH;
       const tipX = baseX - dir * armW;
       const ledColor = this.lightPhase === 'red' ? '#ef4444' : (this.lightPhase === 'yellow' ? '#facc15' : '#22c55e');
@@ -294,11 +297,13 @@
     },
 
     render(ctx, toScreenX, toScreenY, viewW, layout) {
+      // Светофоры строго на верхнем и нижнем тротуарах у края проезжей части
       layout.crosswalks.forEach((cwX) => {
-        this.drawTrafficLight(ctx, toScreenX(cwX + 68), toScreenY(layout.topSidewalkY2 - 4), 'right');
-        this.drawTrafficLight(ctx, toScreenX(cwX - 68), toScreenY(layout.botSidewalkY1 + 18), 'left');
+        this.drawTrafficLight(ctx, toScreenX(cwX + 68), toScreenY(layout.topSidewalkY2 - 2), 'right');
+        this.drawTrafficLight(ctx, toScreenX(cwX - 68), toScreenY(layout.botSidewalkY1 + 14), 'left');
       });
 
+      // Фоновые пешеходы на площади и тротуарах
       if (window.VLCharacterRenderer) {
         this.walkers.forEach((w) => {
           const sx = toScreenX(w.x);
@@ -308,6 +313,7 @@
         });
       }
 
+      // Живой поток детализированных машин по 8 широким полосам
       const sorted = [...this.cars].sort((a, b) => a.y - b.y);
       sorted.forEach((car) => {
         const sx = toScreenX(car.x);
