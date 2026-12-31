@@ -7,7 +7,7 @@
     cars: [],
     walkers: [],
     initialized: false,
-    tickerStarted: false,
+    busBound: false,
     bounds: { xStart: -4510, xEnd: -1392 },
     layoutRef: null,
 
@@ -41,8 +41,8 @@
           y: laneY,
           baseSpeed: 145 + (i % 5) * 32,
           curSpeed: 150,
-          emoji: '',
-          emojiTimer: 0,
+          reactType: '',
+          reactTimer: 0,
         });
       }
 
@@ -74,27 +74,67 @@
         };
       });
 
-      this.startAutonomousTicker();
+      this.bindFrameTicker();
     },
 
-    // Независимый цикл симуляции светофоров, трафика и прохожих (работает всегда без остановок)
-    startAutonomousTicker() {
-      if (this.tickerStarted) return;
-      this.tickerStarted = true;
-
-      let prevTime = performance.now();
-      setInterval(() => {
-        const now = performance.now();
-        const dt = Math.min(0.08, Math.max(0.01, (now - prevTime) / 1000));
-        prevTime = now;
-        if (this.layoutRef) {
-          this.stepSimulation(dt, this.bounds.xStart, this.bounds.xEnd, this.layoutRef);
+    // Синхронизация строго с главным игровым кадром requestAnimationFrame (нулевые микрофризы)
+    bindFrameTicker() {
+      if (this.busBound) return;
+      const attach = () => {
+        if (!window.VLBus) {
+          setTimeout(attach, 40);
+          return;
         }
-      }, 20);
+        if (this.busBound) return;
+        this.busBound = true;
+        VLBus.on('render:frame', ({ dt }) => {
+          if (!this.layoutRef) return;
+          const p = window.VLCharacters?.player || window.VLCore?.player;
+          if (!p || p.x < this.bounds.xStart - 600 || p.x > this.bounds.xEnd + 600) return;
+          const step = Math.min(0.05, Math.max(0.001, dt || 0.016));
+          this.stepSimulation(step, this.bounds.xStart, this.bounds.xEnd, this.layoutRef);
+        });
+      };
+      attach();
+    },
+
+    // Проверка коллизий с движущимися/стоящими машинами трафика, пешеходами и светофорами
+    checkTrafficCollision(nx, ny, radius) {
+      if (!this.initialized || !this.layoutRef) return false;
+      const r = Number.isFinite(radius) ? radius : 11;
+
+      // 1. Машины 8-полосного трафика
+      for (let i = 0; i < this.cars.length; i++) {
+        const car = this.cars[i];
+        if (Math.abs(nx - car.x) < 64 + r && Math.abs(ny - car.y) < 17 + r * 0.6) {
+          return true;
+        }
+      }
+
+      // 2. Пешеходы-прохожие
+      for (let i = 0; i < this.walkers.length; i++) {
+        const w = this.walkers[i];
+        if (Math.hypot(nx - w.x, ny - w.y) < 12 + r) {
+          return true;
+        }
+      }
+
+      // 3. Опоры светофоров
+      const cws = this.layoutRef.crosswalks || [];
+      for (let i = 0; i < cws.length; i++) {
+        const cwX = cws[i];
+        const l1x = cwX + 76;
+        const l1y = this.layoutRef.topSidewalkY2 - 3;
+        const l2x = cwX - 82;
+        const l2y = this.layoutRef.botSidewalkY1 + 16;
+        if (Math.hypot(nx - l1x, ny - l1y) < 7 + r) return true;
+        if (Math.hypot(nx - l2x, ny - l2y) < 7 + r) return true;
+      }
+
+      return false;
     },
 
     stepSimulation(step, xStart, xEnd, layout) {
-      // 1. Живой таймер светофоров: зелёный (16с) -> жёлтый (3с) -> красный (14с)
       this.lightTimer -= step;
       if (this.lightTimer <= 0) {
         if (this.lightPhase === 'green') {
@@ -109,28 +149,31 @@
         }
       }
 
-      // 2. Движение пешеходов
+      const p = window.VLCharacters?.player || window.VLCore?.player;
+
       this.walkers.forEach((w) => {
         w.walkPhase += step * 7.5;
-        if (w.dir === 'right') {
-          w.x += w.speed * step;
-          if (w.x >= w.maxX) w.dir = 'left';
-        } else {
-          w.x -= w.speed * step;
-          if (w.x <= w.minX) w.dir = 'right';
+        const dirSign = w.dir === 'right' ? 1 : -1;
+        const nextX = w.x + dirSign * w.speed * step;
+
+        // Пешеход аккуратно останавливается, если впереди стоит игрок
+        if (p && Math.hypot(nextX - p.x, w.y - p.y) < 24) {
+          return;
         }
+
+        w.x = nextX;
+        if (w.dir === 'right' && w.x >= w.maxX) w.dir = 'left';
+        else if (w.dir === 'left' && w.x <= w.minX) w.dir = 'right';
       });
 
-      // 3. Движение 8-полосного потока с обгонами и остановкой на красный
       const roadTop = layout.topSidewalkY2;
       const roadBot = layout.botSidewalkY1;
       const laneH = (roadBot - roadTop) / 8;
-      const p = window.VLCharacters?.player || window.VLCore?.player;
 
       this.cars.forEach((car) => {
-        if (car.emojiTimer > 0) {
-          car.emojiTimer -= step;
-          if (car.emojiTimer <= 0) car.emoji = '';
+        if (car.reactTimer > 0) {
+          car.reactTimer -= step;
+          if (car.reactTimer <= 0) car.reactType = '';
         }
 
         const isRight = car.dir === 'right';
@@ -148,10 +191,10 @@
           }
         }
 
-        if (p && p.y > roadTop - 12 && p.y < roadBot + 12) {
+        if (p && Math.abs(p.y - car.y) < 34) {
           const distToPlayer = (p.x - car.x) * sign;
-          if (distToPlayer > 0 && distToPlayer < 185) {
-            desiredSpeed = Math.min(desiredSpeed, Math.max(0, (distToPlayer - 62) * 1.35));
+          if (distToPlayer > 0 && distToPlayer < 195) {
+            desiredSpeed = Math.min(desiredSpeed, Math.max(0, (distToPlayer - 72) * 1.4));
           }
         }
 
@@ -208,13 +251,13 @@
     triggerHornReaction() {
       const p = window.VLCharacters?.player || window.VLCore?.player;
       if (!p) return;
-      const reactions = ['😠', '❓', '💢', '😤'];
+      const types = ['alert', 'question'];
       let reacted = 0;
 
       this.cars.forEach((car) => {
         if (Math.hypot(car.x - p.x, car.y - p.y) < 360) {
-          car.emoji = reactions[Math.floor(Math.random() * reactions.length)];
-          car.emojiTimer = 2.6;
+          car.reactType = types[reacted % types.length];
+          car.reactTimer = 2.6;
           reacted++;
         }
       });
@@ -303,9 +346,6 @@
       ctx.lineTo(baseX - dir * 20, topY);
       ctx.stroke();
 
-      ctx.save();
-      ctx.shadowColor = ledColor;
-      ctx.shadowBlur = 12;
       ctx.strokeStyle = ledColor;
       ctx.lineWidth = 2.6;
       ctx.beginPath();
@@ -313,7 +353,6 @@
       ctx.lineTo(baseX, topY);
       ctx.lineTo(tipX, topY);
       ctx.stroke();
-      ctx.restore();
 
       ctx.fillStyle = '#0f172a';
       ctx.strokeStyle = '#334155';
@@ -371,13 +410,11 @@
     },
 
     render(ctx, toScreenX, toScreenY, viewW, layout) {
-      // 1. Светофоры строго на верхнем и нижнем тротуарах у края проезжей части
       layout.crosswalks.forEach((cwX) => {
         this.drawTrafficLight(ctx, toScreenX(cwX + 76), toScreenY(layout.topSidewalkY2 - 3), 'right');
         this.drawTrafficLight(ctx, toScreenX(cwX - 82), toScreenY(layout.botSidewalkY1 + 16), 'left');
       });
 
-      // 2. Пешеходы
       this.walkers.forEach((w) => {
         const sx = toScreenX(w.x);
         const sy = toScreenY(w.y);
@@ -385,7 +422,6 @@
         this.drawPedestrian(ctx, sx, sy, w);
       });
 
-      // 3. Живой поток машин
       const sorted = [...this.cars].sort((a, b) => a.y - b.y);
       sorted.forEach((car) => {
         const sx = toScreenX(car.x);
@@ -411,19 +447,20 @@
           ctx.restore();
         }
 
-        if (car.emoji) {
+        if (car.reactType) {
           ctx.save();
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-          ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 1.4;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+          ctx.strokeStyle = car.reactType === 'alert' ? '#ef4444' : '#facc15';
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.arc(sx, sy - 58, 13, 0, Math.PI * 2);
+          ctx.arc(sx, sy - 58, 12, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
-          ctx.font = '14px sans-serif';
+          ctx.fillStyle = car.reactType === 'alert' ? '#fca5a5' : '#fef08a';
+          ctx.font = '900 13px Montserrat, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(car.emoji, sx, sy - 53);
+          ctx.fillText(car.reactType === 'alert' ? '!' : '?', sx, sy - 53.5);
           ctx.restore();
         }
       });
