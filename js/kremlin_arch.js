@@ -608,7 +608,6 @@
       ctx.restore();
     },
 
-    // Парадная площадь + верхний тротуар + ШИРОКАЯ 8-полосная дорога + широкий нижний тротуар на месте старой дороги!
     drawAvenueAndSquare(ctx, toScreenX, toScreenY, xStart, xEnd, layout, viewH) {
       const sx1 = toScreenX(xStart);
       const sx2 = toScreenX(xEnd);
@@ -666,34 +665,58 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Двойная сплошная разделительная линия
+      // Двойная сплошная разделительная линия по центру
       const centerSY = Math.round(roadTopSY + 4 * laneH);
       ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 1.9;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(sx1, centerSY - 2.5);
-      ctx.lineTo(sx2, centerSY - 2.5);
-      ctx.moveTo(sx1, centerSY + 2.5);
-      ctx.lineTo(sx2, centerSY + 2.5);
+      ctx.moveTo(sx1, centerSY - 3);
+      ctx.lineTo(sx2, centerSY - 3);
+      ctx.moveTo(sx1, centerSY + 3);
+      ctx.lineTo(sx2, centerSY + 3);
       ctx.stroke();
 
-      // Широкие пешеходные переходы ("зебры") и белые стоп-линии
+      // 4. Ровные, симметричные пешеходные переходы ("зебры") с чистой подложкой асфальта
       layout.crosswalks.forEach((cwX) => {
-        const cwLeft = toScreenX(cwX - 46);
-        const cwW = 92;
+        const cwLeft = Math.round(toScreenX(cwX - 48));
+        const cwW = 96;
 
-        ctx.fillStyle = 'rgba(248, 250, 252, 0.86)';
-        for (let sy = roadTopSY + 7; sy < roadBotSY - 9; sy += 18) {
-          ctx.fillRect(cwLeft, sy, cwW, 9);
+        // Чистая асфальтовая подложка перехода (закрывает пунктирную разметку полос под зеброй!)
+        ctx.fillStyle = '#181e29';
+        ctx.fillRect(cwLeft - 6, roadTopSY + 2, cwW + 12, roadH - 4);
+
+        // Ровные белые прямоугольные полосы зебры (верхняя половина и нижняя половина симметрично)
+        const stripeCount = 6;
+        const halfH = roadH * 0.5 - 10;
+        const stepY = halfH / stripeCount;
+        const stripeH = Math.max(8, Math.round(stepY * 0.58));
+
+        ctx.fillStyle = '#f8fafc';
+        for (let i = 0; i < stripeCount; i++) {
+          const topStripeY = Math.round(roadTopSY + 7 + i * stepY);
+          const botStripeY = Math.round(centerSY + 7 + i * stepY);
+          ctx.fillRect(cwLeft, topStripeY, cwW, stripeH);
+          ctx.fillRect(cwLeft, botStripeY, cwW, stripeH);
         }
 
+        // Двойная сплошная проходит ровно посередине зебры
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cwLeft - 6, centerSY - 3);
+        ctx.lineTo(cwLeft + cwW + 6, centerSY - 3);
+        ctx.moveTo(cwLeft - 6, centerSY + 3);
+        ctx.lineTo(cwLeft + cwW + 6, centerSY + 3);
+        ctx.stroke();
+
+        // Ровные стоп-линии перед зеброй
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(toScreenX(cwX + 70), roadTopSY + 2, 5, roadH * 0.5 - 4);
-        ctx.fillRect(toScreenX(cwX - 75), centerSY + 3, 5, roadH * 0.5 - 5);
+        ctx.fillRect(Math.round(toScreenX(cwX + 74)), roadTopSY + 3, 6, roadH * 0.5 - 7);
+        ctx.fillRect(Math.round(toScreenX(cwX - 80)), centerSY + 4, 6, roadH * 0.5 - 7);
       });
 
-      // 4. Широкий нижний тротуар на месте старой дороги (перекрывает старую нижнюю дорогу до самого низа экрана!)
-      const bottomFillHeight = Math.max(220, viewH - roadBotSY + 120);
+      // 5. Широкий нижний тротуар на месте старой дороги
+      const bottomFillHeight = Math.max(260, viewH - roadBotSY + 180);
       const walkGrad = ctx.createLinearGradient(0, roadBotSY, 0, roadBotSY + bottomFillHeight);
       walkGrad.addColorStop(0, '#64748b');
       walkGrad.addColorStop(0.55, '#475569');
@@ -701,7 +724,6 @@
       ctx.fillStyle = walkGrad;
       ctx.fillRect(sx1, roadBotSY, w, bottomFillHeight);
 
-      // Гранитный бордюр нижнего тротуара и плиточная разметка
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(sx1, roadBotSY, w, 5);
 
