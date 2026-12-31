@@ -136,30 +136,24 @@
     document.head.appendChild(style);
   }
 
-  // Современный Г-образный светофор со светящейся LED-полосой по всей опоре, таймером и знаками (как на фото)
   function drawModernGantryTrafficLight(ctx, baseX, baseY, phase, secondsLeft, facingDir) {
     const dir = facingDir === 'left' ? -1 : 1;
-    const poleH = 128;
-    const armW = 74;
+    const poleH = 124;
+    const armW = 72;
     const topY = baseY - poleH;
     const tipX = baseX - dir * armW;
 
     const ledColor = phase === 'red' ? '#ef4444' : (phase === 'yellow' ? '#facc15' : '#22c55e');
-    const ledGlow = phase === 'red'
-      ? 'rgba(239, 68, 68, 0.75)'
-      : (phase === 'yellow' ? 'rgba(250, 204, 21, 0.75)' : 'rgba(34, 197, 94, 0.75)');
 
     ctx.save();
 
-    // Тень опоры
     ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
     ctx.beginPath();
     ctx.ellipse(baseX, baseY + 2, 10, 4, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Металлическая Г-образная опора с укосиной
     ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 4.2;
+    ctx.lineWidth = 4;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(baseX, baseY);
@@ -167,14 +161,12 @@
     ctx.lineTo(tipX, topY);
     ctx.stroke();
 
-    // Укосина в углу консоли
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(baseX, topY + 22);
-    ctx.lineTo(baseX - dir * 22, topY);
+    ctx.moveTo(baseX, topY + 20);
+    ctx.lineTo(baseX - dir * 20, topY);
     ctx.stroke();
 
-    // Светящаяся LED-лента вдоль вертикальной стойки и горизонтальной стрелы (как на фото!)
     ctx.save();
     ctx.shadowColor = ledColor;
     ctx.shadowBlur = 12;
@@ -187,7 +179,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // Верхний светофор на конце консоли с цифровым таймером секунд
     ctx.fillStyle = '#0f172a';
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 1.2;
@@ -196,16 +187,11 @@
     ctx.fill();
     ctx.stroke();
 
-    // Секция сигнала на консоли
     ctx.fillStyle = ledColor;
-    ctx.shadowColor = ledGlow;
-    ctx.shadowBlur = 10;
     ctx.beginPath();
     ctx.arc(tipX, topY - 12, 4.8, 0, Math.PI * 2);
     ctx.fill();
-    ctx.shadowBlur = 0;
 
-    // Цифровое табло обратного отсчёта секунд под сигналом
     ctx.fillStyle = '#090d16';
     ctx.fillRect(tipX - 6.5, topY - 4, 13, 10);
     ctx.fillStyle = ledColor;
@@ -213,8 +199,7 @@
     ctx.textAlign = 'center';
     ctx.fillText(String(Math.max(1, Math.ceil(secondsLeft))).padStart(2, '0'), tipX, topY + 3.5);
 
-    // Знак "Главная дорога" (жёлтый ромб в белой рамке) на стойке
-    const signY = baseY - 72;
+    const signY = baseY - 70;
     ctx.save();
     ctx.translate(baseX, signY);
     ctx.rotate(Math.PI / 4);
@@ -227,30 +212,28 @@
     ctx.fillRect(-5.5, -5.5, 11, 11);
     ctx.restore();
 
-    // Дублирующий нижний светофор с таймером и табличка «СТОП»
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.roundRect(baseX - 7, baseY - 56, 14, 28, 3.5);
+    ctx.roundRect(baseX - 7, baseY - 54, 14, 26, 3.5);
     ctx.fill();
 
     ctx.fillStyle = ledColor;
     ctx.beginPath();
-    ctx.arc(baseX, baseY - 48, 4, 0, Math.PI * 2);
+    ctx.arc(baseX, baseY - 46, 4, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 1;
-    ctx.fillRect(baseX - 13, baseY - 25, 26, 10);
-    ctx.strokeRect(baseX - 13, baseY - 25, 26, 10);
+    ctx.fillRect(baseX - 13, baseY - 24, 26, 10);
+    ctx.strokeRect(baseX - 13, baseY - 24, 26, 10);
     ctx.fillStyle = '#0f172a';
     ctx.font = '900 6.8px Montserrat, sans-serif';
-    ctx.fillText('СТОП', baseX, baseY - 17.5);
+    ctx.fillText('СТОП', baseX, baseY - 16.5);
 
     ctx.restore();
   }
 
-  // Пушистая кремлёвская голубая ель
   function drawBlueSpruce(ctx, x, baseY, scale) {
     ctx.save();
     ctx.translate(x, baseY);
@@ -293,7 +276,6 @@
     ctx.restore();
   }
 
-  // Высокая Кремлёвская стена с зубцами-"ласточкиными хвостами"
   function drawKremlinWallSegment(ctx, startX, endX, baseY, wallHeight) {
     const w = endX - startX;
     if (w <= 0) return;
@@ -355,7 +337,6 @@
 
     ctx.restore();
   }
-  // Монументальная Спасская башня с курантами и рубиновой звездой
   function drawSpasskayaTower(ctx, cx, baseY) {
     ctx.save();
     ctx.translate(cx, baseY);
@@ -557,7 +538,6 @@
     ctx.restore();
   }
 
-  // Правое здание: Административный дворец Правительства РФ с 2 дверями
   function drawGovernmentPalace(ctx, cx, baseY, door1OpenRatio) {
     ctx.save();
     ctx.translate(cx, baseY);
@@ -659,7 +639,6 @@
     ctx.arc(0, -78, 7.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // ДВЕРЬ №1 (вход в интерьер)
     const d1x = -95;
     ctx.fillStyle = '#1e293b';
     ctx.strokeStyle = '#facc15';
@@ -688,7 +667,6 @@
     ctx.fillRect(d1x + 18 - leafW, -54, leafW, 54);
     ctx.strokeRect(d1x + 18 - leafW, -54, leafW, 54);
 
-    // ДВЕРЬ №2 (служебный выход к красным маркерам автопарка)
     const d2x = 95;
     ctx.fillStyle = '#1e293b';
     ctx.strokeStyle = '#ef4444';
@@ -723,7 +701,6 @@
     ctx.restore();
   }
 
-  // Парадная асфальто-гранитная Кремлёвская площадь + верхний и нижний тротуары + 8-полосная магистраль (4+4) с разметкой
   function drawKremlinAvenueAndSquare(ctx, toScreenX, toScreenY, xStart, xEnd, layout) {
     const sx1 = toScreenX(xStart);
     const sx2 = toScreenX(xEnd);
@@ -739,25 +716,22 @@
 
     ctx.save();
 
-    // 1. Парадная площадь перед Кремлём (от стены до верхнего тротуара)
     const sqGrad = ctx.createLinearGradient(0, wallSY, 0, topWalkTopSY);
     sqGrad.addColorStop(0, '#334155');
     sqGrad.addColorStop(1, '#263142');
     ctx.fillStyle = sqGrad;
     ctx.fillRect(sx1, wallSY, w, topWalkTopSY - wallSY);
 
-    // Плиточная сетка парадной площади
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let wy = layout.wallBaseY + 28; wy < layout.topSidewalkY1; wy += 28) {
+    for (let wy = layout.wallBaseY + 26; wy < layout.topSidewalkY1; wy += 26) {
       const sy = toScreenY(wy);
       ctx.moveTo(sx1, sy);
       ctx.lineTo(sx2, sy);
     }
     ctx.stroke();
 
-    // 2. Верхняя и нижняя пешеходные дорожки с гранитными бордюрами
     ctx.fillStyle = '#64748b';
     ctx.fillRect(sx1, topWalkTopSY, w, topWalkBotSY - topWalkTopSY);
     ctx.fillRect(sx1, roadBotSY, w, botWalkBotSY - roadBotSY);
@@ -766,20 +740,18 @@
     ctx.fillRect(sx1, topWalkBotSY - 4, w, 4);
     ctx.fillRect(sx1, roadBotSY, w, 4);
 
-    // 3. Широкая 8-полосная главная дорога (4 полосы влево + 4 полосы вправо)
     ctx.fillStyle = '#181e29';
     ctx.fillRect(sx1, roadTopSY, w, roadBotSY - roadTopSY);
 
     const roadH = roadBotSY - roadTopSY;
     const laneH = roadH / 8;
 
-    // Пунктирная разметка 4 верхних полос (движение влево) и 4 нижних полос (движение вправо)
     ctx.strokeStyle = 'rgba(241, 245, 249, 0.52)';
     ctx.lineWidth = 1.6;
     ctx.setLineDash([22, 18]);
     ctx.beginPath();
     for (let lane = 1; lane <= 7; lane++) {
-      if (lane === 4) continue; // по центру — двойная сплошная
+      if (lane === 4) continue;
       const ly = Math.round(roadTopSY + lane * laneH);
       ctx.moveTo(sx1, ly);
       ctx.lineTo(sx2, ly);
@@ -787,7 +759,6 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Двойная сплошная разделительная линия по центру (между 4-й и 5-й полосами)
     const centerSY = Math.round(roadTopSY + 4 * laneH);
     ctx.strokeStyle = '#f8fafc';
     ctx.lineWidth = 1.8;
@@ -798,18 +769,15 @@
     ctx.lineTo(sx2, centerSY + 2.5);
     ctx.stroke();
 
-    // 4. Регулируемые пешеходные переходы ("зебры") и белые стоп-линии
     layout.crosswalks.forEach((cwX) => {
       const cwLeft = toScreenX(cwX - 42);
       const cwW = 84;
 
-      // Зебра через все 8 полос
       ctx.fillStyle = 'rgba(248, 250, 252, 0.82)';
       for (let sy = roadTopSY + 6; sy < roadBotSY - 8; sy += 16) {
         ctx.fillRect(cwLeft, sy, cwW, 8);
       }
 
-      // Белые стоп-линии перед зеброй (для встречных 4 полос справа и попутных 4 полос слева)
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(toScreenX(cwX + 66), roadTopSY + 2, 5, roadH * 0.5 - 4);
       ctx.fillRect(toScreenX(cwX - 71), centerSY + 3, 5, roadH * 0.5 - 5);
@@ -820,24 +788,24 @@
   const VLKremlinGov = {
     xStart: -4510,
     xEnd: -1392,
-    towerX: -3280,
-    palaceX: -2420,
+    towerX: -2780,
+    palaceX: -2060,
 
     layout: {
-      wallBaseY: -222,
-      topSidewalkY1: -118,
-      topSidewalkY2: -84,
-      botSidewalkY1: 188,
-      botSidewalkY2: 226,
-      crosswalks: [-3380, -2420],
+      wallBaseY: -225,
+      topSidewalkY1: -145,
+      topSidewalkY2: -112,
+      botSidewalkY1: 168,
+      botSidewalkY2: 208,
+      crosswalks: [-3350, -2520, -1780],
     },
 
-    door1Pos: { x: -2420 - 95, y: -214 },
-    fleetMarkerPos: { x: -2420 + 95, y: -192 },
+    door1Pos: { x: -2060 - 95, y: -215 },
+    fleetMarkerPos: { x: -2060 + 95, y: -195 },
 
     door1OpenRatio: 0,
     inInterior: false,
-    savedStreetPos: { x: -2515, y: -160 },
+    savedStreetPos: { x: -2155, y: -165 },
     fleetModalOpen: false,
 
     lightPhase: 'green',
@@ -868,7 +836,7 @@
       injectKremlinStyles();
       this.createDOM();
       this.initTrafficAndWalkers();
-      this.registerDistrictAndObjects();
+      this.registerDistrictAndHook();
       this.bindEvents();
     },
 
@@ -881,11 +849,11 @@
       const models = ['mercedes_g63', 'bmw_x5'];
 
       this.trafficCars = [];
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < 16; i++) {
         const lane = i % 8;
         const dir = lane < 4 ? 'left' : 'right';
         const laneY = roadTop + (lane + 0.5) * laneH;
-        const startX = this.xStart + 220 + ((i * 235) % (this.xEnd - this.xStart - 400));
+        const startX = this.xStart + 180 + ((i * 195) % (this.xEnd - this.xStart - 340));
 
         this.trafficCars.push({
           id: 'trf_' + i,
@@ -914,7 +882,7 @@
 
       this.ambientWalkers = outfits.map((app, idx) => {
         const onSquare = idx < 3;
-        const yPos = onSquare ? (-178 + idx * 22) : (idx % 2 === 0 ? -100 : 206);
+        const yPos = onSquare ? (-188 + idx * 16) : (idx % 2 === 0 ? -128 : 188);
         return {
           x: -4100 + idx * 420,
           y: yPos,
@@ -1078,142 +1046,179 @@
       });
     },
 
-    registerDistrictAndObjects() {
-      if (!window.VLDistricts || typeof VLDistricts.addDistrict !== 'function') {
-        setTimeout(() => this.registerDistrictAndObjects(), 60);
+    getScreenCoords(wx, wy, viewW, viewH) {
+      const camX = window.VLCore?.camera?.x || 0;
+      const sx = Math.round(wx - camX + viewW * 0.5);
+
+      if (window.VLWorld && typeof VLWorld.worldToScreen === 'function') {
+        const pt = VLWorld.worldToScreen(wx, wy);
+        return { x: Math.round(pt.x), y: Math.round(pt.y) };
+      }
+      if (window.VLWorld && typeof VLWorld.worldToScreenY === 'function') {
+        return { x: sx, y: Math.round(VLWorld.worldToScreenY(wy, viewH)) };
+      }
+      const horizonY = window.VLWorld?.horizonY || viewH * 0.42;
+      const minY = window.VLWorld?.minY ?? -330;
+      const maxY = window.VLWorld?.maxY ?? 260;
+      const t = (wy - minY) / Math.max(1, maxY - minY);
+      const sy = Math.round(horizonY + t * (viewH - horizonY));
+      return { x: sx, y: sy };
+    },
+
+    renderDistrictScene(ctx, viewW, viewH) {
+      const camX = window.VLCore?.camera?.x || 0;
+      if (camX + viewW < this.xStart || camX - viewW > this.xEnd) return;
+
+      const now = performance.now();
+      const dt = this.lastFrameTime ? (now - this.lastFrameTime) / 1000 : 0.016;
+      this.lastFrameTime = now;
+      this.updateTrafficAndEnvironment(dt);
+
+      if (this.inInterior) {
+        this.renderGovernmentInterior(ctx, camX, viewW, viewH);
         return;
       }
 
-      VLDistricts.addDistrict({
-        id: 'district_1',
-        name: 'Кремль (Правительство)',
-        xStart: this.xStart,
-        xEnd: this.xEnd,
-        render: (ctx, camX, viewW, viewH) => {
-          const now = performance.now();
-          const dt = this.lastFrameTime ? (now - this.lastFrameTime) / 1000 : 0.016;
-          this.lastFrameTime = now;
-          this.updateTrafficAndEnvironment(dt);
+      const toScreenX = (wx) => this.getScreenCoords(wx, 0, viewW, viewH).x;
+      const toScreenY = (wy) => this.getScreenCoords(0, wy, viewW, viewH).y;
 
-          if (this.inInterior) {
-            this.renderGovernmentInterior(ctx, camX, viewW, viewH);
-            return;
-          }
+      drawKremlinAvenueAndSquare(ctx, toScreenX, toScreenY, this.xStart, this.xEnd, this.layout);
 
-          const camY = window.VLCore?.camera?.y || 0;
-          const toScreenX = (wx) => Math.round(wx - camX + viewW * 0.5);
-          const toScreenY = (wy) => Math.round(wy - camY + viewH * 0.5);
+      const baseSY = toScreenY(this.layout.wallBaseY);
 
-          drawKremlinAvenueAndSquare(ctx, toScreenX, toScreenY, this.xStart, this.xEnd, this.layout);
+      drawKremlinWallSegment(ctx, toScreenX(this.xStart + 10), toScreenX(this.towerX - 58), baseSY, 112);
+      drawKremlinWallSegment(ctx, toScreenX(this.towerX + 58), toScreenX(this.palaceX - 222), baseSY, 112);
+      drawKremlinWallSegment(ctx, toScreenX(this.palaceX + 222), toScreenX(this.xEnd - 10), baseSY, 112);
 
-          const baseSY = toScreenY(this.layout.wallBaseY);
+      drawSpasskayaTower(ctx, toScreenX(this.towerX), baseSY);
 
-          drawKremlinWallSegment(ctx, toScreenX(this.xStart + 10), toScreenX(this.towerX - 58), baseSY, 118);
-          drawKremlinWallSegment(ctx, toScreenX(this.towerX + 58), toScreenX(this.palaceX - 222), baseSY, 118);
-          drawKremlinWallSegment(ctx, toScreenX(this.palaceX + 222), toScreenX(this.xEnd - 10), baseSY, 118);
+      [-3560, -3470, -3385, -3115, -3030, -2945, -2640, -2550, -1760, -1670].forEach((ex, idx) => {
+        drawBlueSpruce(ctx, toScreenX(ex), baseSY + 4, idx % 2 === 0 ? 1.02 : 0.9);
+      });
 
-          drawSpasskayaTower(ctx, toScreenX(this.towerX), baseSY);
+      const p = window.VLCore?.player || { x: 0, y: 0 };
+      const distDoor1 = Math.hypot((p.x || 0) - this.door1Pos.x, (p.y || 0) - this.door1Pos.y);
+      this.door1OpenRatio += ((distDoor1 < 85 ? 1 : 0) - this.door1OpenRatio) * 0.16;
 
-          [-3560, -3470, -3385, -3175, -3090, -3005, -2810, -2725].forEach((ex, idx) => {
-            drawBlueSpruce(ctx, toScreenX(ex), baseSY + 4, idx % 2 === 0 ? 1.05 : 0.92);
-          });
+      drawGovernmentPalace(ctx, toScreenX(this.palaceX), baseSY, this.door1OpenRatio);
 
-          const p = window.VLCore?.player || { x: 0, y: 0 };
-          const distDoor1 = Math.hypot((p.x || 0) - this.door1Pos.x, (p.y || 0) - this.door1Pos.y);
-          this.door1OpenRatio += ((distDoor1 < 85 ? 1 : 0) - this.door1OpenRatio) * 0.16;
+      const mx = toScreenX(this.fleetMarkerPos.x);
+      const my = toScreenY(this.fleetMarkerPos.y);
+      const pulse = 0.78 + Math.sin(Date.now() * 0.006) * 0.22;
 
-          drawGovernmentPalace(ctx, toScreenX(this.palaceX), baseSY, this.door1OpenRatio);
+      ctx.save();
+      const mGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 24);
+      mGlow.addColorStop(0, 'rgba(239, 68, 68, ' + (0.75 * pulse) + ')');
+      mGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = mGlow;
+      ctx.beginPath();
+      ctx.arc(mx, my, 24, 0, Math.PI * 2);
+      ctx.fill();
 
-          const mx = toScreenX(this.fleetMarkerPos.x);
-          const my = toScreenY(this.fleetMarkerPos.y);
-          const pulse = 0.78 + Math.sin(Date.now() * 0.006) * 0.22;
+      ctx.fillStyle = '#dc2626';
+      ctx.strokeStyle = '#fecaca';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(mx, my, 15, 7.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 8.5px Montserrat, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('АВТОПАРК', mx, my - 12);
+      ctx.restore();
+
+      this.layout.crosswalks.forEach((cwX) => {
+        drawModernGantryTrafficLight(ctx, toScreenX(cwX + 68), toScreenY(this.layout.topSidewalkY2 - 4), this.lightPhase, this.lightTimer, 'right');
+        drawModernGantryTrafficLight(ctx, toScreenX(cwX - 68), toScreenY(this.layout.botSidewalkY1 + 18), this.lightPhase, this.lightTimer, 'left');
+      });
+
+      if (window.VLCharacterRenderer) {
+        this.ambientWalkers.forEach((w) => {
+          const sx = toScreenX(w.x);
+          const sy = toScreenY(w.y);
+          if (sx < -60 || sx > viewW + 60) return;
+          VLCharacterRenderer.drawSideProfile(ctx, w.dir, w.appearance, sx, sy, w.walkPhase, true);
+        });
+      }
+
+      const sortedTraffic = [...this.trafficCars].sort((a, b) => a.y - b.y);
+      sortedTraffic.forEach((car) => {
+        const sx = toScreenX(car.x);
+        const sy = toScreenY(car.y);
+        if (sx < -160 || sx > viewW + 160) return;
+
+        const model = window.VLVehicleManager?.models?.[car.modelId];
+        if (model && typeof model.renderCar === 'function') {
+          const proxyVeh = {
+            dir: car.dir,
+            color: car.color,
+            engineOn: true,
+            occupants: [],
+          };
+          model.renderCar(ctx, sx, sy, proxyVeh, () => {});
+        }
+
+        if (car.emoji) {
           ctx.save();
-          const mGlow = ctx.createRadialGradient(mx, my, 2, mx, my, 24);
-          mGlow.addColorStop(0, 'rgba(239, 68, 68, ' + (0.75 * pulse) + ')');
-          mGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
-          ctx.fillStyle = mGlow;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.arc(mx, my, 24, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.fillStyle = '#dc2626';
-          ctx.strokeStyle = '#fecaca';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.ellipse(mx, my, 15, 7.5, 0, 0, Math.PI * 2);
+          ctx.arc(sx, sy - 58, 13, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '800 8.5px Montserrat, sans-serif';
+          ctx.font = '14px sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText('АВТОПАРК', mx, my - 12);
+          ctx.fillText(car.emoji, sx, sy - 53);
           ctx.restore();
-
-          this.layout.crosswalks.forEach((cwX) => {
-            drawModernGantryTrafficLight(ctx, toScreenX(cwX + 68), toScreenY(this.layout.topSidewalkY2 - 4), this.lightPhase, this.lightTimer, 'right');
-            drawModernGantryTrafficLight(ctx, toScreenX(cwX - 68), toScreenY(this.layout.botSidewalkY1 + 18), this.lightPhase, this.lightTimer, 'left');
-          });
-
-          if (window.VLCharacterRenderer) {
-            this.ambientWalkers.forEach((w) => {
-              const sx = toScreenX(w.x);
-              const sy = toScreenY(w.y);
-              if (sx < -60 || sx > viewW + 60) return;
-              VLCharacterRenderer.drawSideProfile(ctx, w.dir, w.appearance, sx, sy, w.walkPhase, true);
-            });
-          }
-
-          const sortedTraffic = [...this.trafficCars].sort((a, b) => a.y - b.y);
-          sortedTraffic.forEach((car) => {
-            const sx = toScreenX(car.x);
-            const sy = toScreenY(car.y);
-            if (sx < -160 || sx > viewW + 160) return;
-
-            const model = window.VLVehicleManager?.models?.[car.modelId];
-            if (model && typeof model.renderCar === 'function') {
-              const proxyVeh = {
-                dir: car.dir,
-                color: car.color,
-                engineOn: true,
-                occupants: [],
-              };
-              model.renderCar(ctx, sx, sy, proxyVeh, () => {});
-            }
-
-            if (car.emoji) {
-              ctx.save();
-              ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-              ctx.strokeStyle = '#facc15';
-              ctx.lineWidth = 1.4;
-              ctx.beginPath();
-              ctx.arc(sx, sy - 58, 13, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.stroke();
-
-              ctx.font = '14px sans-serif';
-              ctx.textAlign = 'center';
-              ctx.fillText(car.emoji, sx, sy - 53);
-              ctx.restore();
-            }
-          });
-        },
+        }
       });
+    },
 
-      if (window.VLDepthWorld && typeof VLDepthWorld.registerObject === 'function') {
+    registerDistrictAndHook() {
+      if (window.VLDistricts && typeof VLDistricts.addDistrict === 'function') {
+        VLDistricts.addDistrict({
+          id: 'district_1',
+          name: 'Кремль (Правительство)',
+          xStart: this.xStart,
+          xEnd: this.xEnd,
+        });
+      }
+
+      const tryHookDepth = () => {
+        if (!window.VLDepthWorld || typeof VLDepthWorld.render !== 'function') {
+          setTimeout(tryHookDepth, 50);
+          return;
+        }
+        if (VLDepthWorld.render._kremlinHooked) return;
+
+        const origDepthRender = VLDepthWorld.render.bind(VLDepthWorld);
+        const wrappedDepthRender = function (ctx, ...rest) {
+          const dpr = window.devicePixelRatio || 1;
+          const viewW = (ctx && ctx.canvas ? ctx.canvas.width / dpr : window.innerWidth);
+          const viewH = (ctx && ctx.canvas ? ctx.canvas.height / dpr : window.innerHeight);
+          VLKremlinGov.renderDistrictScene(ctx, viewW, viewH);
+          return origDepthRender(ctx, ...rest);
+        };
+        wrappedDepthRender._kremlinHooked = true;
+        VLDepthWorld.render = wrappedDepthRender;
+
         VLDepthWorld.registerObject({
           id: 'kremlin_wall_collider',
           type: 'building_wall',
           x: -2950,
-          y: -255,
+          y: -265,
           width: 3100,
           height: 60,
           solid: true,
           collider: { offsetX: 0, offsetY: 0, halfW: 1550, halfH: 32 },
           render: () => {},
         });
-      }
+      };
+      tryHookDepth();
     },
 
     renderGovernmentInterior(ctx, camX, viewW, viewH) {
@@ -1350,7 +1355,7 @@
 
           const idx = this.govFleet.indexOf(item);
           const spawnX = this.palaceX + 120 + idx * 175;
-          const spawnY = -155;
+          const spawnY = -165;
 
           const parts = item.plateText.split('|').map((s) => s.trim());
           VLVehicleManager.spawnVehicleInWorld(
