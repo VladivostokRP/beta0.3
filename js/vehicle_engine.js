@@ -485,22 +485,38 @@
       document.getElementById('vl-spawn-cancel').onclick = () => this.cancelSpawnPlacement();
     },
 
+    // Полностью скрываем пешего игрока и его уличный никнейм/стату, пока он сидит внутри автомобиля
     patchPlayerVisibilityInCar() {
       const tryPatch = () => {
-        if (!window.VLCharacterRenderer || typeof VLCharacterRenderer.drawEntity !== 'function') {
-          setTimeout(tryPatch, 60);
-          return;
-        }
-        if (VLCharacterRenderer.drawEntity._carSeatHooked) return;
-        const origDraw = VLCharacterRenderer.drawEntity.bind(VLCharacterRenderer);
-        const wrappedDraw = function (ctx, entity, sx, sy) {
-          if (entity === window.VLCore?.player && VLVehicleManager.currentVehicle) {
-            return;
+        let patched = false;
+
+        if (window.VLCharacters && typeof VLCharacters.drawPlayer === 'function') {
+          if (!VLCharacters.drawPlayer._carSeatHooked) {
+            const origDrawPlayer = VLCharacters.drawPlayer.bind(VLCharacters);
+            const wrappedDrawPlayer = function (ctx, sx, sy) {
+              if (VLVehicleManager.currentVehicle) return;
+              return origDrawPlayer(ctx, sx, sy);
+            };
+            wrappedDrawPlayer._carSeatHooked = true;
+            VLCharacters.drawPlayer = wrappedDrawPlayer;
           }
-          return origDraw(ctx, entity, sx, sy);
-        };
-        wrappedDraw._carSeatHooked = true;
-        VLCharacterRenderer.drawEntity = wrappedDraw;
+          patched = true;
+        }
+
+        if (window.VLCharacterRenderer && typeof VLCharacterRenderer.drawEntity === 'function') {
+          if (!VLCharacterRenderer.drawEntity._carSeatHooked) {
+            const origDraw = VLCharacterRenderer.drawEntity.bind(VLCharacterRenderer);
+            const wrappedDraw = function (ctx, entity, sx, sy) {
+              if (entity === window.VLCore?.player && VLVehicleManager.currentVehicle) return;
+              return origDraw(ctx, entity, sx, sy);
+            };
+            wrappedDraw._carSeatHooked = true;
+            VLCharacterRenderer.drawEntity = wrappedDraw;
+          }
+          patched = true;
+        }
+
+        if (!patched) setTimeout(tryPatch, 60);
       };
       tryPatch();
     },
@@ -511,29 +527,27 @@
       return this.garages[key];
     },
 
+    // Отрисовка сидящего персонажа строго внутри рамки прозрачного окна автомобиля
     drawOccupantsInsideWindow(ctx, sx, sy, veh) {
       const model = this.models[veh.modelId];
       if (!model || !Array.isArray(veh.occupants)) return;
 
-      const cab = model.windowCabin || { offsetX: -4, offsetY: -26, width: 54, height: 18 };
+      const cab = model.windowCabin || { offsetX: -4, offsetY: -31, width: 68, height: 16 };
       const isLeft = veh.dir === 'left';
 
       veh.occupants.forEach((occ, seatIdx) => {
         if (!occ) return;
         const row = Math.floor(seatIdx / 2);
-        const frontOffset = row === 0 ? 11 : -12;
+        const frontOffset = row === 0 ? 11 : -13;
         const charScreenX = sx + (isLeft ? -frontOffset : frontOffset) + (cab.offsetX || 0);
-        const charScreenY = sy + (cab.offsetY || -24) + 28;
+        const charScreenY = sy + (cab.offsetY || -31) + 27;
+
+        const clipLeft = sx - (cab.width || 68) * 0.5 + (isLeft ? -(cab.offsetX || 0) : (cab.offsetX || 0));
+        const clipTop = sy + (cab.offsetY || -31) - (cab.height || 16) * 0.5;
 
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(
-          sx - (cab.width || 54) * 0.5 + (isLeft ? -(cab.offsetX || 0) : (cab.offsetX || 0)),
-          sy + (cab.offsetY || -26) - (cab.height || 18) * 0.5,
-          cab.width || 54,
-          cab.height || 18,
-          4
-        );
+        ctx.roundRect(clipLeft, clipTop, cab.width || 68, cab.height || 16, 4);
         ctx.clip();
 
         if (window.VLCharacterRenderer && window.VLOutfits) {
@@ -543,13 +557,13 @@
 
           ctx.save();
           ctx.translate(charScreenX, charScreenY);
-          ctx.scale(0.84, 0.84);
+          ctx.scale(0.68, 0.68);
           VLCharacterRenderer.drawSideProfile(ctx, isLeft ? 'left' : 'right', app, 0, 0, 0, false);
           ctx.restore();
         }
 
         ctx.fillStyle = 'rgba(186, 230, 253, 0.14)';
-        ctx.fillRect(sx - 60, sy - 60, 120, 60);
+        ctx.fillRect(clipLeft, clipTop, cab.width || 68, cab.height || 16);
         ctx.restore();
       });
     },
