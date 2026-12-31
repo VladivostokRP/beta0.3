@@ -181,45 +181,81 @@
       return x >= this.xStart && x <= this.xEnd;
     },
 
-    // Построение карты твёрдых прямоугольных и круглых коллизий архитектуры и декора Кремля
     buildStaticColliders() {
       const list = [];
       const wallY = this.layout.wallBaseY;
 
-      // 1. Кремлёвская стена, Спасская башня и боковые крылья Дворца Правительства (с нишей для главной двери x = -2615)
-      list.push({ type: 'box', x1: this.xStart, y1: wallY - 40, x2: this.palaceX - 122, y2: wallY + 12 });
-      list.push({ type: 'box', x1: this.palaceX - 68, y1: wallY - 40, x2: this.xEnd, y2: wallY + 12 });
-      list.push({ type: 'box', x1: this.palaceX - 122, y1: wallY - 40, x2: this.palaceX - 68, y2: wallY - 6 });
+      // 1. Кремлёвская стена и фасад Правительства (широкая свободная ниша у входа x = -2650 .. -2580)
+      list.push({ type: 'box', x1: this.xStart, y1: wallY - 40, x2: this.palaceX - 130, y2: wallY + 8 });
+      list.push({ type: 'box', x1: this.palaceX - 60, y1: wallY - 40, x2: this.xEnd, y2: wallY + 8 });
+      list.push({ type: 'box', x1: this.palaceX - 130, y1: wallY - 40, x2: this.palaceX - 60, y2: wallY - 8 });
 
-      // 2. Выступающие порталы Спасской башни и колонны Дворца Правительства
-      list.push({ type: 'box', x1: this.towerX - 54, y1: wallY, x2: this.towerX + 54, y2: wallY + 18 });
+      // 2. Портал Спасской башни и колонны Правительства
+      list.push({ type: 'box', x1: this.towerX - 50, y1: wallY, x2: this.towerX + 50, y2: wallY + 14 });
       [-136, -56, 56, 136].forEach((colOffset) => {
-        list.push({ type: 'circle', x: this.palaceX + colOffset, y: wallY + 14, r: 9 });
+        list.push({ type: 'circle', x: this.palaceX + colOffset, y: wallY + 12, r: 7 });
       });
 
       // 3. Голубые ели вдоль Кремлёвской стены
       SPRUCE_COORDS.forEach((ex) => {
-        list.push({ type: 'circle', x: ex, y: wallY + 15, r: 14 });
+        list.push({ type: 'circle', x: ex, y: wallY + 13, r: 11 });
       });
 
       // 4. Парадные фонари, вазоны с цветами и лавочки на нижнем бульваре
       DECOR_ANCHORS.forEach((lx) => {
-        list.push({ type: 'circle', x: lx, y: -136, r: 7 });
-        list.push({ type: 'circle', x: lx + 44, y: -135, r: 10 });
-        list.push({ type: 'box', x1: lx + 91, y1: 344, x2: lx + 129, y2: 358 });
+        list.push({ type: 'circle', x: lx, y: -136, r: 6 });
+        list.push({ type: 'circle', x: lx + 44, y: -135, r: 8 });
+        list.push({ type: 'box', x1: lx + 93, y1: 346, x2: lx + 127, y2: 356 });
       });
 
       this.staticColliders = list;
     },
 
-    // Единая проверка проходимости точки (nx, ny) для игрока и ботов
+    // Проверка, задевает ли точка (px, py) какой-либо коллайдер
+    hitsAnyCollider(px, py, r, ignoreEntity) {
+      for (let i = 0; i < this.staticColliders.length; i++) {
+        const c = this.staticColliders[i];
+        if (c.type === 'box') {
+          if (px + r > c.x1 && px - r < c.x2 && py + r * 0.6 > c.y1 && py - r * 0.6 < c.y2) {
+            return true;
+          }
+        } else if (c.type === 'circle') {
+          if (Math.hypot(px - c.x, py - c.y) < c.r + r) {
+            return true;
+          }
+        }
+      }
+
+      if (window.VLKremlinTraffic && typeof VLKremlinTraffic.checkTrafficCollision === 'function') {
+        if (VLKremlinTraffic.checkTrafficCollision(px, py, r)) {
+          return true;
+        }
+      }
+
+      const p = this.getPlayer();
+      if (p && ignoreEntity !== p && Math.hypot(px - p.x, py - p.y) < 16) {
+        return true;
+      }
+      if (window.VLCharacters && Array.isArray(VLCharacters.npcs)) {
+        for (let i = 0; i < VLCharacters.npcs.length; i++) {
+          const npc = VLCharacters.npcs[i];
+          if (!npc || npc === ignoreEntity) continue;
+          if (Math.hypot(px - npc.x, py - npc.y) < 16) {
+            return true;
+          }
+        }
+      }
+
+      return false;
+    },
+
+    // Умная проверка шага: если сущность уже зацепила край препятствия (после телепорта или спавна), разрешаем выход наружу
     canOccupyPoint(nx, ny, radius, ignoreEntity) {
-      const r = Number.isFinite(radius) ? radius : 11;
+      const r = Number.isFinite(radius) ? radius : 7;
 
       if (this.inInterior) {
         if (nx < -4355 + r || nx > -4045 - r) return false;
         if (ny < -225 + r || ny > 178 - r) return false;
-        // Стол президиума в верхней части зала
         if (nx > -4312 - r && nx < -4088 + r && ny > -182 - r && ny < -136 + r) return false;
         return true;
       }
@@ -227,45 +263,16 @@
       if (nx < this.xStart + r || nx > this.xEnd - r) return false;
       if (ny < this.layout.wallBaseY + 6 || ny > this.layout.botSidewalkY2 - 14) return false;
 
-      // Проверка статических объектов (стены, башня, дворец, ели, фонари, вазоны, лавочки)
-      for (let i = 0; i < this.staticColliders.length; i++) {
-        const c = this.staticColliders[i];
-        if (c.type === 'box') {
-          if (nx + r > c.x1 && nx - r < c.x2 && ny + r * 0.65 > c.y1 && ny - r * 0.65 < c.y2) {
-            return false;
-          }
-        } else if (c.type === 'circle') {
-          if (Math.hypot(nx - c.x, ny - c.y) < c.r + r) {
-            return false;
-          }
-        }
+      const curX = ignoreEntity && Number.isFinite(ignoreEntity.x) ? ignoreEntity.x : nx;
+      const curY = ignoreEntity && Number.isFinite(ignoreEntity.y) ? ignoreEntity.y : ny;
+
+      // Если персонаж уже застрял внутри коллайдера — пропускаем движение, чтобы он мог выйти
+      if (this.hitsAnyCollider(curX, curY, r, ignoreEntity)) {
+        return true;
       }
 
-      // Проверка машин 8-полосного трафика, прохожих и опор светофоров
-      if (window.VLKremlinTraffic && typeof VLKremlinTraffic.checkTrafficCollision === 'function') {
-        if (VLKremlinTraffic.checkTrafficCollision(nx, ny, r)) {
-          return false;
-        }
-      }
-
-      // Проверка заспавненных ботов (/bot) и игрока, чтобы не проходить друг сквозь друга
-      const p = this.getPlayer();
-      if (p && ignoreEntity !== p && Math.hypot(nx - p.x, ny - p.y) < 18) {
-        return false;
-      }
-      if (window.VLCharacters && Array.isArray(VLCharacters.npcs)) {
-        for (let i = 0; i < VLCharacters.npcs.length; i++) {
-          const npc = VLCharacters.npcs[i];
-          if (!npc || npc === ignoreEntity) continue;
-          if (Math.hypot(nx - npc.x, ny - npc.y) < 18) {
-            return false;
-          }
-        }
-      }
-
-      return true;
+      return !this.hitsAnyCollider(nx, ny, r, ignoreEntity);
     },
-    // Снимаем ограничение fenceY: 258 из world_vladivostok.js внутри Кремля и подключаем коллизии
     patchMovementAndCollisions() {
       const tryPatch = () => {
         if (!window.VLWorld || typeof VLWorld.canMoveTo !== 'function') {
@@ -278,11 +285,7 @@
         const wrappedCanMoveTo = function (x, y) {
           const p = VLKremlinGov.getPlayer();
           if (p && (VLKremlinGov.inInterior || VLKremlinGov.isInsideDistrict(p.x) || VLKremlinGov.isInsideDistrict(x))) {
-            if (!VLKremlinGov.canOccupyPoint(x, y, 11, p)) return false;
-            if (window.VLDepthWorld && typeof VLDepthWorld.checkCollision === 'function') {
-              if (VLDepthWorld.checkCollision(x, y, 11)) return false;
-            }
-            return true;
+            return VLKremlinGov.canOccupyPoint(x, y, 7, p);
           }
           return origCanMoveTo(x, y);
         };
