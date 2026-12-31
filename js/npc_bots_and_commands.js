@@ -61,7 +61,7 @@
   ];
 
   const NAME_ALIASES = {
-    'артём': ['артем', 'тёма', 'тема', 'тёмочка', 'темочка', 'артёмка', 'артемка'],
+    'артем': ['тема', 'темочка', 'артемка'],
     'максим': ['макс', 'максимка', 'максимушка'],
     'кирилл': ['киря', 'кирюха', 'кирюша'],
     'илья': ['илюха', 'илюша', 'ильич'],
@@ -69,11 +69,11 @@
     'егор': ['егорка', 'егорушка'],
     'никита': ['никитос', 'никитка', 'ник'],
     'дмитрий': ['дима', 'димон', 'димка', 'димасик'],
-    'александр': ['саша', 'саня', 'санек', 'санёк', 'шурик', 'алекс'],
+    'александр': ['саша', 'саня', 'санек', 'шурик', 'алекс'],
     'михаил': ['миша', 'мишаня', 'мишка'],
     'андрей': ['андрюша', 'андрюха', 'андрейка'],
-    'сергей': ['серёга', 'серега', 'серёжа', 'сережа'],
-    'алексей': ['лёша', 'леша', 'лёха', 'леха', 'алёша'],
+    'сергей': ['серега', 'сережа'],
+    'алексей': ['леша', 'леха', 'алеша'],
     'владислав': ['влад', 'владик', 'владос'],
     'тимур': ['тима', 'тимурчик'],
     'руслан': ['рус', 'русик'],
@@ -82,7 +82,7 @@
     'павел': ['паша', 'пашка', 'павлик'],
     'константин': ['костя', 'костян', 'костик'],
     'глеб': ['глебка', 'глебушка'],
-    'матвей': ['мотвей', 'матвейка', 'мотя'],
+    'матвей': ['матвейка', 'мотя'],
     'ярослав': ['ярик', 'ярославчик'],
     'анна': ['аня', 'анюта', 'анютка', 'анечка'],
     'ксения': ['ксюша', 'ксюха', 'ксюшенька', 'ксю'],
@@ -110,13 +110,13 @@
 
   const SURNAME_NICKNAMES = {
     'соколов': ['сокол', 'соколик'],
-    'ковалёв': ['коваль', 'ковалев'],
+    'ковалев': ['коваль'],
     'волков': ['волк', 'волчара'],
     'морозов': ['мороз'],
     'лебедев': ['лебедь'],
     'новиков': ['новик'],
     'зайцев': ['заяц', 'зайка'],
-    'воробьёв': ['воробей', 'воробьев'],
+    'воробьев': ['воробей'],
     'голубев': ['голубь'],
     'медведев': ['медведь'],
     'белов': ['белый'],
@@ -125,7 +125,7 @@
     'беляев': ['беляй'],
     'богданов': ['богдан'],
     'виноградов': ['виноград'],
-    'фёдоров': ['федоров', 'федя'],
+    'федоров': ['федя'],
   };
 
   function normalizeText(str) {
@@ -146,13 +146,11 @@
       aliases.add(first);
       if (first.length >= 4) aliases.add(first.slice(0, -1));
       Object.entries(NAME_ALIASES).forEach(([base, list]) => {
-        const normBase = normalizeText(base);
-        if (normBase === first || list.some((a) => normalizeText(a) === first)) {
-          aliases.add(normBase);
+        if (base === first || list.includes(first)) {
+          aliases.add(base);
           list.forEach((a) => {
-            const na = normalizeText(a);
-            aliases.add(na);
-            if (na.length >= 4) aliases.add(na.slice(0, -1));
+            aliases.add(a);
+            if (a.length >= 4) aliases.add(a.slice(0, -1));
           });
         }
       });
@@ -164,7 +162,7 @@
       aliases.add(baseMale);
       if (baseMale.length >= 4) aliases.add(baseMale.slice(0, -1));
       const nicks = SURNAME_NICKNAMES[baseMale] || SURNAME_NICKNAMES[last] || [];
-      nicks.forEach((n) => aliases.add(normalizeText(n)));
+      nicks.forEach((n) => aliases.add(n));
     }
 
     return aliases;
@@ -194,6 +192,7 @@
     const shuffled = [...RANDOM_ITEMS_POOL].sort(() => Math.random() - 0.5);
     return shuffled.slice(0, count).map((item) => ({ ...item }));
   }
+
   const VLNpcManager = {
     nextId: 100,
 
@@ -386,7 +385,6 @@
 
       return { ok: true, msg: `Бот ${bot._realName || bot.name} [ID ${bot.id}] назначен во фракцию «${fc.name}» на ${rank} ранг (${bot.factionRankTitle}).` };
     },
-
     updateNpcs(dt) {
       if (!window.VLCharacters || !Array.isArray(VLCharacters.npcs)) return;
       const stepDt = Math.min(0.1, dt || 0.016);
@@ -466,9 +464,9 @@
       requestAnimationFrame(tick);
     },
   };
+
   const VLMaskSystem = {
     init() {
-      this.patchChatMaskOutput();
       this.patchCharacterVisuals();
     },
 
@@ -487,27 +485,6 @@
       }
     },
 
-    patchChatMaskOutput() {
-      if (!window.VLChat) {
-        setTimeout(() => this.patchChatMaskOutput(), 80);
-        return;
-      }
-
-      const origAdd = VLChat.addMessage.bind(VLChat);
-      VLChat.addMessage = function (text, color) {
-        const p = window.VLCore?.player;
-        if (p && p.isMasked && typeof text === 'string') {
-          const fullName = p._realShortName || p._realName || 'Денис Вишневский';
-          const escaped = fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          if (!text.startsWith('[R]') && !text.startsWith('[D]') && !text.startsWith('[Система]')) {
-            text = text.replace(new RegExp(`${escaped}\\s*\\[(\\d+)\\]`, 'g'), 'Гражданин [$1]');
-            text = text.replace(new RegExp(escaped, 'g'), `Гражданин [${p.id || 1}]`);
-          }
-        }
-        return origAdd(text, color);
-      };
-    },
-
     patchCharacterVisuals() {
       if (window.VLOutfits && typeof VLOutfits.resolvePlayerAppearance === 'function') {
         const origResolve = VLOutfits.resolvePlayerAppearance.bind(VLOutfits);
@@ -519,29 +496,10 @@
           return app;
         };
       }
-
-      if (window.VLBus) {
-        VLBus.on('world:updated', () => {
-          const p = window.VLCore?.player;
-          if (!p) return;
-          if (!p._realName && p.name && p.name !== 'Гражданин') p._realName = p.name;
-          if (!p._realShortName && p.shortName && p.shortName !== 'Гражданин') p._realShortName = p.shortName;
-
-          if (p.isMasked) {
-            p.name = 'Гражданин';
-            p.shortName = 'Гражданин';
-          } else {
-            if (p.name === 'Гражданин' && p._realName) p.name = p._realName;
-            if (p.shortName === 'Гражданин' && p._realShortName) p.shortName = p._realShortName;
-          }
-        });
-      }
     },
   };
-  const VLNpcVoiceController = {
-    lastHandledPhrase: '',
-    lastHandledTime: 0,
 
+  const VLNpcVoiceController = {
     findAddressedNpc(text) {
       if (!window.VLCharacters || !Array.isArray(VLCharacters.npcs) || !VLCharacters.npcs.length) return null;
       const p = window.VLCore?.player || { x: 0, y: 0 };
@@ -549,11 +507,12 @@
       const words = norm.split(/[^а-яa-z0-9]+/).filter(Boolean);
 
       let namedMatch = null;
-      let namedBestDist = 600;
+      let namedBestDist = 900;
 
       VLCharacters.npcs.forEach((npc) => {
+        if (npc.isMasked) return;
         const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
-        if (dist > namedBestDist || npc.isMasked) return;
+        if (dist > namedBestDist) return;
 
         const aliases = buildEntityCallAliases(npc);
         const hit = words.some((w) => aliases.has(w)) || Array.from(aliases).some((al) => al.includes(' ') && norm.includes(al));
@@ -565,13 +524,12 @@
 
       if (namedMatch) return namedMatch;
 
-      if (window.VLRadial && VLRadial.selectedTarget) {
-        const dSel = Math.hypot((VLRadial.selectedTarget.x || 0) - (p.x || 0), (VLRadial.selectedTarget.y || 0) - (p.y || 0));
-        if (dSel <= 400) return VLRadial.selectedTarget;
+      if (window.VLRadial && VLRadial.selectedTarget && VLCharacters.npcs.includes(VLRadial.selectedTarget)) {
+        return VLRadial.selectedTarget;
       }
 
       let nearest = null;
-      let minDist = 320;
+      let minDist = 450;
       VLCharacters.npcs.forEach((npc) => {
         const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
         if (dist <= minDist) {
@@ -585,7 +543,7 @@
     computeRelativeDir(npc, player, mode) {
       const dx = (player.x || 0) - (npc.x || 0);
       const dy = (player.y || 0) - (npc.y || 0);
-      let faceDir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+      const faceDir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
       if (mode === 'face') return faceDir;
 
       const opposite = { down: 'up', up: 'down', left: 'right', right: 'left' };
@@ -600,18 +558,13 @@
 
     npcSay(npc, text) {
       if (!window.VLChat) return;
-      const speaker = npc.isMasked ? `Гражданин [${npc.id}]` : `${npc.name} [${npc.id}]`;
+      const speaker = npc.isMasked ? `Гражданин [${npc.id}]` : `${npc._realName || npc.name} [${npc.id}]`;
       VLChat.addMessage(`${speaker} говорит: ${text}`, '#F8FAFC');
     },
 
     processPhraseForNpc(rawText) {
       const norm = normalizeText(rawText);
       if (!norm) return;
-
-      const now = Date.now();
-      if (this.lastHandledPhrase === norm && now - this.lastHandledTime < 450) return;
-      this.lastHandledPhrase = norm;
-      this.lastHandledTime = now;
 
       const npc = this.findAddressedNpc(rawText);
       if (!npc) return;
@@ -676,18 +629,18 @@
       if (/\b(надень|одень)\s+маск/.test(norm)) {
         npc.aiHold = true;
         VLMaskSystem.setMask(npc, true);
-        if (window.VLChat) VLChat.addMessage(`* Гражданин [${npc.id}] надел маску на лицо.`, '#E09EFF');
+        VLChat.addMessage(`* Гражданин [${npc.id}] надел маску на лицо.`, '#E09EFF');
         return;
       }
 
       if (/\b(сними|убери)\s+маск/.test(norm)) {
         npc.aiHold = true;
         VLMaskSystem.setMask(npc, false);
-        if (window.VLChat) VLChat.addMessage(`* ${npc._realName || npc.name} [${npc.id}] снял маску с лица.`, '#E09EFF');
+        VLChat.addMessage(`* ${npc._realName || npc.name} [${npc.id}] снял маску с лица.`, '#E09EFF');
         return;
       }
 
-      if (/\b(покажи|предъяви|дай посмотреть)\b/.test(norm)) {
+      if (/\b(покажи|предъяви|дай|посмотреть)\b/.test(norm) && /\b(паспорт|мед|справк|лиценз|права|трудов|удостоверен|ксив)/.test(norm)) {
         npc.aiHold = true;
         npc.aiFollow = false;
         npc.dir = this.computeRelativeDir(npc, p, 'face');
@@ -735,11 +688,11 @@
           return;
         }
 
-        if (Math.random() < 0.22) {
+        if (Math.random() < 0.25) {
           npc.cash -= reqSum;
           if (window.VLCore?.player) VLCore.player.cash = (VLCore.player.cash || 0) + reqSum;
           this.npcSay(npc, `Ладно, держи ${reqSum.toLocaleString('ru-RU')} ₽, выручу тебя.`);
-          if (window.VLChat) VLChat.addMessage(`[Система] ${npc.isMasked ? 'Гражданин' : npc.name} передал вам ${reqSum.toLocaleString('ru-RU')} ₽.`, '#34D399');
+          VLChat.addMessage(`[Система] ${npc.isMasked ? 'Гражданин' : npc.name} передал вам ${reqSum.toLocaleString('ru-RU')} ₽.`, '#34D399');
         } else {
           const refusals = ['Извини, сам на мели до зарплаты.', 'Не могу, самому деньги нужны.', 'Нет лишних наличных, извини.'];
           this.npcSay(npc, refusals[Math.floor(Math.random() * refusals.length)]);
@@ -747,96 +700,72 @@
       }
     },
   };
-
-  function installAbsoluteChatInterceptor() {
-    if (!window.VLChat) {
-      setTimeout(installAbsoluteChatInterceptor, 80);
+  function installDirectChatHook() {
+    if (!window.VLChat || typeof VLChat.selectChannel !== 'function' || typeof VLChat.submitMessage !== 'function') {
+      setTimeout(installDirectChatHook, 60);
       return;
     }
 
-    const attachDomWatcher = () => {
-      const chatContainer = document.querySelector('#vl-chat-messages, .vl-chat-messages, #vl-chat-log, .vl-chat-log');
-      if (!chatContainer) {
-        setTimeout(attachDomWatcher, 120);
-        return;
-      }
-      if (chatContainer._npcDomWatched) return;
-      chatContainer._npcDomWatched = true;
-
-      const observer = new MutationObserver((mutations) => {
-        mutations.forEach((mut) => {
-          mut.addedNodes.forEach((node) => {
-            const txt = (node.textContent || '').trim();
-            const speakIdx = txt.indexOf('говорит:');
-            if (speakIdx === -1) return;
-
-            const leftPart = txt.slice(0, speakIdx);
-            const rightPart = txt.slice(speakIdx + 8).trim();
-            if (!rightPart) return;
-
-            if (/\[ID\s*1\d\d+\]/i.test(leftPart)) return;
-
-            const p = window.VLCore?.player;
-            const realName = p?._realShortName || p?._realName || 'Денис Вишневский';
-            if (leftPart.includes(realName) || leftPart.includes('Денис Вишневский') || leftPart.includes(`Гражданин [${p?.id || 1}]`)) {
-              setTimeout(() => VLNpcVoiceController.processPhraseForNpc(rightPart), 140);
-            }
-          });
-        });
-      });
-      observer.observe(chatContainer, { childList: true, subtree: true });
-    };
-    attachDomWatcher();
-
-    const getSelectedChannel = () => {
-      const activePill = document.querySelector('.vl-chat-tab.active, .vl-chat-pill.active, [data-channel].active');
-      const pillText = (activePill?.dataset?.channel || activePill?.textContent || '').trim().toLowerCase();
-      const chatProp = String(window.VLChat?.currentChannel || window.VLChat?.channel || window.VLChat?.activeTab || '').toLowerCase();
-      return pillText || chatProp;
-    };
-
-    document.addEventListener('click', (e) => {
-      const btn = e.target.closest('button, [data-channel], .vl-chat-tab, .vl-chat-pill');
-      if (!btn) return;
-      const label = (btn.dataset?.channel || btn.textContent || '').trim().toLowerCase();
-      if (['рация', 'департамент', 'госволна', 'radio', 'dep', 'gov'].includes(label)) {
+    // 1. Блокируем нажатие кнопок каналов РАЦИЯ / ДЕПАРТАМЕНТ / ГОСВОЛНА под полем ввода, если игрок без фракции
+    const origSelectChannel = VLChat.selectChannel.bind(VLChat);
+    VLChat.selectChannel = function (channelId) {
+      if (channelId === 'radio' || channelId === 'dep' || channelId === 'gov') {
         const p = window.VLCore?.player;
         if (!p || !p.factionId) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
           VLChat.addMessage('[Система] Не доступно', '#EF4444');
+          return;
         }
       }
-    }, true);
+      return origSelectChannel(channelId);
+    };
 
-    const handleGlobalSubmit = (e) => {
+    // 2. Скрываем имя при надетой маске
+    const origAddMessage = VLChat.addMessage.bind(VLChat);
+    VLChat.addMessage = function (text, color) {
+      const p = window.VLCore?.player;
+      if (p && p.isMasked && typeof text === 'string') {
+        const fullName = p._realShortName || p._realName || 'Денис Вишневский';
+        const escaped = fullName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (!text.startsWith('[R]') && !text.startsWith('[D]') && !text.startsWith('[Система]')) {
+          text = text.replace(new RegExp(`${escaped}\\s*\\[(\\d+)\\]`, 'g'), 'Гражданин [$1]');
+          text = text.replace(new RegExp(escaped, 'g'), `Гражданин [${p.id || 1}]`);
+        }
+      }
+      return origAddMessage(text, color);
+    };
+
+    // 3. Перехватываем отправку сообщений: служебные каналы + РП-речь для ботов
+    const origSubmitMessage = VLChat.submitMessage.bind(VLChat);
+    VLChat.submitMessage = function () {
       const input = document.getElementById('vl-chat-input');
-      if (!input) return;
-      const raw = (input.value || '').trim();
-      if (!raw) return;
+      if (!input) return origSubmitMessage();
+      const raw = input.value.trim();
+      if (!raw) {
+        this.close();
+        return;
+      }
 
       const p = window.VLCore?.player;
       const hasFaction = Boolean(p && p.factionId);
-      const ch = getSelectedChannel();
+      const ch = this.activeChannel || 'rp';
 
       const isRadioCmd = /^\/(r|к)(\s|$)/i.test(raw);
       const isDepCmd = /^\/(d|в)(\s|$)/i.test(raw);
       const isGovCmd = /^\/gov(\s|$)/i.test(raw);
 
-      const isRadioCh = !raw.startsWith('/') && (ch.includes('рац') || ch === 'radio' || ch === 'r');
-      const isDepCh = !raw.startsWith('/') && (ch.includes('деп') || ch === 'dep' || ch === 'department' || ch === 'd');
-      const isGovCh = !raw.startsWith('/') && (ch.includes('гос') || ch === 'gov' || ch === 'state');
+      const isRadioCh = !raw.startsWith('/') && ch === 'radio';
+      const isDepCh = !raw.startsWith('/') && ch === 'dep';
+      const isGovCh = !raw.startsWith('/') && ch === 'gov';
 
       if (isRadioCmd || isDepCmd || isGovCmd || isRadioCh || isDepCh || isGovCh) {
-        if (e) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-        }
+        this.history.unshift(raw);
+        if (this.history.length > 50) this.history.pop();
+        this.historyIdx = -1;
         input.value = '';
-        if (typeof VLChat.closeInput === 'function') VLChat.closeInput();
+        this.close();
 
         if (!hasFaction) {
-          VLChat.addMessage('[Система] Не доступно', '#EF4444');
+          this.addMessage('[Система] Не доступно', '#EF4444');
           return;
         }
 
@@ -847,46 +776,26 @@
 
         if (isRadioCmd || isRadioCh) {
           const msg = isRadioCmd ? raw.replace(/^\/(r|к)\s*/i, '').trim() : raw;
-          if (msg) VLChat.addMessage(`[R] [${org}] ${name}, ${rankTitle} (${dept}): ${msg}`, '#4ADE80');
+          if (msg) this.addMessage(`[R] [${org}] ${name}, ${rankTitle} (${dept}): ${msg}`, '#4ADE80');
         } else if (isDepCmd || isDepCh) {
           const msg = isDepCmd ? raw.replace(/^\/(d|в)\s*/i, '').trim() : raw;
-          if (msg) VLChat.addMessage(`[D] [${org}] ${name}: ${msg}`, '#38BDF8');
+          if (msg) this.addMessage(`[D] [${org}] ${name}: ${msg}`, '#38BDF8');
         } else if (isGovCmd || isGovCh) {
           const msg = isGovCmd ? raw.replace(/^\/gov\s*/i, '').trim() : raw;
-          if (msg) VLChat.addMessage(msg, '#1E3A8A');
+          // Строго тёмно-синий текст без имени, фамилии и тегов организации
+          if (msg) this.addMessage(msg, '#1E3A8A');
         }
         return;
       }
 
-      if (!raw.startsWith('/')) {
-        const phraseCopy = raw;
-        setTimeout(() => VLNpcVoiceController.processPhraseForNpc(phraseCopy), 140);
+      const isRpSpeech = !raw.startsWith('/') && ch === 'rp';
+      const res = origSubmitMessage();
+
+      if (isRpSpeech) {
+        setTimeout(() => VLNpcVoiceController.processPhraseForNpc(raw), 110);
       }
+      return res;
     };
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && document.activeElement?.id === 'vl-chat-input') {
-        handleGlobalSubmit(e);
-      }
-    }, true);
-
-    document.addEventListener('click', (e) => {
-      if (e.target.closest('#vl-chat-send')) {
-        handleGlobalSubmit(e);
-      }
-    }, true);
-  }
-  const TRACKED_COMMANDS = [];
-
-  function hookCommandsTracker() {
-    if (!window.VLCommands || typeof VLCommands.register !== 'function' || VLCommands.register._tracked) return;
-    const origRegister = VLCommands.register.bind(VLCommands);
-    const wrapped = function (cmd, usage, desc, handler) {
-      TRACKED_COMMANDS.push({ cmd, usage: usage || '', desc: desc || '' });
-      return origRegister(cmd, usage, desc, handler);
-    };
-    wrapped._tracked = true;
-    VLCommands.register = wrapped;
   }
 
   function spawnBotCommandHandler(args, chat) {
@@ -903,37 +812,16 @@
   }
 
   function registerAllCommands() {
-    if (!window.VLCommands) {
-      setTimeout(registerAllCommands, 80);
+    if (!window.VLCommands || typeof VLCommands.register !== 'function') {
+      setTimeout(registerAllCommands, 60);
       return;
     }
-    hookCommandsTracker();
 
     VLCommands.register('/ap', '', 'Показать полный список всех команд проекта', (args, chat) => {
-      const combined = [...TRACKED_COMMANDS];
-      const rawStore = VLCommands.commands || VLCommands.registry || VLCommands._commands || VLCommands.list;
-      if (rawStore instanceof Map) {
-        rawStore.forEach((v) => combined.push(v));
-      } else if (Array.isArray(rawStore)) {
-        combined.push(...rawStore);
-      } else if (rawStore && typeof rawStore === 'object') {
-        combined.push(...Object.values(rawStore));
-      }
-
-      const unique = [];
-      const seen = new Set();
-      combined.forEach((item) => {
-        if (!item || !item.cmd) return;
-        const key = item.cmd.toLowerCase();
-        if (!seen.has(key)) {
-          seen.add(key);
-          unique.push(item);
-        }
-      });
-
-      chat.addMessage(`=== ВСЕ КОМАНДЫ ПРОЕКТА (${unique.length}) ===`, '#FACC15');
-      unique.forEach((item) => {
-        chat.addMessage(`• ${item.cmd}${item.usage ? ' ' + item.usage : ''} — ${item.desc || 'Команда сервера'}`, '#E2E8F0');
+      const list = Array.isArray(VLCommands.list) ? VLCommands.list : [];
+      chat.addMessage(`=== ВСЕ КОМАНДЫ ПРОЕКТА (${list.length}) ===`, '#FACC15');
+      list.forEach((item) => {
+        chat.addMessage(`• ${item.cmd}${item.args ? ' ' + item.args : ''} — ${item.desc || 'Команда сервера'}`, '#E2E8F0');
       });
     });
 
@@ -1023,7 +911,7 @@
   function bootAll() {
     VLNpcManager.init();
     VLMaskSystem.init();
-    installAbsoluteChatInterceptor();
+    installDirectChatHook();
     registerAllCommands();
   }
 
