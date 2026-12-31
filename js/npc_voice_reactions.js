@@ -1,6 +1,65 @@
 (function () {
   'use strict';
 
+  // Исправленная команда /give [ID персонажа] [название предмета]
+  // Например: /give 1 Шоколад (себе) или /give 100 Шоколад (боту ID 100)
+  function registerSmartGiveCommand() {
+    if (!window.VLCommands || typeof VLCommands.register !== 'function') {
+      setTimeout(registerSmartGiveCommand, 80);
+      return;
+    }
+
+    VLCommands.register('/give', '[ID игрока/бота] [название предмета]', 'Выдать предмет себе (ID 1) или боту (ID 100+)', (args, chat) => {
+      if (args.length < 2) {
+        return chat.addMessage('[Система] Использование: /give [ID персонажа (1 - себе, 100+ - боту)] [название предмета]', '#FBBF24');
+      }
+
+      const targetId = Number(args[0]);
+      const itemName = args.slice(1).join(' ').trim();
+      if (!Number.isFinite(targetId) || !itemName) {
+        return chat.addMessage('[Система] Укажите корректный ID персонажа и название предмета.', '#EF4444');
+      }
+
+      const p = window.VLCore?.player;
+      const playerId = p && Number.isFinite(p.id) ? Number(p.id) : 1;
+
+      if (targetId === playerId) {
+        const newItem = {
+          id: Math.floor(100 + Math.random() * 899),
+          name: itemName,
+          category: 'misc',
+          count: 1,
+        };
+        if (window.VLInventory && typeof VLInventory.addItem === 'function') {
+          VLInventory.addItem(newItem);
+        } else if (p) {
+          p.inventory.push(newItem);
+        }
+        return chat.addMessage(`[Система] Вам выдан предмет: «${itemName}».`, '#58D68D');
+      }
+
+      const bot = (window.VLCharacters?.npcs || []).find((n) => Number(n.id) === targetId);
+      if (!bot) {
+        return chat.addMessage(`[Система] Персонаж с ID ${targetId} не найден.`, '#EF4444');
+      }
+
+      if (!Array.isArray(bot.inventory)) bot.inventory = [];
+      const existing = bot.inventory.find((it) => it && it.name.toLowerCase() === itemName.toLowerCase());
+      if (existing) {
+        existing.count = (Number(existing.count) || 1) + 1;
+      } else {
+        bot.inventory.push({
+          id: Math.floor(100 + Math.random() * 899),
+          name: itemName,
+          category: 'misc',
+          count: 1,
+        });
+      }
+
+      chat.addMessage(`[Система] Персонажу ${bot._realName || bot.name} [ID ${bot.id}] выдан предмет: «${itemName}».`, '#58D68D');
+    });
+  }
+
   const FIRST_NAME_ALIASES = {
     'артем': ['тема', 'темочка', 'артемка', 'артемий'],
     'максим': ['макс', 'максимка', 'максимушка'],
@@ -191,7 +250,6 @@
 
       const p = window.VLCore?.player || { x: 0, y: 0 };
 
-      // 0. ТОРГОВЛЯ И ОБМЕН С БОТОМ ("Что у тебя есть", "Продай ...", "Купи ...", "Давай обменяемся")
       const isAskItems = /(что у тебя есть|покажи товар|что продаешь|что есть с собой)/.test(clean);
       const isBuyFromNpc = /(^|\s)(продай|куплю|отдай)(\s|$|[!?.,])/.test(clean);
       const isSellToNpc = /(^|\s)(купи|возьми|продам)(\s|$|[!?.,])/.test(clean);
@@ -215,14 +273,12 @@
         const priceMatch = clean.match(/(\d+)/);
         const agreedPrice = priceMatch ? Math.max(50, Number(priceMatch[1])) : 500;
 
-        // Покупаем предмет у бота ("Мария продай мне пянсе за 500")
         if (isBuyFromNpc) {
           if (!npcItems.length) {
             botSpeak(npc, 'Извини, у меня сейчас вообще ничего нет на продажу.');
             return;
           }
 
-          // Сравниваем слова без дефисов (пянсе == пян-се, вода == бутылка воды)
           const cleanCompact = clean.replace(/-/g, '');
           const words = cleanCompact.split(/[^а-яa-z0-9]+/).filter((w) => w.length >= 3);
 
@@ -255,7 +311,6 @@
           return;
         }
 
-        // Продаём свой предмет боту ("Купи пянсе за 400")
         if (isSellToNpc) {
           if ((npc.cash || 0) < agreedPrice) {
             botSpeak(npc, 'У меня с собой только ' + (npc.cash || 0).toLocaleString('ru-RU') + ' ₽, не хватит.');
@@ -297,7 +352,6 @@
           return;
         }
 
-        // Свободный бартер ("Давай обменяемся")
         botSpeak(npc, 'Давай посмотрим! У меня есть: ' + itemsListStr + '. Открываю меню обмена.');
         setTimeout(() => {
           if (window.VLTrade) VLTrade.openWith(npc, { deal: { type: 'barter' } });
@@ -305,7 +359,6 @@
         return;
       }
 
-      // 1. Подойди / Ко мне
       if (/(^|\s)(ко мне|подойди|иди сюда)(\s|$|[!?.,])/.test(clean)) {
         npc.aiHold = false;
         npc.aiFollow = false;
@@ -314,7 +367,6 @@
         return;
       }
 
-      // 2. За мной
       if (/(^|\s)(за мной|следуй за мной|иди за мной)(\s|$|[!?.,])/.test(clean)) {
         npc.aiHold = false;
         npc.aiComeToPlayer = false;
@@ -323,7 +375,6 @@
         return;
       }
 
-      // 3. Стой / Остановись
       if (/(^|\s)(стой|остановись|постой|замри)(\s|$|[!?.,])/.test(clean)) {
         npc.aiHold = true;
         npc.aiFollow = false;
@@ -334,7 +385,6 @@
         return;
       }
 
-      // 4. Иди дальше / Свободен
       if (/(^|\s)(иди дальше|можешь идти|свободен|свободна|продолжай идти)(\s|$|[!?.,])/.test(clean)) {
         npc.aiHold = false;
         npc.aiFollow = false;
@@ -344,7 +394,6 @@
         return;
       }
 
-      // 5. Повороты (лицом / спиной / влево / вправо)
       if (/(^|\s)(повернись|развернись)(\s|$|[!?.,])/.test(clean) || /(^|\s)(лицом|спиной|влево|вправо)(\s|$|[!?.,])/.test(clean)) {
         npc.aiHold = true;
         npc.aiFollow = false;
@@ -366,7 +415,6 @@
         return;
       }
 
-      // 6. Надень / Сними маску
       if (/(^|\s)(надень|одень)\s+маск/.test(clean)) {
         npc.aiHold = true;
         if (window.VLMaskSystem) VLMaskSystem.setMask(npc, true);
@@ -393,7 +441,6 @@
         return;
       }
 
-      // 7. Документы
       if (/(паспорт|мед|справк|лиценз|права|трудов|удостоверен|ксив)/.test(clean) && /(дай|покажи|предъяви|смотреть|глянуть|провер)/.test(clean)) {
         npc.aiHold = true;
         npc.aiFollow = false;
@@ -430,7 +477,6 @@
         }
       }
 
-      // 8. Дай денег [сумма]
       const moneyMatch = clean.match(/(^|\s)дай\s+денег(?:\s+(\d+))?/);
       if (moneyMatch) {
         npc.aiHold = true;
@@ -509,6 +555,7 @@
     }
   }, true);
 
+  registerSmartGiveCommand();
   setInterval(bindAllHooks, 300);
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', bindAllHooks);
