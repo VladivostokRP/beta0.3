@@ -114,10 +114,10 @@
 
     layout: {
       wallBaseY: -222,
-      topSidewalkY1: -140,
-      topSidewalkY2: -106,
-      botSidewalkY1: 214,
-      botSidewalkY2: 248,
+      topSidewalkY1: -148,
+      topSidewalkY2: -115,
+      botSidewalkY1: 225,
+      botSidewalkY2: 295,
       crosswalks: [-3380, -2520, -1820],
     },
 
@@ -128,7 +128,6 @@
     inInterior: false,
     savedStreetPos: { x: -2615, y: -165 },
     fleetModalOpen: false,
-    lastFrameTime: 0,
 
     govFleet: [
       {
@@ -151,9 +150,13 @@
       injectKremlinStyles();
       this.createDOM();
       this.registerDistrictMeta();
-      this.hookCanvasDirectly();
+      this.hookRenderPipeline();
       this.hookMinimap();
       this.bindEvents();
+    },
+
+    getPlayer() {
+      return window.VLCharacters?.player || window.VLCore?.player || null;
     },
 
     createDOM() {
@@ -193,62 +196,66 @@
       reg();
     },
 
-    hookCanvasDirectly() {
-      const tryHook = () => {
+    hookRenderPipeline() {
+      const tryHookWorld = () => {
         if (!window.VLWorld || typeof VLWorld.render !== 'function') {
-          setTimeout(tryHook, 50);
+          setTimeout(tryHookWorld, 50);
           return;
         }
-        if (VLWorld.render._kremlinDirectHooked) return;
+        if (VLWorld.render._kremlinWorldHooked) return;
 
-        const prevRender = VLWorld.render.bind(VLWorld);
-        const wrapped = function (ctx, ...args) {
-          prevRender(ctx, ...args);
+        const prevWorldRender = VLWorld.render.bind(VLWorld);
+        const wrappedWorld = function (ctx, ...args) {
+          prevWorldRender(ctx, ...args);
           if (ctx) {
             const dpr = window.devicePixelRatio || 1;
             const viewW = ctx.canvas ? ctx.canvas.width / dpr : window.innerWidth;
             const viewH = ctx.canvas ? ctx.canvas.height / dpr : window.innerHeight;
-            VLKremlinGov.drawDistrict(ctx, viewW, viewH);
+            VLKremlinGov.drawGroundAndBuildings(ctx, viewW, viewH);
           }
         };
-        wrapped._kremlinDirectHooked = true;
-        VLWorld.render = wrapped;
-
-        if (window.VLDepthWorld && typeof VLDepthWorld.registerObject === 'function') {
-          VLDepthWorld.registerObject({
-            id: 'kremlin_wall_collider',
-            type: 'building_wall',
-            x: -2950,
-            y: -292,
-            width: 3100,
-            height: 40,
-            solid: true,
-            collider: { offsetX: 0, offsetY: 0, halfW: 1550, halfH: 20 },
-            render: () => {},
-          });
-        }
+        wrappedWorld._kremlinWorldHooked = true;
+        VLWorld.render = wrappedWorld;
       };
-      tryHook();
+
+      const tryHookDepth = () => {
+        if (!window.VLDepthWorld || typeof VLDepthWorld.render !== 'function') {
+          setTimeout(tryHookDepth, 50);
+          return;
+        }
+        if (VLDepthWorld.render._kremlinEntitiesHooked) return;
+
+        const prevDepthRender = VLDepthWorld.render.bind(VLDepthWorld);
+        const wrappedDepth = function (ctx, ...args) {
+          const res = prevDepthRender(ctx, ...args);
+          if (ctx) {
+            const dpr = window.devicePixelRatio || 1;
+            const viewW = ctx.canvas ? ctx.canvas.width / dpr : window.innerWidth;
+            const viewH = ctx.canvas ? ctx.canvas.height / dpr : window.innerHeight;
+            VLKremlinGov.drawTrafficAndWalkers(ctx, viewW, viewH);
+          }
+          return res;
+        };
+        wrappedDepth._kremlinEntitiesHooked = true;
+        VLDepthWorld.render = wrappedDepth;
+      };
+
+      tryHookWorld();
+      tryHookDepth();
     },
 
     hookMinimap() {
-      const tryHookMap = () => {
+      const drawMiniOverlay = () => {
+        const p = this.getPlayer();
         const minimapCanvas = document.querySelector('#minimap-canvas, canvas[id*="minimap"], .minimap canvas');
-        if (!minimapCanvas) {
-          setTimeout(tryHookMap, 150);
-          return;
-        }
-        if (minimapCanvas._kremlinMinimapHooked) return;
-        minimapCanvas._kremlinMinimapHooked = true;
-
-        const drawMiniOverlay = () => {
-          const p = window.VLCore?.player;
-          if (p && p.x >= this.xStart && p.x <= this.xEnd) {
-            const locBadge = document.querySelector('#location-name, .location-label, [data-location-name]');
-            if (locBadge && locBadge.textContent !== 'Кремль (Правительство)') {
-              locBadge.textContent = 'Кремль (Правительство)';
+        if (p && p.x >= this.xStart && p.x <= this.xEnd) {
+          document.querySelectorAll('div, span').forEach((el) => {
+            if (el.children.length === 0 && el.textContent && el.textContent.trim() === 'Набережная проспекта') {
+              el.textContent = 'Кремль (Правительство)';
             }
+          });
 
+          if (minimapCanvas) {
             const mctx = minimapCanvas.getContext('2d');
             if (mctx) {
               const mw = minimapCanvas.width;
@@ -299,11 +306,10 @@
               mctx.restore();
             }
           }
-          requestAnimationFrame(drawMiniOverlay);
-        };
+        }
         requestAnimationFrame(drawMiniOverlay);
       };
-      tryHookMap();
+      requestAnimationFrame(drawMiniOverlay);
     },
 
     worldToScreenY(wy, viewH) {
@@ -314,18 +320,14 @@
       return Math.round(horizonScreenY + ratio * (viewH - horizonScreenY));
     },
 
-    drawDistrict(ctx, viewW, viewH) {
-      const p = window.VLCore?.player;
+    drawGroundAndBuildings(ctx, viewW, viewH) {
+      const p = this.getPlayer();
       const camX = window.VLCore?.camera?.x ?? (p ? p.x : 0);
 
       if (camX + viewW < this.xStart || camX - viewW > this.xEnd) return;
 
-      if (window.VLKremlinTraffic) {
-        VLKremlinTraffic.init(this.xStart, this.xEnd, this.layout);
-        const now = performance.now();
-        const dt = this.lastFrameTime ? (now - this.lastFrameTime) / 1000 : 0.016;
-        this.lastFrameTime = now;
-        VLKremlinTraffic.update(dt, this.xStart, this.xEnd, this.layout);
+      if (p && !this.inInterior && p.x >= this.xStart && p.x <= this.xEnd) {
+        if (p.y < this.layout.wallBaseY + 6) p.y = this.layout.wallBaseY + 6;
       }
 
       if (this.inInterior) {
@@ -352,8 +354,9 @@
         });
 
         [-3650, -3450, -3050, -2850, -2300, -2050, -1750].forEach((lx) => {
-          VLKremlinArch.drawKremlinLantern(ctx, toScreenX(lx), toScreenY(-145));
-          VLKremlinArch.drawFlowerUrn(ctx, toScreenX(lx + 42), toScreenY(-144));
+          VLKremlinArch.drawKremlinLantern(ctx, toScreenX(lx), toScreenY(-150));
+          VLKremlinArch.drawFlowerUrn(ctx, toScreenX(lx + 42), toScreenY(-149));
+          VLKremlinArch.drawBench(ctx, toScreenX(lx + 110), toScreenY(242));
         });
 
         const px = p ? p.x : 0;
@@ -390,14 +393,27 @@
       ctx.textAlign = 'center';
       ctx.fillText('АВТОПАРК', mx, my - 12);
       ctx.restore();
+    },
+
+    drawTrafficAndWalkers(ctx, viewW, viewH) {
+      if (this.inInterior) return;
+      const p = this.getPlayer();
+      const camX = window.VLCore?.camera?.x ?? (p ? p.x : 0);
+
+      if (camX + viewW < this.xStart || camX - viewW > this.xEnd) return;
+
+      const toScreenX = (wx) => Math.round(wx - camX + viewW * 0.5);
+      const toScreenY = (wy) => this.worldToScreenY(wy, viewH);
 
       if (window.VLKremlinTraffic) {
+        VLKremlinTraffic.init(this.xStart, this.xEnd, this.layout);
+        VLKremlinTraffic.update(this.xStart, this.xEnd, this.layout);
         VLKremlinTraffic.render(ctx, toScreenX, toScreenY, viewW, this.layout);
       }
     },
 
     renderGovernmentInterior(ctx, camX, viewW, viewH) {
-      const p = window.VLCore?.player;
+      const p = this.getPlayer();
       if (p) {
         p.x = Math.max(-4360, Math.min(-4040, p.x));
         p.y = Math.max(-240, Math.min(180, p.y));
@@ -451,7 +467,7 @@
     },
 
     enterGovernmentInterior() {
-      const p = window.VLCore?.player;
+      const p = this.getPlayer();
       if (!p) return;
       this.savedStreetPos = { x: p.x, y: p.y };
       this.inInterior = true;
@@ -461,7 +477,7 @@
     },
 
     exitGovernmentInterior() {
-      const p = window.VLCore?.player;
+      const p = this.getPlayer();
       if (!p) return;
       this.inInterior = false;
       p.x = this.savedStreetPos.x || this.door1Pos.x;
@@ -570,7 +586,7 @@
 
     updateProximityHints() {
       const hint = document.getElementById('vl-krem-hint');
-      const p = window.VLCore?.player;
+      const p = this.getPlayer();
       if (!hint || !p) return;
 
       if (this.inInterior) {
@@ -624,7 +640,7 @@
 
         if (e.code === 'KeyE') {
           if (window.VLVehicleManager?.currentVehicle) return;
-          const p = window.VLCore?.player;
+          const p = this.getPlayer();
           if (!p) return;
 
           if (this.inInterior) {
