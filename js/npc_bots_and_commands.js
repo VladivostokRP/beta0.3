@@ -549,7 +549,7 @@
       const words = norm.split(/[^а-яa-z0-9]+/).filter(Boolean);
 
       let namedMatch = null;
-      let namedBestDist = 520;
+      let namedBestDist = 600;
 
       VLCharacters.npcs.forEach((npc) => {
         const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
@@ -567,11 +567,11 @@
 
       if (window.VLRadial && VLRadial.selectedTarget) {
         const dSel = Math.hypot((VLRadial.selectedTarget.x || 0) - (p.x || 0), (VLRadial.selectedTarget.y || 0) - (p.y || 0));
-        if (dSel <= 350) return VLRadial.selectedTarget;
+        if (dSel <= 400) return VLRadial.selectedTarget;
       }
 
       let nearest = null;
-      let minDist = 280;
+      let minDist = 320;
       VLCharacters.npcs.forEach((npc) => {
         const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
         if (dist <= minDist) {
@@ -609,7 +609,7 @@
       if (!norm) return;
 
       const now = Date.now();
-      if (this.lastHandledPhrase === norm && now - this.lastHandledTime < 350) return;
+      if (this.lastHandledPhrase === norm && now - this.lastHandledTime < 450) return;
       this.lastHandledPhrase = norm;
       this.lastHandledTime = now;
 
@@ -749,12 +749,44 @@
   };
 
   function installAbsoluteChatInterceptor() {
-    const input = document.getElementById('vl-chat-input');
-    const sendBtn = document.getElementById('vl-chat-send');
-    if (!input || !window.VLChat) {
+    if (!window.VLChat) {
       setTimeout(installAbsoluteChatInterceptor, 80);
       return;
     }
+
+    const attachDomWatcher = () => {
+      const chatContainer = document.querySelector('#vl-chat-messages, .vl-chat-messages, #vl-chat-log, .vl-chat-log');
+      if (!chatContainer) {
+        setTimeout(attachDomWatcher, 120);
+        return;
+      }
+      if (chatContainer._npcDomWatched) return;
+      chatContainer._npcDomWatched = true;
+
+      const observer = new MutationObserver((mutations) => {
+        mutations.forEach((mut) => {
+          mut.addedNodes.forEach((node) => {
+            const txt = (node.textContent || '').trim();
+            const speakIdx = txt.indexOf('говорит:');
+            if (speakIdx === -1) return;
+
+            const leftPart = txt.slice(0, speakIdx);
+            const rightPart = txt.slice(speakIdx + 8).trim();
+            if (!rightPart) return;
+
+            if (/\[ID\s*1\d\d+\]/i.test(leftPart)) return;
+
+            const p = window.VLCore?.player;
+            const realName = p?._realShortName || p?._realName || 'Денис Вишневский';
+            if (leftPart.includes(realName) || leftPart.includes('Денис Вишневский') || leftPart.includes(`Гражданин [${p?.id || 1}]`)) {
+              setTimeout(() => VLNpcVoiceController.processPhraseForNpc(rightPart), 140);
+            }
+          });
+        });
+      });
+      observer.observe(chatContainer, { childList: true, subtree: true });
+    };
+    attachDomWatcher();
 
     const getSelectedChannel = () => {
       const activePill = document.querySelector('.vl-chat-tab.active, .vl-chat-pill.active, [data-channel].active');
@@ -777,7 +809,9 @@
       }
     }, true);
 
-    const handleSubmission = (e) => {
+    const handleGlobalSubmit = (e) => {
+      const input = document.getElementById('vl-chat-input');
+      if (!input) return;
       const raw = (input.value || '').trim();
       if (!raw) return;
 
@@ -826,17 +860,21 @@
 
       if (!raw.startsWith('/')) {
         const phraseCopy = raw;
-        setTimeout(() => VLNpcVoiceController.processPhraseForNpc(phraseCopy), 160);
+        setTimeout(() => VLNpcVoiceController.processPhraseForNpc(phraseCopy), 140);
       }
     };
 
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') handleSubmission(e);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && document.activeElement?.id === 'vl-chat-input') {
+        handleGlobalSubmit(e);
+      }
     }, true);
 
-    if (sendBtn) {
-      sendBtn.addEventListener('click', (e) => handleSubmission(e), true);
-    }
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#vl-chat-send')) {
+        handleGlobalSubmit(e);
+      }
+    }, true);
   }
   const TRACKED_COMMANDS = [];
 
@@ -849,6 +887,19 @@
     };
     wrapped._tracked = true;
     VLCommands.register = wrapped;
+  }
+
+  function spawnBotCommandHandler(args, chat) {
+    let genderMode = 'random';
+    const nameParts = [...args];
+    if (nameParts.length > 0) {
+      const f = nameParts[0].toLowerCase();
+      if (f === 'муж' || f === 'м' || f === 'male') { genderMode = 'male'; nameParts.shift(); }
+      else if (f === 'жен' || f === 'ж' || f === 'female') { genderMode = 'female'; nameParts.shift(); }
+    }
+    const npc = VLNpcManager.spawnBot({ genderMode, customName: nameParts.join(' ').trim() });
+    if (!npc) return;
+    chat.addMessage(`[NPC] Создан: ${npc.name} [ID ${npc.id}] | Пол: ${npc.gender} | Наличные: ${npc.cash.toLocaleString('ru-RU')} ₽`, '#34D399');
   }
 
   function registerAllCommands() {
@@ -886,18 +937,8 @@
       });
     });
 
-    VLCommands.register('/bot', '[муж|жен] [Имя Фамилия]', 'Создать живого NPC с одеждой, документами и предметами', (args, chat) => {
-      let genderMode = 'random';
-      const nameParts = [...args];
-      if (nameParts.length > 0) {
-        const f = nameParts[0].toLowerCase();
-        if (f === 'муж' || f === 'м' || f === 'male') { genderMode = 'male'; nameParts.shift(); }
-        else if (f === 'жен' || f === 'ж' || f === 'female') { genderMode = 'female'; nameParts.shift(); }
-      }
-      const npc = VLNpcManager.spawnBot({ genderMode, customName: nameParts.join(' ').trim() });
-      if (!npc) return;
-      chat.addMessage(`[NPC] Создан: ${npc.name} [ID ${npc.id}] | Пол: ${npc.gender} | Наличные: ${npc.cash.toLocaleString('ru-RU')} ₽`, '#34D399');
-    });
+    VLCommands.register('/bot', '[муж|жен] [Имя Фамилия]', 'Создать живого NPC с одеждой, документами и предметами', spawnBotCommandHandler);
+    VLCommands.register('/bots', '[муж|жен] [Имя Фамилия]', 'Создать живого NPC (алиас /bot)', spawnBotCommandHandler);
 
     VLCommands.register('/botsp', '[ID]', 'Удалить всех ботов или конкретного бота по ID', (args, chat) => {
       if (!args.length) {
