@@ -1,0 +1,413 @@
+(function () {
+  'use strict';
+
+  const FIRST_NAME_ALIASES = {
+    'артем': ['тема', 'темочка', 'артемка', 'артемий'],
+    'максим': ['макс', 'максимка', 'максимушка'],
+    'кирилл': ['киря', 'кирюха', 'кирюша'],
+    'илья': ['илюха', 'илюша', 'ильич'],
+    'роман': ['рома', 'ромка', 'романчик'],
+    'егор': ['егорка', 'егорушка'],
+    'никита': ['никитос', 'никитка', 'ник'],
+    'дмитрий': ['дима', 'димон', 'димка', 'димасик'],
+    'александр': ['саша', 'саня', 'санек', 'шурик', 'алекс'],
+    'михаил': ['миша', 'мишаня', 'мишка'],
+    'андрей': ['андрюша', 'андрюха', 'андрейка'],
+    'сергей': ['серега', 'сережа'],
+    'алексей': ['леша', 'леха', 'алеша'],
+    'владислав': ['влад', 'владик', 'владос'],
+    'тимур': ['тима', 'тимурчик'],
+    'руслан': ['рус', 'русик'],
+    'станислав': ['стас', 'стасик'],
+    'олег': ['олежа', 'олегыч'],
+    'павел': ['паша', 'пашка', 'павлик'],
+    'константин': ['костя', 'костян', 'костик'],
+    'глеб': ['глебка', 'глебушка'],
+    'матвей': ['матвейка', 'мотя'],
+    'ярослав': ['ярик', 'ярославчик'],
+    'анна': ['аня', 'анюта', 'анютка', 'анечка'],
+    'ксения': ['ксюша', 'ксюха', 'ксюшенька', 'ксю'],
+    'дарья': ['даша', 'дашуля', 'дашка', 'дашенька'],
+    'алина': ['алинка', 'алиночка', 'аля'],
+    'виктория': ['вика', 'викуля', 'виктоша'],
+    'полина': ['поля', 'полинка', 'полиночка'],
+    'екатерина': ['катя', 'катюша', 'катюха', 'катенька'],
+    'мария': ['маша', 'машуля', 'машенька', 'машка'],
+    'софия': ['соня', 'софа', 'сонечка', 'софья'],
+    'валерия': ['лера', 'лерочка', 'лерка'],
+    'анастасия': ['настя', 'настюша', 'настенька', 'настюха'],
+    'елизавета': ['лиза', 'лизочка', 'лизка'],
+    'кристина': ['крис', 'кристинка', 'кристиночка'],
+    'вероника': ['ника', 'верочка', 'ничка'],
+    'ольга': ['оля', 'оленька', 'олька'],
+    'татьяна': ['таня', 'танюша', 'танечка'],
+    'юлия': ['юля', 'юленька', 'юлька'],
+    'наталья': ['наташа', 'наташенька', 'натаха'],
+    'диана': ['дианка', 'дианочка', 'ди'],
+    'милана': ['мила', 'миланка', 'миланочка'],
+    'арина': ['ариша', 'аринка', 'ариночка'],
+    'ульяна': ['уля', 'ульянка', 'ульяночка'],
+  };
+
+  const SURNAME_NICKNAMES = {
+    'соколов': ['сокол', 'соколик'],
+    'ковалев': ['коваль'],
+    'волков': ['волк', 'волчара'],
+    'морозов': ['мороз'],
+    'лебедев': ['лебедь'],
+    'новиков': ['новик'],
+    'зайцев': ['заяц', 'зайка'],
+    'воробьев': ['воробей'],
+    'голубев': ['голубь'],
+    'медведев': ['медведь'],
+    'белов': ['белый'],
+    'комаров': ['комар'],
+    'тарасов': ['тарас'],
+    'беляев': ['беляй'],
+    'богданов': ['богдан'],
+    'виноградов': ['виноград'],
+    'федоров': ['федя'],
+  };
+
+  function norm(str) {
+    return String(str || '').toLowerCase().replace(/ё/g, 'е').trim();
+  }
+
+  function buildAliases(npc) {
+    const set = new Set();
+    const rawName = norm(npc._realName || npc.name);
+    if (!rawName) return set;
+    set.add(rawName);
+
+    const parts = rawName.split(/\s+/);
+    const first = parts[0] || '';
+    const last = parts[1] || '';
+
+    if (first) {
+      set.add(first);
+      if (first.length >= 4) set.add(first.slice(0, -1));
+      Object.entries(FIRST_NAME_ALIASES).forEach(([base, list]) => {
+        if (base === first || list.includes(first)) {
+          set.add(base);
+          list.forEach((a) => {
+            set.add(a);
+            if (a.length >= 4) set.add(a.slice(0, -1));
+          });
+        }
+      });
+    }
+
+    if (last) {
+      set.add(last);
+      const maleStem = last.replace(/(ова|ева|ина|ая)$/i, (m) => (m === 'ая' ? 'ий' : m.slice(0, -1)));
+      set.add(maleStem);
+      if (maleStem.length >= 4) set.add(maleStem.slice(0, -1));
+      const nicks = SURNAME_NICKNAMES[maleStem] || SURNAME_NICKNAMES[last] || [];
+      nicks.forEach((n) => set.add(n));
+    }
+
+    return set;
+  }
+
+  function findTargetBot(phrase) {
+    const npcs = window.VLCharacters?.npcs;
+    if (!Array.isArray(npcs) || npcs.length === 0) return null;
+
+    const p = window.VLCore?.player || { x: 0, y: 0 };
+    const clean = norm(phrase);
+    const words = clean.split(/[^а-яa-z0-9]+/).filter(Boolean);
+
+    // 1. Поиск по имени, фамилии или уменьшительному прозвищу
+    let namedBot = null;
+    let bestNamedDist = 1200;
+
+    for (let i = 0; i < npcs.length; i++) {
+      const npc = npcs[i];
+      if (npc.isMasked) continue;
+      const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
+      if (dist > bestNamedDist) continue;
+
+      const aliases = buildAliases(npc);
+      const matched = words.some((w) => aliases.has(w)) || Array.from(aliases).some((a) => a.includes(' ') && clean.includes(a));
+      if (matched) {
+        namedBot = npc;
+        bestNamedDist = dist;
+      }
+    }
+    if (namedBot) return namedBot;
+
+    // 2. Если имя не названо — проверяем выделенного через ПКМ бота
+    if (window.VLRadial && VLRadial.selectedTarget && npcs.includes(VLRadial.selectedTarget)) {
+      return VLRadial.selectedTarget;
+    }
+
+    // 3. Иначе берём ближайшего бота рядом с игроком
+    let nearestBot = null;
+    let minDist = 600;
+    for (let i = 0; i < npcs.length; i++) {
+      const npc = npcs[i];
+      const dist = Math.hypot((npc.x || 0) - (p.x || 0), (npc.y || 0) - (p.y || 0));
+      if (dist <= minDist) {
+        minDist = dist;
+        nearestBot = npc;
+      }
+    }
+    return nearestBot;
+  }
+
+  function getTurnDirection(npc, player, mode) {
+    const dx = (player.x || 0) - (npc.x || 0);
+    const dy = (player.y || 0) - (npc.y || 0);
+    const face = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    if (mode === 'face') return face;
+
+    const opposite = { down: 'up', up: 'down', left: 'right', right: 'left' };
+    const leftSide = { down: 'right', up: 'left', left: 'down', right: 'up' };
+    const rightSide = { down: 'left', up: 'right', left: 'up', right: 'down' };
+
+    if (mode === 'back') return opposite[face];
+    if (mode === 'left') return leftSide[face];
+    if (mode === 'right') return rightSide[face];
+    return face;
+  }
+
+  function botSpeak(npc, replyText) {
+    if (!window.VLChat || typeof VLChat.addMessage !== 'function') return;
+    const displayName = npc.isMasked ? `Гражданин [${npc.id}]` : `${npc._realName || npc.name} [${npc.id}]`;
+    VLChat.addMessage(`${displayName} говорит: ${replyText}`, '#F8FAFC');
+  }
+  const VLNpcVoiceReactions = {
+    lastPhrase: '',
+    lastStamp: 0,
+
+    handle(rawPhrase) {
+      const clean = norm(rawPhrase);
+      if (!clean) return;
+
+      const now = Date.now();
+      if (this.lastPhrase === clean && now - this.lastStamp < 600) return;
+      this.lastPhrase = clean;
+      this.lastStamp = now;
+
+      const npc = findTargetBot(rawPhrase);
+      if (!npc) return;
+
+      const p = window.VLCore?.player || { x: 0, y: 0 };
+
+      // 1. Подойди / Ко мне
+      if (/(^|\s)(ко мне|подойди|иди сюда)(\s|$|[!?.,])/.test(clean)) {
+        npc.aiHold = false;
+        npc.aiFollow = false;
+        npc.aiComeToPlayer = true;
+        botSpeak(npc, 'Иду к вам!');
+        return;
+      }
+
+      // 2. За мной
+      if (/(^|\s)(за мной|следуй за мной|иди за мной)(\s|$|[!?.,])/.test(clean)) {
+        npc.aiHold = false;
+        npc.aiComeToPlayer = false;
+        npc.aiFollow = true;
+        botSpeak(npc, 'Хорошо, иду за вами.');
+        return;
+      }
+
+      // 3. Стой / Остановись
+      if (/(^|\s)(стой|остановись|постой|замри)(\s|$|[!?.,])/.test(clean)) {
+        npc.aiHold = true;
+        npc.aiFollow = false;
+        npc.aiComeToPlayer = false;
+        npc.isMoving = false;
+        npc.dir = getTurnDirection(npc, p, 'face');
+        botSpeak(npc, 'Стою, слушаю вас.');
+        return;
+      }
+
+      // 4. Иди дальше / Свободен
+      if (/(^|\s)(иди дальше|можешь идти|свободен|свободна|продолжай идти)(\s|$|[!?.,])/.test(clean)) {
+        npc.aiHold = false;
+        npc.aiFollow = false;
+        npc.aiComeToPlayer = false;
+        npc.aiTimer = 0.2;
+        botSpeak(npc, 'Хорошо, всего доброго!');
+        return;
+      }
+
+      // 5. Повороты (лицом / спиной / влево / вправо)
+      if (/(^|\s)(повернись|развернись)(\s|$|[!?.,])/.test(clean) || /(^|\s)(лицом|спиной|влево|вправо)(\s|$|[!?.,])/.test(clean)) {
+        npc.aiHold = true;
+        npc.aiFollow = false;
+        npc.isMoving = false;
+
+        if (clean.includes('спин')) {
+          npc.dir = getTurnDirection(npc, p, 'back');
+          botSpeak(npc, 'Повернулся спиной.');
+        } else if (clean.includes('влево') || clean.includes('налево')) {
+          npc.dir = getTurnDirection(npc, p, 'left');
+          botSpeak(npc, 'Повернулся влево.');
+        } else if (clean.includes('вправо') || clean.includes('направо')) {
+          npc.dir = getTurnDirection(npc, p, 'right');
+          botSpeak(npc, 'Повернулся вправо.');
+        } else {
+          npc.dir = getTurnDirection(npc, p, 'face');
+          botSpeak(npc, 'Повернулся лицом.');
+        }
+        return;
+      }
+
+      // 6. Надень / Сними маску
+      if (/(^|\s)(надень|одень)\s+маск/.test(clean)) {
+        npc.aiHold = true;
+        if (window.VLMaskSystem) VLMaskSystem.setMask(npc, true);
+        else {
+          npc.isMasked = true;
+          npc.name = 'Гражданин';
+          npc.shortName = 'Гражданин';
+        }
+        VLChat.addMessage(`* Гражданин [${npc.id}] надел маску на лицо.`, '#E09EFF');
+        return;
+      }
+
+      if (/(^|\s)(сними|убери)\s+маск/.test(clean)) {
+        npc.aiHold = true;
+        if (window.VLMaskSystem) VLMaskSystem.setMask(npc, false);
+        else {
+          npc.isMasked = false;
+          if (npc._realName) {
+            npc.name = npc._realName;
+            npc.shortName = npc._realName;
+          }
+        }
+        VLChat.addMessage(`* ${npc._realName || npc.name} [${npc.id}] снял маску с лица.`, '#E09EFF');
+        return;
+      }
+
+      // 7. Документы (Паспорт / Медкарта / Лицензии / Трудовая / Удостоверение)
+      if (/(паспорт|мед|справк|лиценз|права|трудов|удостоверен|ксив)/.test(clean) && /(дай|покажи|предъяви|смотреть|глянуть|провер)/.test(clean)) {
+        npc.aiHold = true;
+        npc.aiFollow = false;
+        npc.dir = getTurnDirection(npc, p, 'face');
+
+        if (clean.includes('паспорт')) {
+          botSpeak(npc, 'Вот мой паспорт, держите.');
+          if (window.VLDocuments) VLDocuments.openFor(npc, 'passport');
+          return;
+        }
+        if (clean.includes('мед') || clean.includes('справк')) {
+          botSpeak(npc, 'Вот моя медицинская карта.');
+          if (window.VLDocuments) VLDocuments.openFor(npc, 'medcard');
+          return;
+        }
+        if (clean.includes('лиценз') || clean.includes('права')) {
+          botSpeak(npc, 'Вот мои лицензии и водительское удостоверение.');
+          if (window.VLDocuments) VLDocuments.openFor(npc, 'licenses');
+          return;
+        }
+        if (clean.includes('трудов')) {
+          botSpeak(npc, 'Вот моя трудовая книжка.');
+          if (window.VLDocuments) VLDocuments.openFor(npc, 'worklog');
+          return;
+        }
+        if (clean.includes('удостоверен') || clean.includes('ксив')) {
+          if (!npc.factionId) {
+            botSpeak(npc, 'У меня нет служебного удостоверения, я обычный гражданин.');
+          } else {
+            botSpeak(npc, 'Вот моё служебное удостоверение.');
+            if (window.VLDocuments) VLDocuments.openFor(npc, 'service_id');
+          }
+          return;
+        }
+      }
+
+      // 8. Дай денег [сумма]
+      const moneyMatch = clean.match(/(^|\s)дай\s+денег(?:\s+(\d+))?/);
+      if (moneyMatch) {
+        npc.aiHold = true;
+        npc.aiFollow = false;
+        npc.dir = getTurnDirection(npc, p, 'face');
+        const reqSum = Math.max(10, Number(moneyMatch[2]) || 200);
+
+        if ((npc.cash || 0) < reqSum || reqSum > 5000) {
+          botSpeak(npc, 'Извини, у меня с собой столько наличных нет.');
+          return;
+        }
+
+        if (Math.random() < 0.25) {
+          npc.cash -= reqSum;
+          if (window.VLCore?.player) VLCore.player.cash = (VLCore.player.cash || 0) + reqSum;
+          botSpeak(npc, `Ладно, держи ${reqSum.toLocaleString('ru-RU')} ₽, выручу тебя.`);
+          VLChat.addMessage(`[Система] ${npc.isMasked ? 'Гражданин' : npc.name} передал вам ${reqSum.toLocaleString('ru-RU')} ₽.`, '#34D399');
+        } else {
+          const refusals = ['Извини, сам на мели до зарплаты.', 'Не могу, самому деньги нужны.', 'Нет лишних наличных, извини.'];
+          botSpeak(npc, refusals[Math.floor(Math.random() * refusals.length)]);
+        }
+      }
+    },
+  };
+
+  function bindAllHooks() {
+    // Перехват 1: обёртка VLChat.addMessage (срабатывает при появлении строки игрока в чате)
+    if (window.VLChat && typeof VLChat.addMessage === 'function' && !VLChat.addMessage._voiceHooked) {
+      const origAdd = VLChat.addMessage.bind(VLChat);
+      const wrappedAdd = function (text, color) {
+        const res = origAdd(text, color);
+        if (typeof text === 'string' && text.includes('говорит:')) {
+          const idx = text.indexOf('говорит:');
+          const speaker = text.slice(0, idx);
+          const phrase = text.slice(idx + 8).trim();
+          // Игнорируем реплики самих ботов [ID 100+]
+          if (phrase && !/\[ID\s*1\d\d+\]/i.test(speaker)) {
+            setTimeout(() => VLNpcVoiceReactions.handle(phrase), 120);
+          }
+        }
+        return res;
+      };
+      wrappedAdd._voiceHooked = true;
+      VLChat.addMessage = wrappedAdd;
+    }
+
+    // Перехват 2: наблюдение за DOM-логом #vl-chat-log
+    const chatLog = document.getElementById('vl-chat-log');
+    if (chatLog && !chatLog._voiceObs) {
+      chatLog._voiceObs = true;
+      const observer = new MutationObserver((mutations) => {
+        mutations.forEach((mut) => {
+          mut.addedNodes.forEach((node) => {
+            const fullText = (node.textContent || '').trim();
+            const idx = fullText.indexOf('говорит:');
+            if (idx === -1) return;
+            const speaker = fullText.slice(0, idx);
+            const phrase = fullText.slice(idx + 8).trim();
+            if (phrase && !/\[ID\s*1\d\d+\]/i.test(speaker)) {
+              setTimeout(() => VLNpcVoiceReactions.handle(phrase), 120);
+            }
+          });
+        });
+      });
+      observer.observe(chatLog, { childList: true });
+    }
+  }
+
+  // Перехват 3: нажатие Enter в поле ввода чата (capture phase)
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.code === 'Enter' || e.code === 'NumpadEnter') {
+      const inp = document.getElementById('vl-chat-input');
+      if (inp && document.activeElement === inp) {
+        const val = (inp.value || '').trim();
+        const ch = window.VLChat?.activeChannel || 'rp';
+        if (val && !val.startsWith('/') && ch === 'rp') {
+          setTimeout(() => VLNpcVoiceReactions.handle(val), 120);
+        }
+      }
+    }
+  }, true);
+
+  setInterval(bindAllHooks, 300);
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindAllHooks);
+  } else {
+    bindAllHooks();
+  }
+
+  window.VLNpcVoiceReactions = VLNpcVoiceReactions;
+})();
