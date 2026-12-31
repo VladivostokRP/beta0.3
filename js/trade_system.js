@@ -741,7 +741,7 @@
       return nearest;
     },
 
-    handleChatNegotiation(rawPhrase) {
+    handleChatNegotiation(rawPhrase, explicitNpc) {
       const clean = String(rawPhrase || '').toLowerCase().replace(/ё/g, 'е').trim();
       if (!clean) return false;
 
@@ -755,7 +755,7 @@
 
       if (!isAskItems && !isBuyFromNpc && !isSellToNpc && !isBarter) return false;
 
-      const npc = this.findNearestNpcForDeal();
+      const npc = explicitNpc || this.findNearestNpcForDeal();
       if (!npc) return false;
 
       this.lastNegPhrase = clean;
@@ -779,14 +779,13 @@
       const priceMatch = clean.match(/(\d+)/);
       const agreedPrice = priceMatch ? Math.max(50, Number(priceMatch[1])) : 500;
 
-      // 1. Покупаем предмет у NPC ("Продай воду за 500")
+      // 1. Покупаем предмет у NPC ("Продай Пян-се за 500")
       if (isBuyFromNpc) {
         if (!npcItems.length) {
           say('Извини, у меня сейчас вообще ничего нет на продажу.');
           return true;
         }
 
-        // Ищем совпадение по корню слова (вода -> вод, смартфон -> смартфон и т.д.)
         const words = clean.split(/[^а-яa-z0-9-]+/).filter((w) => w.length >= 3);
         const matchedItem = npcItems.find((it) => {
           const itemLow = it.name.toLowerCase().replace(/ё/g, 'е');
@@ -882,7 +881,6 @@
         });
       }
 
-      // Независимый наблюдатель лога чата (работает параллельно со всеми модулями)
       const attachObserver = () => {
         const chatLog = document.getElementById('vl-chat-log');
         if (!chatLog) {
