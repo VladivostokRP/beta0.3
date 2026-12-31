@@ -86,7 +86,6 @@
         border: 1px solid rgba(74, 222, 128, 0.45);
       }
 
-      /* Сетка предложения: 6 колонок x 2 ряда (11 слотов + 1 слот денег в правом нижнем углу) */
       .vl-trade-offer-grid {
         display: grid;
         grid-template-columns: repeat(6, 1fr);
@@ -113,7 +112,6 @@
         background: rgba(32, 46, 72, 0.95);
       }
 
-      /* Специальный 12-й слот для передачи денег (₽) */
       .vl-tr-money-slot {
         position: relative;
         aspect-ratio: 1 / 1;
@@ -165,7 +163,6 @@
         font-size: 8.5px;
       }
 
-      /* Нижние кнопки: Подтвердить обмен / Отказаться */
       .vl-trade-actions {
         display: flex;
         align-items: center;
@@ -224,7 +221,6 @@
         color: #ffffff;
       }
 
-      /* Правая панель: Ваш инвентарь (5x5 с пагинацией 1/2) */
       .vl-trade-inv-panel {
         background: rgba(12, 19, 34, 0.96);
         border: 1.5px solid rgba(74, 168, 255, 0.32);
@@ -270,7 +266,6 @@
         color: #ffffff;
       }
 
-      /* Всплывающее окно ввода суммы денег в слот ₽ */
       .vl-trade-cash-modal {
         position: fixed;
         inset: 0;
@@ -333,7 +328,7 @@
   const VLTrade = {
     isOpen: false,
     partner: null,
-    invPage: 0, // 0 = слоты 0..24, 1 = слоты 25..49
+    invPage: 0,
 
     myOfferSlots: new Array(11).fill(null),
     myMoney: 0,
@@ -343,12 +338,14 @@
     partnerMoney: 0,
     partnerReady: false,
 
-    // Договорённость из чата: { type: 'buy_from_npc'|'sell_to_npc'|'barter', itemName, price }
     agreedDeal: null,
+    lastNegPhrase: '',
+    lastNegTime: 0,
 
     init() {
       injectTradeStyles();
       this.createDOM();
+      this.registerInspectInventoryCommand();
       this.bindEvents();
     },
 
@@ -362,7 +359,6 @@
       overlay.innerHTML = `<div class="vl-trade-wrap" id="vl-trade-wrap"></div>`;
       modalLayer.appendChild(overlay);
 
-      // Модальное окно ввода суммы денег в 12-й слот (₽)
       const cashModal = document.createElement('div');
       cashModal.className = 'vl-trade-cash-modal';
       cashModal.id = 'vl-trade-cash-modal';
@@ -420,7 +416,6 @@
       this.partnerReady = false;
       this.agreedDeal = opts.deal || null;
 
-      // Если предварительно договорились в чате с NPC — выставляем его часть предложения
       if (this.agreedDeal) {
         if (this.agreedDeal.type === 'buy_from_npc' && this.agreedDeal.npcItem) {
           this.partnerOfferSlots[0] = { ...this.agreedDeal.npcItem };
@@ -439,7 +434,6 @@
       }
     },
 
-    // Возврат всех выставленных предметов обратно в рюкзак при отмене обмена
     cancelTrade() {
       if (!this.isOpen) return;
       const slots = this.getPlayerSlotsArray();
@@ -463,20 +457,17 @@
       }
     },
 
-    // Автоматическая оценка предложения игрока со стороны NPC
     evaluateNpcReadiness() {
       const pHasItems = this.myOfferSlots.some(Boolean);
       const pHasMoney = this.myMoney > 0;
       const npcHasItems = this.partnerOfferSlots.some(Boolean);
       const npcHasMoney = this.partnerMoney > 0;
 
-      // 1. Если игрок просто передаёт деньги или предметы NPC (подарок / передача)
       if (!npcHasItems && !npcHasMoney) {
         this.partnerReady = pHasItems || pHasMoney;
         return;
       }
 
-      // 2. Если есть договорённость из чата
       if (this.agreedDeal) {
         if (this.agreedDeal.type === 'buy_from_npc') {
           this.partnerReady = this.myMoney >= this.agreedDeal.price;
@@ -485,20 +476,18 @@
         if (this.agreedDeal.type === 'sell_to_npc') {
           const targetLow = String(this.agreedDeal.itemName || '').toLowerCase();
           const hasAgreedItem = this.myOfferSlots.some(
-            (it) => it && it.name.toLowerCase().includes(targetLow)
+            (it) => it && (!targetLow || it.name.toLowerCase().includes(targetLow))
           );
           this.partnerReady = hasAgreedItem;
           return;
         }
       }
 
-      // 3. Произвольный бартер: NPC согласен, если игрок предложил равноценные деньги или предметы
       const npcValue = this.partnerMoney + this.partnerOfferSlots.filter(Boolean).length * 400;
       const playerValue = this.myMoney + this.myOfferSlots.filter(Boolean).length * 400;
       this.partnerReady = playerValue >= npcValue && (pHasItems || pHasMoney);
     },
 
-    // Перенос предмета из инвентаря в слот "Ваше предложение"
     moveInvToMyOffer(invIdx) {
       const slots = this.getPlayerSlotsArray();
       const item = slots[invIdx];
@@ -515,7 +504,6 @@
       this.render();
     },
 
-    // Возврат предмета из "Ваше предложение" обратно в инвентарь
     moveMyOfferToInv(offerIdx) {
       const item = this.myOfferSlots[offerIdx];
       if (!item) return;
@@ -576,7 +564,6 @@
         return;
       }
 
-      // Оба готовы — проводим атомарный обмен предметами и деньгами!
       this.executeCompletedTrade();
     },
 
@@ -585,17 +572,14 @@
       const npc = this.partner;
       if (!p || !npc) return;
 
-      // 1. Расчёт наличных
       p.cash = Math.max(0, (p.cash || 0) - this.myMoney + this.partnerMoney);
       npc.cash = Math.max(0, (npc.cash || 0) - this.partnerMoney + this.myMoney);
 
-      // 2. Передаём предметы игрока -> в инвентарь NPC
       if (!Array.isArray(npc.inventory)) npc.inventory = [];
       this.myOfferSlots.forEach((it) => {
         if (it) npc.inventory.push({ ...it });
       });
 
-      // 3. Передаём предметы NPC -> в инвентарь игрока (5x10)
       this.partnerOfferSlots.forEach((it) => {
         if (!it) return;
         if (Array.isArray(npc.inventory)) {
@@ -646,7 +630,6 @@
         : 'Игрок не передаёт деньги';
 
       wrap.innerHTML = `
-        <!-- ЛЕВАЯ КОЛОНКА: Ваше предложение + Предложение игрока + Кнопки -->
         <div class="vl-trade-left">
           <div class="vl-trade-box">
             <div class="vl-trade-box-head">
@@ -697,7 +680,6 @@
           </div>
         </div>
 
-        <!-- ПРАВАЯ КОЛОНКА: Ваш инвентарь (5x5 с пагинацией 1/2) -->
         <div class="vl-trade-inv-panel">
           <div class="vl-trade-box-head" style="margin-bottom:2px;">
             <div class="vl-trade-box-title">Ваш инвентарь</div>
@@ -720,7 +702,6 @@
         </div>
       `;
 
-      // Обработчики кликов по ячейкам и кнопкам
       wrap.querySelectorAll('[data-trinv]').forEach((el) => {
         el.onclick = () => this.moveInvToMyOffer(Number(el.dataset.trinv));
       });
@@ -743,53 +724,79 @@
       };
     },
 
-    // Обработка договорённостей с NPC в чате перед открытием меню обмена
+    findNearestNpcForDeal() {
+      if (window.VLRadial?.selectedTarget) return VLRadial.selectedTarget;
+      const npcs = window.VLCharacters?.npcs;
+      if (!Array.isArray(npcs) || !npcs.length) return null;
+      const p = window.VLCore?.player || { x: 0, y: 0 };
+      let nearest = null;
+      let minDist = 520;
+      npcs.forEach((n) => {
+        const d = Math.hypot((n.x || 0) - (p.x || 0), (n.y || 0) - (p.y || 0));
+        if (d <= minDist) {
+          minDist = d;
+          nearest = n;
+        }
+      });
+      return nearest;
+    },
+
     handleChatNegotiation(rawPhrase) {
       const clean = String(rawPhrase || '').toLowerCase().replace(/ё/g, 'е').trim();
       if (!clean) return false;
 
-      // Проверяем фразы о покупке, продаже или обмене
+      const now = Date.now();
+      if (this.lastNegPhrase === clean && now - this.lastNegTime < 650) return false;
+
+      const isAskItems = /\b(что у тебя есть|покажи товар|что продаешь|что есть с собой)\b/.test(clean);
       const isBuyFromNpc = /\b(продай|куплю у тебя|отдай)\b/.test(clean);
       const isSellToNpc = /\b(купи|возьми у меня|продам тебе)\b/.test(clean);
       const isBarter = /\b(давай обмен|го обмен|обменяемся|предлагаю обмен|торг)\b/.test(clean);
 
-      if (!isBuyFromNpc && !isSellToNpc && !isBarter) return false;
+      if (!isAskItems && !isBuyFromNpc && !isSellToNpc && !isBarter) return false;
 
-      // Находим адресата (по имени или ближайшего NPC)
-      let npc = null;
-      if (window.VLRadial?.selectedTarget) {
-        npc = VLRadial.selectedTarget;
-      } else if (window.VLCharacters?.npcs?.length) {
-        const p = window.VLCore?.player || { x: 0, y: 0 };
-        let minDist = 450;
-        VLCharacters.npcs.forEach((n) => {
-          const d = Math.hypot((n.x || 0) - (p.x || 0), (n.y || 0) - (p.y || 0));
-          if (d <= minDist) {
-            minDist = d;
-            npc = n;
-          }
-        });
-      }
+      const npc = this.findNearestNpcForDeal();
       if (!npc) return false;
+
+      this.lastNegPhrase = clean;
+      this.lastNegTime = now;
 
       const say = (msg) => {
         const speaker = npc.isMasked ? `Гражданин [${npc.id}]` : `${npc.name} [${npc.id}]`;
         if (window.VLChat) VLChat.addMessage(`${speaker} говорит: ${msg}`, '#F8FAFC');
       };
 
+      const npcItems = Array.isArray(npc.inventory) ? npc.inventory : [];
+      const itemsListStr = npcItems.length
+        ? npcItems.map((it) => `${it.name}${it.count > 1 ? ` (${it.count} шт.)` : ''}`).join(', ')
+        : 'ничего нет';
+
+      if (isAskItems) {
+        say(`У меня с собой: ${itemsListStr}. Наличных: ${(npc.cash || 0).toLocaleString('ru-RU')} ₽.`);
+        return true;
+      }
+
       const priceMatch = clean.match(/(\d+)/);
       const agreedPrice = priceMatch ? Math.max(50, Number(priceMatch[1])) : 500;
 
-      // Вариант 1: Покупаем предмет у NPC ("Продай воду за 500")
+      // 1. Покупаем предмет у NPC ("Продай воду за 500")
       if (isBuyFromNpc) {
-        const npcItems = Array.isArray(npc.inventory) ? npc.inventory : [];
         if (!npcItems.length) {
-          say('Извини, у меня сейчас ничего нет на продажу.');
+          say('Извини, у меня сейчас вообще ничего нет на продажу.');
           return true;
         }
-        const matchedItem = npcItems.find((it) =>
-          clean.includes(it.name.toLowerCase().split(' ')[0])
-        ) || npcItems[0];
+
+        // Ищем совпадение по корню слова (вода -> вод, смартфон -> смартфон и т.д.)
+        const words = clean.split(/[^а-яa-z0-9-]+/).filter((w) => w.length >= 3);
+        const matchedItem = npcItems.find((it) => {
+          const itemLow = it.name.toLowerCase().replace(/ё/g, 'е');
+          return words.some((w) => itemLow.includes(w.slice(0, Math.max(3, w.length - 1))));
+        });
+
+        if (!matchedItem) {
+          say(`Такого у меня нет. Могу продать: ${itemsListStr}.`);
+          return true;
+        }
 
         say(`Хорошо, продам тебе «${matchedItem.name}» за ${agreedPrice.toLocaleString('ru-RU')} ₽. Открываю обмен!`);
         setTimeout(() => {
@@ -805,21 +812,31 @@
         return true;
       }
 
-      // Вариант 2: Продаём свой предмет NPC ("Купи аптечку за 1000")
+      // 2. Продаём свой предмет NPC ("Купи пян-се за 400")
       if (isSellToNpc) {
         if ((npc.cash || 0) < agreedPrice) {
           say(`У меня с собой только ${(npc.cash || 0).toLocaleString('ru-RU')} ₽, на такую сумму не хватит.`);
           return true;
         }
-        const keywords = ['вод', 'энергетик', 'пян-се', 'аптечк', 'ремкомплект', 'смартфон', 'телефон', 'шапк', 'толстовк', 'штан', 'ботин'];
-        const foundWord = keywords.find((k) => clean.includes(k)) || '';
 
-        say(`Договорились, куплю за ${agreedPrice.toLocaleString('ru-RU')} ₽. Выставляй товар в обмен!`);
+        const mySlots = this.getPlayerSlotsArray().filter(Boolean);
+        const words = clean.split(/[^а-яa-z0-9-]+/).filter((w) => w.length >= 3);
+        const myMatched = mySlots.find((it) => {
+          const itemLow = it.name.toLowerCase().replace(/ё/g, 'е');
+          return words.some((w) => itemLow.includes(w.slice(0, Math.max(3, w.length - 1))));
+        });
+
+        if (!myMatched) {
+          say('У тебя в рюкзаке такого предмета нет. Выдай через /give или предложи то, что есть с собой.');
+          return true;
+        }
+
+        say(`Договорились, куплю «${myMatched.name}» за ${agreedPrice.toLocaleString('ru-RU')} ₽. Выставляй в обмен!`);
         setTimeout(() => {
           this.openWith(npc, {
             deal: {
               type: 'sell_to_npc',
-              itemName: foundWord,
+              itemName: myMatched.name,
               price: agreedPrice,
             },
           });
@@ -827,12 +844,32 @@
         return true;
       }
 
-      // Вариант 3: Произвольный обмен ("Давай обменяемся")
-      say('Давай посмотрим, что у тебя есть. Открываю меню обмена!');
+      // 3. Произвольный бартер ("Давай обменяемся")
+      say(`Давай посмотрим! У меня есть: ${itemsListStr}. Открываю меню обмена.`);
       setTimeout(() => {
         this.openWith(npc, { deal: { type: 'barter' } });
       }, 400);
       return true;
+    },
+
+    registerInspectInventoryCommand() {
+      if (!window.VLCommands || typeof VLCommands.register !== 'function') {
+        setTimeout(() => this.registerInspectInventoryCommand(), 100);
+        return;
+      }
+      VLCommands.register('/invlist', '[ID]', 'Показать список предметов в инвентаре персонажа по ID', (args, chat) => {
+        const targetId = Number(args[0] || 1);
+        const p = window.VLCore?.player;
+        if (targetId === 1) {
+          const items = this.getPlayerSlotsArray().filter(Boolean);
+          const str = items.length ? items.map((i) => `${i.name} (${i.count} шт.)`).join(', ') : 'пусто (вещи надеты на вас)';
+          return chat.addMessage(`[Инвентарь ID 1] Наличные: ${p?.cash || 0} ₽ | Рюкзак: ${str}`, '#38BDF8');
+        }
+        const npc = (window.VLCharacters?.npcs || []).find((n) => Number(n.id) === targetId);
+        if (!npc) return chat.addMessage(`[Система] Персонаж с ID ${targetId} не найден.`, '#EF4444');
+        const str = npc.inventory?.length ? npc.inventory.map((i) => `${i.name} (${i.count} шт.)`).join(', ') : 'пусто';
+        chat.addMessage(`[Инвентарь ${npc.name} ID ${npc.id}] Наличные: ${npc.cash} ₽ | Рюкзак: ${str}`, '#38BDF8');
+      });
     },
 
     bindEvents() {
@@ -845,26 +882,33 @@
         });
       }
 
-      // Перехватываем реплики в чате для договорённости о сделке
-      const hookChat = () => {
-        if (!window.VLChat || typeof VLChat.addMessage !== 'function' || VLChat.addMessage._tradeHooked) return;
-        const origAdd = VLChat.addMessage.bind(VLChat);
-        const wrapped = (text, color) => {
-          const res = origAdd(text, color);
-          if (typeof text === 'string' && text.includes('говорит:')) {
-            const idx = text.indexOf('говорит:');
-            const speaker = text.slice(0, idx);
-            const phrase = text.slice(idx + 8).trim();
-            if (phrase && !/\[ID\s*1\d\d+\]/i.test(speaker)) {
-              setTimeout(() => this.handleChatNegotiation(phrase), 150);
-            }
-          }
-          return res;
-        };
-        wrapped._tradeHooked = true;
-        VLChat.addMessage = wrapped;
+      // Независимый наблюдатель лога чата (работает параллельно со всеми модулями)
+      const attachObserver = () => {
+        const chatLog = document.getElementById('vl-chat-log');
+        if (!chatLog) {
+          setTimeout(attachObserver, 120);
+          return;
+        }
+        if (chatLog._tradeObs) return;
+        chatLog._tradeObs = true;
+
+        const obs = new MutationObserver((mutations) => {
+          mutations.forEach((mut) => {
+            mut.addedNodes.forEach((node) => {
+              const txt = (node.textContent || '').trim();
+              const idx = txt.indexOf('говорит:');
+              if (idx === -1) return;
+              const speaker = txt.slice(0, idx);
+              const phrase = txt.slice(idx + 8).trim();
+              if (phrase && !/\[ID\s*1\d\d+\]/i.test(speaker)) {
+                setTimeout(() => this.handleChatNegotiation(phrase), 120);
+              }
+            });
+          });
+        });
+        obs.observe(chatLog, { childList: true });
       };
-      setInterval(hookChat, 350);
+      attachObserver();
 
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Escape' && this.isOpen) {
