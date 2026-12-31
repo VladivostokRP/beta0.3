@@ -112,13 +112,14 @@
     towerX: -3220,
     palaceX: -2520,
 
+    // Зебры разнесены по бокам площади (-3620 и -1820), чтобы вход в Правительство (-2520) и Автопарк были полностью свободны
     layout: {
       wallBaseY: -240,
       topSidewalkY1: -130,
       topSidewalkY2: -80,
       botSidewalkY1: 320,
       botSidewalkY2: 460,
-      crosswalks: [-3380, -2520, -1820],
+      crosswalks: [-3620, -1820],
     },
 
     door1Pos: { x: -2520 - 95, y: -222 },
@@ -153,8 +154,7 @@
       if (window.VLKremlinTraffic) {
         VLKremlinTraffic.init(this.xStart, this.xEnd, this.layout);
       }
-      this.hookRenderPipeline();
-      this.hookMinimap();
+      this.hookMainBackgroundLayer();
       this.bindEvents();
     },
 
@@ -199,124 +199,42 @@
       reg();
     },
 
-    hookRenderPipeline() {
-      let frameCounter = 0;
-      let drawnFrame = -1;
-
-      if (window.VLBus) {
-        VLBus.on('render:frame', () => { frameCounter++; });
-      }
-
-      const drawOncePerFrame = (ctx) => {
-        if (!ctx || drawnFrame === frameCounter) return;
-        drawnFrame = frameCounter;
-        const dpr = window.devicePixelRatio || 1;
-        const viewW = ctx.canvas ? ctx.canvas.width / dpr : window.innerWidth;
-        const viewH = ctx.canvas ? ctx.canvas.height / dpr : window.innerHeight;
-        VLKremlinGov.renderCompleteDistrict(ctx, viewW, viewH);
-      };
-
-      const tryHookRenderer = () => {
-        const cr = window.VLCharacterRenderer;
-        if (cr && !cr._kremlinHooked) {
-          cr._kremlinHooked = true;
-          ['drawCharacter', 'drawSideProfile', 'render'].forEach((fnName) => {
-            if (typeof cr[fnName] === 'function') {
-              const origFn = cr[fnName].bind(cr);
-              cr[fnName] = function (ctx, ...args) {
-                drawOncePerFrame(ctx);
-                return origFn(ctx, ...args);
-              };
-            }
-          });
-        } else if (!cr) {
-          setTimeout(tryHookRenderer, 40);
-        }
-      };
-
+    // ЕДИНСТВЕННЫЙ ЧИСТЫЙ СЛОЙ В ОСНОВНОМ ФОНЕ:
+    // Перехватываем VLWorld.render (именно там рисуется основной фон мира до VLDepthWorld, где находятся игрок, машины и боты),
+    // полностью заменяем старый фон на Кремлёвское небо, Кремль, площадь, 8-полосную трассу, светофоры и трафик.
+    // Никакого второго хука на VLCharacterRenderer — поэтому ноль миганий и игрок всегда сверху!
+    hookMainBackgroundLayer() {
       const tryHookWorld = () => {
-        if (window.VLWorld && typeof VLWorld.render === 'function' && !VLWorld.render._kremlinFallbackHooked) {
-          VLWorld.render._kremlinFallbackHooked = true;
-          const prevWorld = VLWorld.render.bind(VLWorld);
-          VLWorld.render = function (ctx, ...args) {
-            prevWorld(ctx, ...args);
-            drawOncePerFrame(ctx);
-          };
-        } else if (!window.VLWorld) {
+        if (!window.VLWorld || typeof VLWorld.render !== 'function') {
           setTimeout(tryHookWorld, 40);
+          return;
         }
-      };
+        if (VLWorld.render._kremlinCleanBackgroundHooked) return;
+        VLWorld.render._kremlinCleanBackgroundHooked = true;
 
-      tryHookRenderer();
-      tryHookWorld();
-    },
+        const origWorldRender = VLWorld.render.bind(VLWorld);
+        VLWorld.render = function (ctx, ...args) {
+          const p = VLKremlinGov.getPlayer();
+          const camX = window.VLCore?.camera?.x ?? (p ? p.x : 0);
+          const dpr = window.devicePixelRatio || 1;
+          const viewW = ctx && ctx.canvas ? ctx.canvas.width / dpr : window.innerWidth;
+          const viewH = ctx && ctx.canvas ? ctx.canvas.height / dpr : window.innerHeight;
 
-    hookMinimap() {
-      const drawMiniOverlay = () => {
-        const p = this.getPlayer();
-        const minimapCanvas = document.querySelector('#minimap-canvas, canvas[id*="minimap"], .minimap canvas');
-        if (p && p.x >= this.xStart && p.x <= this.xEnd) {
-          document.querySelectorAll('div, span').forEach((el) => {
-            if (el.children.length === 0 && el.textContent && el.textContent.trim() === 'Набережная проспекта') {
-              el.textContent = 'Кремль (Правительство)';
-            }
-          });
-
-          if (minimapCanvas) {
-            const mctx = minimapCanvas.getContext('2d');
-            if (mctx) {
-              const mw = minimapCanvas.width;
-              const mh = minimapCanvas.height;
-              const scale = 0.12;
-              const cx = mw * 0.5;
-              const cy = mh * 0.5;
-
-              mctx.save();
-              mctx.fillStyle = '#0c1526';
-              mctx.fillRect(0, 0, mw, mh);
-
-              const toMX = (wx) => cx + (wx - p.x) * scale;
-              const toMY = (wy) => cy + (wy - p.y) * scale;
-
-              mctx.fillStyle = '#334155';
-              mctx.fillRect(toMX(this.xStart), toMY(this.layout.wallBaseY), (this.xEnd - this.xStart) * scale, (this.layout.topSidewalkY2 - this.layout.wallBaseY) * scale);
-
-              mctx.fillStyle = '#1e293b';
-              mctx.fillRect(toMX(this.xStart), toMY(this.layout.topSidewalkY2), (this.xEnd - this.xStart) * scale, (this.layout.botSidewalkY1 - this.layout.topSidewalkY2) * scale);
-
-              const midRoadY = toMY((this.layout.topSidewalkY2 + this.layout.botSidewalkY1) * 0.5);
-              mctx.strokeStyle = '#facc15';
-              mctx.lineWidth = 1;
-              mctx.beginPath();
-              mctx.moveTo(0, midRoadY);
-              mctx.lineTo(mw, midRoadY);
-              mctx.stroke();
-
-              mctx.fillStyle = '#dc2626';
-              mctx.fillRect(toMX(this.xStart), toMY(this.layout.wallBaseY - 12), (this.xEnd - this.xStart) * scale, 5);
-              mctx.fillRect(toMX(this.towerX) - 7, toMY(this.layout.wallBaseY - 18), 14, 14);
-
-              mctx.fillStyle = '#eab308';
-              mctx.fillRect(toMX(this.palaceX - 220), toMY(this.layout.wallBaseY - 22), 440 * scale, 18);
-
-              if (window.VLKremlinTraffic?.cars) {
-                mctx.fillStyle = '#38bdf8';
-                VLKremlinTraffic.cars.forEach((c) => {
-                  mctx.fillRect(toMX(c.x) - 2, toMY(c.y) - 1.5, 4, 3);
-                });
-              }
-
-              mctx.fillStyle = '#ffffff';
-              mctx.beginPath();
-              mctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
-              mctx.fill();
-              mctx.restore();
-            }
+          // Если камера целиком внутри района Кремль — рисуем сразу наш основной фон без старого фона под ним!
+          if (ctx && camX - viewW * 0.5 >= VLKremlinGov.xStart && camX + viewW * 0.5 <= VLKremlinGov.xEnd) {
+            VLKremlinGov.renderCompleteDistrict(ctx, viewW, viewH, true);
+            return;
           }
-        }
-        requestAnimationFrame(drawMiniOverlay);
+
+          // На стыке районов сначала рисуем соседний район, а затем наш участок Кремля поверх его половины
+          origWorldRender(ctx, ...args);
+          if (ctx && camX + viewW >= VLKremlinGov.xStart && camX - viewW <= VLKremlinGov.xEnd) {
+            VLKremlinGov.renderCompleteDistrict(ctx, viewW, viewH, false);
+          }
+        };
       };
-      requestAnimationFrame(drawMiniOverlay);
+
+      tryHookWorld();
     },
 
     worldToScreenY(wy, viewH) {
@@ -325,14 +243,37 @@
       return Math.round(wy - camY + viewH * 0.52);
     },
 
-    renderCompleteDistrict(ctx, viewW, viewH) {
+    drawKremlinSky(ctx, sx1, sx2, horizonSY) {
+      const w = sx2 - sx1;
+      if (w <= 0 || horizonSY <= 0) return;
+
+      ctx.save();
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonSY);
+      skyGrad.addColorStop(0, '#1e3a8a');
+      skyGrad.addColorStop(0.55, '#3b82f6');
+      skyGrad.addColorStop(1, '#93c5fd');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(sx1, 0, w, horizonSY + 12);
+
+      // Мягкие облака над Кремлём (никаких старых серых небоскрёбов!)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      const drift = (Date.now() * 0.008) % 900;
+      for (let cx = sx1 - 300 + drift; cx < sx2 + 300; cx += 450) {
+        ctx.beginPath();
+        ctx.ellipse(cx, horizonSY * 0.35, 85, 20, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx + 55, horizonSY * 0.38, 65, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+
+    renderCompleteDistrict(ctx, viewW, viewH, isFullScreen) {
       const p = this.getPlayer();
       const camX = window.VLCore?.camera?.x ?? (p ? p.x : 0);
 
-      if (camX + viewW < this.xStart || camX - viewW > this.xEnd) return;
-
+      // Жёстко удерживаем игрока перед Кремлёвской стеной (он не может зайти за стену или на небо!)
       if (p && !this.inInterior && p.x >= this.xStart && p.x <= this.xEnd) {
-        if (p.y < this.layout.wallBaseY + 8) p.y = this.layout.wallBaseY + 8;
+        if (p.y < this.layout.wallBaseY + 12) p.y = this.layout.wallBaseY + 12;
         if (p.y > this.layout.botSidewalkY2 - 14) p.y = this.layout.botSidewalkY2 - 14;
       }
 
@@ -344,11 +285,18 @@
       const toScreenX = (wx) => Math.round(wx - camX + viewW * 0.5);
       const toScreenY = (wy) => this.worldToScreenY(wy, viewH);
 
+      const sx1 = isFullScreen ? 0 : Math.max(0, toScreenX(this.xStart));
+      const sx2 = isFullScreen ? viewW : Math.min(viewW, toScreenX(this.xEnd));
+      const baseSY = toScreenY(this.layout.wallBaseY);
+
+      // 1. Чистое Кремлёвское небо до самой линии стены (убираем небоскрёбы старого фона)
+      this.drawKremlinSky(ctx, sx1, sx2, Math.max(0, baseSY));
+
+      // 2. Площадь, тротуары, широкая 8-полосная трасса и нижний бульвар-тротуар
       if (window.VLKremlinArch) {
         VLKremlinArch.drawAvenueAndSquare(ctx, toScreenX, toScreenY, this.xStart, this.xEnd, this.layout, viewH + 400);
 
-        const baseSY = toScreenY(this.layout.wallBaseY);
-
+        // 3. Кремлёвская стена, Спасская башня с курантами и голубые ели
         VLKremlinArch.drawWallSegment(ctx, toScreenX(this.xStart + 10), toScreenX(this.towerX - 52), baseSY, 112);
         VLKremlinArch.drawWallSegment(ctx, toScreenX(this.towerX + 52), toScreenX(this.palaceX - 226), baseSY, 112);
         VLKremlinArch.drawWallSegment(ctx, toScreenX(this.palaceX + 226), toScreenX(this.xEnd - 10), baseSY, 112);
@@ -359,12 +307,14 @@
           VLKremlinArch.drawBlueSpruce(ctx, toScreenX(ex), baseSY + 4, idx % 2 === 0 ? 1.02 : 0.9);
         });
 
-        [-3650, -3450, -3050, -2850, -2300, -2050, -1750].forEach((lx) => {
+        // 4. Парадные фонари, вазоны с цветами и лавочки на нижнем тротуаре
+        [-3850, -3420, -3050, -2850, -2300, -2050, -1650].forEach((lx) => {
           VLKremlinArch.drawKremlinLantern(ctx, toScreenX(lx), toScreenY(-136));
           VLKremlinArch.drawFlowerUrn(ctx, toScreenX(lx + 44), toScreenY(-135));
           VLKremlinArch.drawBench(ctx, toScreenX(lx + 110), toScreenY(355));
         });
 
+        // 5. Дворец Правительства РФ с 2 дверями
         const px = p ? p.x : 0;
         const py = p ? p.y : 0;
         const distDoor1 = Math.hypot(px - this.door1Pos.x, py - this.door1Pos.y);
@@ -373,6 +323,7 @@
         VLKremlinArch.drawGovernmentPalace(ctx, toScreenX(this.palaceX), baseSY, this.door1OpenRatio);
       }
 
+      // 6. Красный маркер служебного автопарка у второй двери
       const mx = toScreenX(this.fleetMarkerPos.x);
       const my = toScreenY(this.fleetMarkerPos.y);
       const pulse = 0.78 + Math.sin(Date.now() * 0.006) * 0.22;
@@ -400,6 +351,7 @@
       ctx.fillText('АВТОПАРК', mx, my - 12);
       ctx.restore();
 
+      // 7. Рабочие светофоры, живой 8-полосный трафик и пешеходы (рисуются на основном фоне, а игрок и его авто — поверх!)
       if (window.VLKremlinTraffic) {
         VLKremlinTraffic.init(this.xStart, this.xEnd, this.layout);
         VLKremlinTraffic.render(ctx, toScreenX, toScreenY, viewW, this.layout);
@@ -582,6 +534,14 @@
       const hint = document.getElementById('vl-krem-hint');
       const p = this.getPlayer();
       if (!hint || !p) return;
+
+      if (p.x >= this.xStart && p.x <= this.xEnd) {
+        document.querySelectorAll('div, span').forEach((el) => {
+          if (el.children.length === 0 && el.textContent && el.textContent.trim() === 'Набережная проспекта') {
+            el.textContent = 'Кремль (Правительство)';
+          }
+        });
+      }
 
       if (this.inInterior) {
         if (p.y > 120) {
