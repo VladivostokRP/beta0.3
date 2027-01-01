@@ -18,17 +18,10 @@
         opacity: 0;
         transition: opacity 0.35s ease;
       }
-      .vl-chimes-overlay.open {
-        display: block;
-      }
-      .vl-chimes-overlay.visible {
-        opacity: 1;
-      }
-      .vl-chimes-canvas {
-        width: 100%;
-        height: 100%;
-        display: block;
-      }
+      .vl-chimes-overlay.open { display: block; }
+      .vl-chimes-overlay.visible { opacity: 1; }
+      .vl-chimes-canvas { width: 100%; height: 100%; display: block; }
+
       .vl-chimes-close-btn {
         position: absolute;
         top: 18px;
@@ -45,9 +38,8 @@
         cursor: pointer;
         backdrop-filter: blur(5px);
       }
-      .vl-chimes-close-btn:hover {
-        background: rgba(185, 28, 28, 0.88);
-      }
+      .vl-chimes-close-btn:hover { background: rgba(185, 28, 28, 0.88); }
+
       .vl-chimes-strike-badge {
         position: absolute;
         bottom: 26px;
@@ -75,13 +67,12 @@
     chimesRaf: null,
     chimesAudio: null,
     chimesStartTs: 0,
-    chimesAudioStarted: false,
     starsCache: null,
 
     init() {
       injectChimesStyles();
       this.createChimesDOM();
-      this.hookWorldAtmosphereAndSnow();
+      this.hookWorldAtmosphereLightsAndSnow();
       this.bindEvents();
     },
 
@@ -98,6 +89,8 @@
       document.getElementById('vl-chimes-close').onclick = () => this.stopGlobalChimes();
     },
 
+    // Синхронизировано 1-в-1 с аудиофайлом sounds/kuranti.mp3 (43 сек):
+    // 00:00-00:02 пауза -> 12 ударов с шагом 3.35 сек (02s, 5.35s, 8.7s ... 38.85s) -> автозакрытие на 43.0s
     startGlobalChimes() {
       if (window.VLGovFaction?.isOpen) VLGovFaction.close();
       if (window.VLChat?.isOpen) VLChat.close();
@@ -120,7 +113,6 @@
 
       this.chimesOpen = true;
       this.chimesStartTs = performance.now();
-      this.chimesAudioStarted = false;
 
       if (this.chimesAudio) {
         this.chimesAudio.pause();
@@ -128,46 +120,52 @@
       }
       this.chimesAudio = new Audio('sounds/kuranti.mp3');
       this.chimesAudio.volume = 0.95;
+      this.chimesAudio.onended = () => {
+        if (this.chimesOpen) this.stopGlobalChimes();
+      };
+      this.chimesAudio.play().catch(() => {});
 
-      // Пауза 2.0 сек на позиции XII, затем ровно 13 секундных ударов (1..13) и автозакрытие
-      const pauseSec = 2.0;
-      const totalStrikes = 13;
+      const firstStrikeSec = 2.0;
+      const strikeInterval = 3.35;
+      const totalStrikes = 12;
+      const totalTrackSec = 43.2;
 
       const renderFrame = (now) => {
         if (!this.chimesOpen) return;
         const W = (canvas.width = window.innerWidth);
         const H = (canvas.height = window.innerHeight);
         const ctx = canvas.getContext('2d');
-        const elapsed = (now - this.chimesStartTs) / 1000;
 
-        if (elapsed >= pauseSec && !this.chimesAudioStarted) {
-          this.chimesAudioStarted = true;
-          this.chimesAudio.play().catch(() => {});
-        }
+        // Берём точное текущее время аудиодорожки (если играет) или таймер
+        const audioTime = (this.chimesAudio && !this.chimesAudio.paused && this.chimesAudio.currentTime > 0)
+          ? this.chimesAudio.currentTime
+          : (now - this.chimesStartTs) / 1000;
 
-        const activeSec = Math.max(0, elapsed - pauseSec);
-        const currentStrike = elapsed < pauseSec ? 0 : Math.min(totalStrikes, Math.floor(activeSec) + 1);
-
-        // Автоматическое закрытие сразу после завершения 13-го удара (13-я секунда + 0.8 сек затухания)
-        if (elapsed >= pauseSec + totalStrikes + 0.8) {
+        if (audioTime >= totalTrackSec) {
           this.stopGlobalChimes();
           return;
         }
 
+        const activeSec = Math.max(0, audioTime - firstStrikeSec);
+        const strikeIndex = audioTime < firstStrikeSec
+          ? 0
+          : Math.min(totalStrikes, Math.floor(activeSec / strikeInterval) + 1);
+
+        const timeSinceStrike = strikeIndex > 0
+          ? activeSec - (strikeIndex - 1) * strikeInterval
+          : 99;
+        const bellPulse = strikeIndex > 0 ? Math.exp(-timeSinceStrike * 1.45) : 0;
+
         const badge = document.getElementById('vl-chimes-badge');
         if (badge) {
-          if (currentStrike === 0) {
-            badge.textContent = 'СПАССКАЯ БАШНЯ • МОСКОВСКИЙ КРЕМЛЬ';
+          if (strikeIndex === 0) {
+            badge.textContent = 'СПАССКАЯ БАШНЯ • МОСКОВСКИЙ КРЕМЛЬ • 23:59:58';
           } else {
-            badge.textContent = 'БОЙ КРЕМЛЁВСКИХ КУРАНТОВ • УДАР ' + currentStrike + ' ИЗ 13';
+            badge.textContent = 'БОЙ КРЕМЛЁВСКИХ КУРАНТОВ • УДАР ' + strikeIndex + ' ИЗ ' + totalStrikes;
           }
         }
 
-        // Импульс вибрации колокола при каждом из 13 ударов
-        const strikeFrac = activeSec - Math.floor(activeSec);
-        const bellPulse = currentStrike > 0 ? Math.exp(-strikeFrac * 4.5) : 0;
-
-        this.drawHighDetailKremlinClockwork(ctx, W, H, elapsed, activeSec, bellPulse);
+        this.drawHighDetailKremlinClockwork(ctx, W, H, audioTime, activeSec, bellPulse);
         this.chimesRaf = requestAnimationFrame(renderFrame);
       };
 
@@ -191,9 +189,7 @@
       }
     },
 
-    // Детализированная Спасская башня Кремля (120+ элементов, тени, объёмная кладка, барельефы, золотые стрелки, БЕЗ снегопада)
     drawHighDetailKremlinClockwork(ctx, W, H, elapsed, activeSec, bellPulse) {
-      // 1. Ночное глубокое небо с атмосферным градиентом и звёздами
       const sky = ctx.createLinearGradient(0, 0, 0, H);
       sky.addColorStop(0, '#020614');
       sky.addColorStop(0.5, '#07122b');
@@ -201,7 +197,6 @@
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, W, H);
 
-      // Звёзды на фоне неба по краям от башни
       for (let i = 0; i < 65; i++) {
         const sx = ((i * 197) % 1000) / 1000 * W;
         const sy = ((i * 353) % 1000) / 1000 * H * 0.78;
@@ -218,7 +213,6 @@
       const towerW = dialR * 2.52;
       const towerLeft = cx - towerW * 0.5;
 
-      // 2. Тень от башни и объёмная кирпичная кладка Спасской башни
       ctx.save();
       ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
       ctx.shadowBlur = 45;
@@ -234,7 +228,6 @@
       ctx.fillRect(towerLeft, 0, towerW, H);
       ctx.restore();
 
-      // Детализированная кирпичная кладка с перевязкой швов (десятки рядов)
       const brickH = 11;
       const brickW = 26;
       for (let row = 0, by = 0; by < H; row++, by += brickH) {
@@ -251,7 +244,6 @@
         }
       }
 
-      // 3. Боковые пилястры, белокаменные карнизы, кокошники и башенки с золотыми шпилями
       const pillarW = 24;
       [-towerW * 0.5 - 6, towerW * 0.5 - pillarW + 6].forEach((pxOff) => {
         const px = cx + pxOff;
@@ -262,13 +254,11 @@
         ctx.fillStyle = pGrad;
         ctx.fillRect(px, cy - dialR * 1.35, pillarW, dialR * 2.8);
 
-        // Вертикальные каннелюры на пилястрах
         ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
         ctx.fillRect(px + 6, cy - dialR * 1.3, 2, dialR * 2.7);
         ctx.fillRect(px + 12, cy - dialR * 1.3, 2, dialR * 2.7);
         ctx.fillRect(px + 18, cy - dialR * 1.3, 2, dialR * 2.7);
 
-        // Шатровые башенки с золотыми шпилями и звёздами
         const spireBaseY = cy - dialR * 1.35;
         ctx.fillStyle = '#0f3d2e';
         ctx.beginPath();
@@ -278,19 +268,16 @@
         ctx.closePath();
         ctx.fill();
 
-        // Золотые рёбра шатра
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Золотой шар и шпиль
         ctx.fillStyle = '#fde047';
         ctx.beginPath();
         ctx.arc(px + pillarW * 0.5, spireBaseY - dialR * 0.51, 5.5, 0, Math.PI * 2);
         ctx.fill();
       });
 
-      // Верхний и нижний белокаменные резные карнизы с тенью
       [cy - dialR * 1.32, cy + dialR * 1.24].forEach((ky) => {
         ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
         ctx.fillRect(towerLeft - 14, ky + 6, towerW + 28, 18);
@@ -302,14 +289,12 @@
         ctx.fillStyle = kGrad;
         ctx.fillRect(towerLeft - 14, ky, towerW + 28, 18);
 
-        // Зубчики (сухарики) вдоль карниза
         ctx.fillStyle = '#475569';
         for (let dx = towerLeft - 8; dx < towerLeft + towerW + 8; dx += 14) {
           ctx.fillRect(dx, ky + 13, 7, 5);
         }
       });
 
-      // Ряд белокаменных кокошников над циферблатом
       const kokCount = 7;
       const kokSpan = towerW * 0.92;
       const kokStep = kokSpan / kokCount;
@@ -347,7 +332,6 @@
       ctx.fill();
       ctx.restore();
 
-      // Декоративные заклёпки и звенья на золотом ободе (24 элемента)
       for (let b = 0; b < 24; b++) {
         const ba = (b / 24) * Math.PI * 2;
         const bx = cx + Math.cos(ba) * dialR * 1.075;
@@ -361,8 +345,7 @@
         ctx.stroke();
       }
 
-      // Глубокий чёрно-графитовый циферблат с лёгкой подсветкой при каждом ударе колокола
-      const glowAlpha = 0.08 + bellPulse * 0.22;
+      const glowAlpha = 0.08 + bellPulse * 0.24;
       const dialGrad = ctx.createRadialGradient(cx - dialR * 0.22, cy - dialR * 0.22, dialR * 0.05, cx, cy, dialR);
       dialGrad.addColorStop(0, '#27231d');
       dialGrad.addColorStop(0.65, '#11100e');
@@ -372,14 +355,12 @@
       ctx.arc(cx, cy, dialR, 0, Math.PI * 2);
       ctx.fill();
 
-      // Золотое свечение по краю циферблата в такт ударам колокола
       ctx.strokeStyle = 'rgba(250, 204, 21, ' + glowAlpha.toFixed(2) + ')';
-      ctx.lineWidth = 8 + bellPulse * 10;
+      ctx.lineWidth = 8 + bellPulse * 11;
       ctx.beginPath();
       ctx.arc(cx, cy, dialR * 0.96, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Внутренний золотой обод минутной шкалы и 60 делений
       ctx.strokeStyle = '#eab308';
       ctx.lineWidth = 2.6;
       ctx.beginPath();
@@ -405,7 +386,6 @@
         ctx.stroke();
       }
 
-      // Объёмные золотые римские цифры I–XII с тенью
       const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
       ctx.font = 'bold ' + Math.round(dialR * 0.165) + 'px "Times New Roman", serif';
       ctx.textAlign = 'center';
@@ -426,7 +406,6 @@
         ctx.restore();
       });
 
-      // Центральный золотой медальон с лучами
       ctx.strokeStyle = 'rgba(250, 204, 21, 0.25)';
       ctx.lineWidth = 1.2;
       for (let r = 0; r < 12; r++) {
@@ -437,13 +416,8 @@
         ctx.stroke();
       }
 
-      // 5. Объёмные 3D-стрелки курантов (стартуют от XII, затем идут ровно 13 секундных ударов)
-      const wholeSec = Math.floor(activeSec);
-      const subSec = activeSec - wholeSec;
-      const tickStep = Math.min(1, subSec * 7.5);
-      const smoothSec = wholeSec + (1 - Math.pow(1 - tickStep, 3));
-
-      const secAngle = (smoothSec / 60) * Math.PI * 2 - Math.PI / 2;
+      // 5. Объёмные 3D-стрелки (плавный ход в такт 12 ударам kuranti.mp3 от XII)
+      const secAngle = (activeSec / 60) * Math.PI * 2 - Math.PI / 2;
       const minAngle = (activeSec / 3600) * Math.PI * 2 - Math.PI / 2;
       const hourAngle = (activeSec / 43200) * Math.PI * 2 - Math.PI / 2;
 
@@ -452,7 +426,6 @@
         ctx.translate(cx, cy);
         ctx.rotate(angle);
 
-        // Тень стрелки на циферблате
         ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
         ctx.beginPath();
         ctx.moveTo(-length * 0.16 + 4, -halfW + 5);
@@ -461,7 +434,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Верхняя грань стрелки
         ctx.fillStyle = lightCol;
         ctx.beginPath();
         ctx.moveTo(-length * 0.16, -halfW);
@@ -470,7 +442,6 @@
         ctx.closePath();
         ctx.fill();
 
-        // Нижняя грань стрелки
         ctx.fillStyle = darkCol;
         ctx.beginPath();
         ctx.moveTo(-length * 0.16, 0);
@@ -486,7 +457,6 @@
       draw3DHand(minAngle, dialR * 0.78, 5.2, '#fef9c3', '#ca8a04');
       draw3DHand(secAngle, dialR * 0.85, 2.2, '#fde047', '#eab308');
 
-      // Центральная золотая розетка с объёмным бликом
       const hubGrad = ctx.createRadialGradient(cx - 3, cy - 3, 2, cx, cy, 13);
       hubGrad.addColorStop(0, '#fef9c3');
       hubGrad.addColorStop(0.55, '#eab308');
@@ -501,18 +471,34 @@
     },
 
     // =========================================================================
-    // НОЧНОЕ ЗВЁЗДНОЕ НЕБО С ЛУНОЙ И ЗИМНИЙ СНЕЖНЫЙ ПОКРОВ НА ДОРОГАХ/ТРОТУАРАХ
+    // РАССВЕТ, ЗАКАТ, ГЛУБОКАЯ НОЧЬ, ЛУНА НА НЕБЕ И ЯРКИЕ ФОНАРИ / СВЕТОФОРЫ
     // =========================================================================
-    getNightFactor() {
+    getTimeOfDay() {
       const st = window.VLTime?.getState ? VLTime.getState() : null;
-      if (!st) return 0;
-      const h = Number(st.hours) || 0;
-      const m = Number(st.minutes) || 0;
-      const t = h + m / 60;
-      if (t >= 21 || t < 5) return 1;
-      if (t >= 19 && t < 21) return (t - 19) / 2;
-      if (t >= 5 && t < 7) return 1 - (t - 5) / 2;
+      if (!st) return 12;
+      return (Number(st.hours) || 0) + (Number(st.minutes) || 0) / 60;
+    },
+
+    getNightFactor() {
+      const t = this.getTimeOfDay();
+      if (t >= 21.0 || t < 5.0) return 1;
+      if (t >= 19.0 && t < 21.0) return (t - 19.0) / 2.0;
+      if (t >= 5.0 && t < 7.0) return 1 - (t - 5.0) / 2.0;
       return 0;
+    },
+
+    // Рассвет (05:00 - 07:30) и Закат (18:30 - 21:00)
+    getTwilightState() {
+      const t = this.getTimeOfDay();
+      if (t >= 5.0 && t <= 7.5) {
+        const p = 1 - Math.abs(t - 6.25) / 1.25;
+        return { kind: 'sunrise', strength: Math.max(0, p) };
+      }
+      if (t >= 18.5 && t <= 21.0) {
+        const p = 1 - Math.abs(t - 19.75) / 1.25;
+        return { kind: 'sunset', strength: Math.max(0, p) };
+      }
+      return { kind: 'none', strength: 0 };
     },
 
     isSnowWeatherActive() {
@@ -526,7 +512,7 @@
       return w.includes('снег') || w.includes('snow') || w.includes('метель');
     },
 
-    hookWorldAtmosphereAndSnow() {
+    hookWorldAtmosphereLightsAndSnow() {
       const bind = () => {
         if (!window.VLBus) {
           setTimeout(bind, 60);
@@ -536,10 +522,10 @@
         this._atmoBound = true;
 
         if (!this.starsCache) {
-          this.starsCache = Array.from({ length: 110 }, (_, idx) => ({
+          this.starsCache = Array.from({ length: 120 }, (_, idx) => ({
             rx: ((idx * 271 + 43) % 1000) / 1000,
             ry: ((idx * 419 + 97) % 1000) / 1000,
-            r: idx % 4 === 0 ? 1.7 : 1.0,
+            r: idx % 4 === 0 ? 1.6 : 0.95,
             phase: idx * 0.7,
           }));
         }
@@ -547,35 +533,121 @@
         VLBus.on('world:rendered', ({ ctx, width, height, camX, camY, anchorScreenY }) => {
           if (!ctx) return;
 
-          // 1. Ночное небо: звёзды и реалистичная Луна с кратерами вместо солнца
+          const p = window.VLCharacters?.player || window.VLCore?.player;
+          const cx = Number.isFinite(camX) ? camX : (p?.x || 0);
+          const cy = Number.isFinite(camY) ? camY : (p?.y || 0);
+          const aY = Number.isFinite(anchorScreenY) ? anchorScreenY : Math.round(height * 0.56);
+
           const night = this.getNightFactor();
-          if (night > 0.05) {
+          const twilight = this.getTwilightState();
+
+          // 1. Зимний снежный покров на дорогах и обочинах при погоде «Снег»
+          if (this.isSnowWeatherActive()) {
             ctx.save();
-            // Звёзды в верхней части экрана
-            const skyLimit = height * 0.36;
+            ctx.fillStyle = 'rgba(226, 238, 255, 0.22)';
+            ctx.fillRect(0, height * 0.34, width, height * 0.66);
+
+            const tile = 140;
+            const startWX = Math.floor((cx - width * 0.6) / tile) * tile;
+            const endWX = cx + width * 0.6;
+            const startWY = Math.floor((cy - height * 0.5) / tile) * tile;
+            const endWY = cy + height * 0.6;
+
+            for (let wy = startWY; wy <= endWY; wy += tile) {
+              for (let wx = startWX; wx <= endWX; wx += tile) {
+                const hash = Math.abs(Math.sin(wx * 12.9898 + wy * 78.233));
+                const sx = Math.round(wx - cx + width * 0.5);
+                const sy = Math.round(wy - cy + aY);
+                if (sy < height * 0.36) continue;
+
+                const driftW = 46 + hash * 54;
+                const driftH = 10 + ((hash * 17) % 10);
+                const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, driftW * 0.55);
+                g.addColorStop(0, 'rgba(248, 252, 255, 0.48)');
+                g.addColorStop(0.65, 'rgba(219, 234, 254, 0.24)');
+                g.addColorStop(1, 'rgba(219, 234, 254, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.ellipse(sx, sy, driftW * 0.55, driftH * 0.55, 0, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+            ctx.restore();
+          }
+
+          // 2. Рассеянный Рассвет и Закат по небу и горизонту
+          if (twilight.strength > 0.02) {
+            const s = twilight.strength;
+            ctx.save();
+            const twGrad = ctx.createLinearGradient(0, 0, 0, height * 0.68);
+            if (twilight.kind === 'sunrise') {
+              twGrad.addColorStop(0, 'rgba(30, 58, 138, ' + (0.28 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.45, 'rgba(244, 114, 182, ' + (0.26 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.85, 'rgba(251, 191, 36, ' + (0.34 * s).toFixed(2) + ')');
+              twGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+            } else {
+              twGrad.addColorStop(0, 'rgba(15, 23, 42, ' + (0.34 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.42, 'rgba(190, 24, 93, ' + (0.28 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.82, 'rgba(234, 88, 12, ' + (0.38 * s).toFixed(2) + ')');
+              twGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
+            }
+            ctx.fillStyle = twGrad;
+            ctx.fillRect(0, 0, width, height * 0.68);
+
+            // Мягкое рассеянное солнце на горизонте на рассвете/закате
+            const sunX = twilight.kind === 'sunrise' ? width * 0.24 : width * 0.78;
+            const sunY = height * 0.22;
+            const sunHalo = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 170);
+            sunHalo.addColorStop(0, 'rgba(254, 240, 138, ' + (0.65 * s).toFixed(2) + ')');
+            sunHalo.addColorStop(0.35, 'rgba(251, 146, 60, ' + (0.32 * s).toFixed(2) + ')');
+            sunHalo.addColorStop(1, 'rgba(251, 146, 60, 0)');
+            ctx.fillStyle = sunHalo;
+            ctx.beginPath();
+            ctx.arc(sunX, sunY, 170, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+
+          // 3. Глубокая ночная темнота + неподвижная Луна и звёзды строго в верхней полосе неба (ТОЛЬКО ночью!)
+          if (night > 0.04) {
+            ctx.save();
+            // Глубокий ночной мрак по всему экрану
+            ctx.fillStyle = 'rgba(2, 5, 16, ' + (0.68 * night).toFixed(2) + ')';
+            ctx.fillRect(0, 0, width, height);
+
+            // Верхняя небесная зона (звёзды и Луна закреплены на небе и не ездят по асфальту)
+            const skyBandH = Math.min(185, height * 0.24);
+            const skyNightGrad = ctx.createLinearGradient(0, 0, 0, skyBandH);
+            skyNightGrad.addColorStop(0, 'rgba(2, 6, 23, ' + (0.94 * night).toFixed(2) + ')');
+            skyNightGrad.addColorStop(0.75, 'rgba(7, 15, 38, ' + (0.72 * night).toFixed(2) + ')');
+            skyNightGrad.addColorStop(1, 'rgba(7, 15, 38, 0)');
+            ctx.fillStyle = skyNightGrad;
+            ctx.fillRect(0, 0, width, skyBandH);
+
+            // Звёзды строго в верхней небесной полосе
             this.starsCache.forEach((st) => {
               const twinkle = (0.35 + 0.65 * Math.abs(Math.sin(performance.now() * 0.0018 + st.phase))) * night;
               ctx.fillStyle = 'rgba(241, 245, 249, ' + twinkle.toFixed(2) + ')';
               ctx.beginPath();
-              ctx.arc(st.rx * width, st.ry * skyLimit, st.r, 0, Math.PI * 2);
+              ctx.arc(st.rx * width, st.ry * (skyBandH * 0.72), st.r, 0, Math.PI * 2);
               ctx.fill();
             });
 
-            // Луна с мягким свечением и кратерами в верхней части неба
+            // Луна с кратерами и мягким лунным ореолом в верхней небесной полосе
             const moonX = width * 0.76;
-            const moonY = height * 0.13;
-            const moonR = 24;
+            const moonY = Math.min(82, skyBandH * 0.42);
+            const moonR = 20;
 
-            const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.6, moonX, moonY, moonR * 3.4);
-            halo.addColorStop(0, 'rgba(226, 232, 240, ' + (0.34 * night).toFixed(2) + ')');
-            halo.addColorStop(0.5, 'rgba(148, 163, 184, ' + (0.12 * night).toFixed(2) + ')');
+            const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 3.2);
+            halo.addColorStop(0, 'rgba(226, 232, 240, ' + (0.38 * night).toFixed(2) + ')');
+            halo.addColorStop(0.5, 'rgba(148, 163, 184, ' + (0.14 * night).toFixed(2) + ')');
             halo.addColorStop(1, 'rgba(148, 163, 184, 0)');
             ctx.fillStyle = halo;
             ctx.beginPath();
-            ctx.arc(moonX, moonY, moonR * 3.4, 0, Math.PI * 2);
+            ctx.arc(moonX, moonY, moonR * 3.2, 0, Math.PI * 2);
             ctx.fill();
 
-            const moonGrad = ctx.createRadialGradient(moonX - 6, moonY - 6, 3, moonX, moonY, moonR);
+            const moonGrad = ctx.createRadialGradient(moonX - 5, moonY - 5, 2, moonX, moonY, moonR);
             moonGrad.addColorStop(0, 'rgba(248, 250, 252, ' + night.toFixed(2) + ')');
             moonGrad.addColorStop(0.75, 'rgba(226, 232, 240, ' + night.toFixed(2) + ')');
             moonGrad.addColorStop(1, 'rgba(148, 163, 184, ' + night.toFixed(2) + ')');
@@ -584,55 +656,114 @@
             ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
             ctx.fill();
 
-            // Лунные моря и кратеры
-            ctx.fillStyle = 'rgba(100, 116, 139, ' + (0.32 * night).toFixed(2) + ')';
+            ctx.fillStyle = 'rgba(100, 116, 139, ' + (0.35 * night).toFixed(2) + ')';
             ctx.beginPath();
-            ctx.arc(moonX - 7, moonY - 4, 5.5, 0, Math.PI * 2);
-            ctx.arc(moonX + 6, moonY + 5, 4.2, 0, Math.PI * 2);
-            ctx.arc(moonX + 3, moonY - 8, 3.0, 0, Math.PI * 2);
-            ctx.arc(moonX - 4, moonY + 8, 3.5, 0, Math.PI * 2);
+            ctx.arc(moonX - 6, moonY - 3, 4.5, 0, Math.PI * 2);
+            ctx.arc(moonX + 5, moonY + 4, 3.6, 0, Math.PI * 2);
+            ctx.arc(moonX + 2, moonY - 7, 2.5, 0, Math.PI * 2);
             ctx.fill();
-            ctx.restore();
-          }
 
-          // 2. Плотный зимний снежный покров на дорогах, тротуарах и обочинах при погоде «Снег»
-          if (this.isSnowWeatherActive()) {
-            const p = window.VLCharacters?.player || window.VLCore?.player;
-            const cx = Number.isFinite(camX) ? camX : (p?.x || 0);
-            const cy = Number.isFinite(camY) ? camY : (p?.y || 0);
-            const aY = Number.isFinite(anchorScreenY) ? anchorScreenY : Math.round(height * 0.56);
+            // 4. ЯРКОЕ СВЕЧЕНИЕ ФОНАРЕЙ, СВЕТОФОРОВ И ФАР НОЧЬЮ (lighter поверх темноты!)
+            ctx.globalCompositeOperation = 'lighter';
 
-            ctx.save();
-            // Лёгкий морозный снежный слой на земле/асфальте
-            ctx.fillStyle = 'rgba(226, 238, 255, 0.24)';
-            ctx.fillRect(0, height * 0.34, width, height * 0.66);
+            // Яркие конусы и лампы уличных фонарей вдоль улиц (шаг 420px в мировых координатах)
+            const lampStep = 420;
+            const firstLampX = Math.floor((cx - width * 0.7) / lampStep) * lampStep;
+            const lastLampX = cx + width * 0.7;
+            const lampRowsY = [-140, 240];
 
-            // Сугробы и снежные заносы вдоль бордюров и обочин (привязаны к мировым координатам)
-            const tile = 140;
-            const startWorldX = Math.floor((cx - width * 0.6) / tile) * tile;
-            const endWorldX = cx + width * 0.6;
-            const startWorldY = Math.floor((cy - height * 0.5) / tile) * tile;
-            const endWorldY = cy + height * 0.6;
+            lampRowsY.forEach((rowWorldY) => {
+              const screenLampBaseY = Math.round(rowWorldY - cy + aY);
+              if (screenLampBaseY < -140 || screenLampBaseY > height + 140) return;
 
-            for (let wy = startWorldY; wy <= endWorldY; wy += tile) {
-              for (let wx = startWorldX; wx <= endWorldX; wx += tile) {
-                const hash = Math.abs(Math.sin(wx * 12.9898 + wy * 78.233));
-                const sx = Math.round(wx - cx + width * 0.5);
-                const sy = Math.round(wy - cy + aY);
-                if (sy < height * 0.36) continue;
+              for (let lx = firstLampX; lx <= lastLampX; lx += lampStep) {
+                const sx = Math.round(lx - cx + width * 0.5);
+                const bulbY = screenLampBaseY - 76;
 
-                const driftW = 46 + (hash * 54);
-                const driftH = 10 + ((hash * 17) % 10);
-                const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, driftW * 0.55);
-                g.addColorStop(0, 'rgba(248, 252, 255, 0.52)');
-                g.addColorStop(0.65, 'rgba(219, 234, 254, 0.28)');
-                g.addColorStop(1, 'rgba(219, 234, 254, 0)');
-                ctx.fillStyle = g;
+                // Яркий тёплый ореол лампы фонаря
+                const bulbGlow = ctx.createRadialGradient(sx, bulbY, 2, sx, bulbY, 44);
+                bulbGlow.addColorStop(0, 'rgba(255, 250, 210, ' + (0.95 * night).toFixed(2) + ')');
+                bulbGlow.addColorStop(0.35, 'rgba(253, 224, 71, ' + (0.55 * night).toFixed(2) + ')');
+                bulbGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                ctx.fillStyle = bulbGlow;
                 ctx.beginPath();
-                ctx.ellipse(sx, sy, driftW * 0.55, driftH * 0.55, 0, 0, Math.PI * 2);
+                ctx.arc(sx, bulbY, 44, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Световой конус фонаря на асфальте
+                const coneGrad = ctx.createRadialGradient(sx, screenLampBaseY + 12, 8, sx, screenLampBaseY + 12, 115);
+                coneGrad.addColorStop(0, 'rgba(254, 240, 138, ' + (0.34 * night).toFixed(2) + ')');
+                coneGrad.addColorStop(0.6, 'rgba(250, 204, 21, ' + (0.14 * night).toFixed(2) + ')');
+                coneGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+                ctx.fillStyle = coneGrad;
+                ctx.beginPath();
+                ctx.ellipse(sx, screenLampBaseY + 12, 115, 46, 0, 0, Math.PI * 2);
                 ctx.fill();
               }
+            });
+
+            // Яркое свечение сигналов светофоров из VLWorld / VLTownProps
+            const propsList = window.VLWorld?.props || window.VLWorld?.trafficLights || [];
+            if (Array.isArray(propsList)) {
+              propsList.forEach((pr) => {
+                if (!pr || (pr.type !== 'traffic_light' && !String(pr.id || '').includes('tl'))) return;
+                const sx = Math.round((pr.x || 0) - cx + width * 0.5);
+                const sy = Math.round((pr.y || 0) - cy + aY) - 52;
+                if (sx < -80 || sx > width + 80 || sy < -80 || sy > height + 80) return;
+
+                const state = String(pr.lightState || pr.state || 'green');
+                const lightCol = state.includes('red')
+                  ? '239, 68, 68'
+                  : (state.includes('yellow') ? '250, 204, 21' : '34, 197, 94');
+
+                const tlGlow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 34);
+                tlGlow.addColorStop(0, 'rgba(' + lightCol + ', ' + (0.95 * night).toFixed(2) + ')');
+                tlGlow.addColorStop(0.45, 'rgba(' + lightCol + ', ' + (0.48 * night).toFixed(2) + ')');
+                tlGlow.addColorStop(1, 'rgba(' + lightCol + ', 0)');
+                ctx.fillStyle = tlGlow;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 34, 0, Math.PI * 2);
+                ctx.fill();
+              });
             }
+
+            // Яркие лучи фар всех автомобилей ночью
+            const cars = window.VLTraffic?.vehicles || window.VLCars?.vehicles || [];
+            if (Array.isArray(cars)) {
+              cars.forEach((car) => {
+                if (!car) return;
+                const sx = Math.round((car.x || 0) - cx + width * 0.5);
+                const sy = Math.round((car.y || 0) - cy + aY) - 10;
+                if (sx < -220 || sx > width + 220 || sy < -150 || sy > height + 150) return;
+
+                const dir = (car.vx || 0) >= 0 ? 1 : -1;
+                const noseX = sx + dir * 34;
+
+                const beam = ctx.createRadialGradient(noseX, sy, 4, noseX + dir * 75, sy, 125);
+                beam.addColorStop(0, 'rgba(255, 252, 230, ' + (0.78 * night).toFixed(2) + ')');
+                beam.addColorStop(0.45, 'rgba(254, 249, 195, ' + (0.32 * night).toFixed(2) + ')');
+                beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
+                ctx.fillStyle = beam;
+                ctx.beginPath();
+                ctx.moveTo(noseX, sy - 6);
+                ctx.lineTo(noseX + dir * 150, sy - 34);
+                ctx.lineTo(noseX + dir * 150, sy + 34);
+                ctx.lineTo(noseX, sy + 6);
+                ctx.closePath();
+                ctx.fill();
+
+                // Красные задние габариты
+                const tailX = sx - dir * 34;
+                const tailGlow = ctx.createRadialGradient(tailX, sy, 1, tailX, sy, 22);
+                tailGlow.addColorStop(0, 'rgba(239, 68, 68, ' + (0.85 * night).toFixed(2) + ')');
+                tailGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = tailGlow;
+                ctx.beginPath();
+                ctx.arc(tailX, sy, 22, 0, Math.PI * 2);
+                ctx.fill();
+              });
+            }
+
             ctx.restore();
           }
         });
