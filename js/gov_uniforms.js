@@ -61,7 +61,6 @@
     document.head.appendChild(style);
   }
 
-  // 12 точных комплектов формы Правительства по всем референсам игрока
   const GOV_UNIFORM_PRESETS = {
     gov_m_black_redtie: {
       id: 'gov_m_black_redtie',
@@ -253,7 +252,6 @@
       reg();
     },
 
-    // Нативное применение формы в VLOutfits (игроку — через applyPresetToPlayer + visualAppearance, ботам — через appearance)
     applyUniformToEntity(target, presetId) {
       const preset = GOV_UNIFORM_PRESETS[presetId];
       if (!target || !preset) return;
@@ -299,7 +297,6 @@
       }
     },
 
-    // Расширение VLCharacterRenderer.drawEntity в точном масштабе движка для всех 12 костюмов + анимация показа документов
     hookCharacterRenderer() {
       const hook = () => {
         if (!window.VLCharacterRenderer || typeof VLCharacterRenderer.drawEntity !== 'function') {
@@ -329,14 +326,14 @@
           }
 
           VLGovUniforms.drawGovCharacterExact(ctx, entity, screenX, screenY, app, isShowingDoc);
-          if (typeof this.drawNameplate === 'function') {
+          if (typeof VLCharacterRenderer.drawNameplate === 'function') {
             const z = Number.isFinite(entity.z) ? entity.z : 0;
             const crouch = Number.isFinite(entity.crouchAmount) ? entity.crouchAmount : 0;
             const walkPhase = Number.isFinite(entity.walkPhase) ? entity.walkPhase : 0;
             const isMoving = Boolean(entity.isMoving);
             const isSprint = Boolean(entity.isSprint);
             const bob = isMoving ? Math.abs(Math.cos(walkPhase)) * (isSprint ? 2.4 : 1.3) : 0;
-            this.drawNameplate(ctx, entity, screenX, screenY - z - 66 + crouch * 11 - bob);
+            VLCharacterRenderer.drawNameplate(ctx, entity, screenX, screenY - z - 66 + crouch * 11 - bob);
           }
         };
 
@@ -369,7 +366,6 @@
       ctx.arc(handX, handY, 2.3, 0, Math.PI * 2);
       ctx.fill();
 
-      // Раскрытое красное служебное удостоверение РФ с гербом
       ctx.fillStyle = '#7f1d1d';
       ctx.fillRect(handX - 7.5, handY - 9, 15, 10.5);
       ctx.fillStyle = '#f8fafc';
@@ -384,7 +380,6 @@
       ctx.restore();
     },
 
-    // Отрисовка всех 12 костюмов в родных пропорциях VLCharacterRenderer (с длинными женскими волосами, юбками, очками, фуражками и т.д.)
     drawGovCharacterExact(ctx, entity, screenX, screenY, app, isShowingDoc) {
       const dir = entity.dir || 'down';
       const z = Number.isFinite(entity.z) ? entity.z : 0;
@@ -428,7 +423,7 @@
       const hipY = -17 + crouchOffset * 0.65 - bob * 0.5;
       const headY = bodyY - 9.5;
 
-      // 1. Задний слой длинных женских волос до плеч (при взгляде спереди и сбоку)
+      // 1. Задний слой длинных женских волос до плеч
       if (isFemale && dir !== 'up' && !isFsoFemale) {
         ctx.fillStyle = hairCol;
         if (dir === 'down') {
@@ -454,7 +449,6 @@
           const footY = shift * 0.55;
 
           if (isSkirt) {
-            // Женские ноги в телесных колготках ниже юбки
             ctx.fillStyle = '#e2b89b';
             ctx.beginPath();
             ctx.roundRect(lx - legW * 0.44, hipY + 7, legW * 0.88, 9 - crouchOffset * 0.4 + footY * 0.25, 2);
@@ -478,7 +472,6 @@
           ctx.fill();
         });
 
-        // Юбка-карандаш до колена
         if (isSkirt) {
           ctx.fillStyle = pantsCol;
           ctx.beginPath();
@@ -518,7 +511,7 @@
         ctx.restore();
       }
 
-      // 3. Торс (пиджак / блузка / китель / бронежилет ФСО)
+      // 3. Торс
       const torsoW = isFemale ? 18.6 : 21.0;
       if (dir === 'down' || dir === 'up') {
         ctx.fillStyle = jacketCol;
@@ -526,7 +519,6 @@
         ctx.roundRect(-torsoW * 0.5, bodyY, torsoW, 21, 5);
         ctx.fill();
 
-        // Тонкая светлая полоска на синем костюме в полоску
         if (style === 'm_blue_pinstripe') {
           ctx.strokeStyle = 'rgba(147, 197, 253, 0.42)';
           ctx.lineWidth = 0.85;
@@ -540,7 +532,6 @@
 
         if (dir === 'down') {
           if (isFsoMale || isFsoFemale) {
-            // Тактический ремень и разгрузка ФСО
             ctx.fillStyle = '#07080b';
             ctx.fillRect(-torsoW * 0.5, bodyY + 17.5, torsoW, 3.2);
             ctx.fillStyle = '#94a3b8';
@@ -560,7 +551,6 @@
               ctx.fillRect(2.5, bodyY + 3, 4.5, 1.5);
             }
           } else if (style === 'f_white_skirt') {
-            // Белая блузка с пуговицами
             ctx.strokeStyle = '#cbd5e1';
             ctx.lineWidth = 1;
             ctx.beginPath();
@@ -568,7 +558,6 @@
             ctx.lineTo(0, bodyY + 20);
             ctx.stroke();
           } else {
-            // V-вырез рубашки / чёрного пуловера
             ctx.fillStyle = style === 'm_grey_pullover' ? '#18181b' : shirtCol;
             ctx.beginPath();
             ctx.moveTo(-4.0, bodyY + 1);
@@ -578,7 +567,6 @@
             ctx.fill();
 
             if (style === 'm_grey_pullover') {
-              // Белый воротничок рубашки под чёрным пуловером
               ctx.fillStyle = '#dbeafe';
               ctx.beginPath();
               ctx.moveTo(-3.2, bodyY + 1);
@@ -600,7 +588,6 @@
               ctx.fill();
             }
 
-            // Белый платок в нагрудном кармане или значок-триколор на лацкане
             if (style === 'm_black_pocket') {
               ctx.fillStyle = '#f8fafc';
               ctx.fillRect(3.6, bodyY + 5.2, 4.0, 1.6);
@@ -673,7 +660,6 @@
       ctx.fill();
 
       if (isFsoMale) {
-        // Чёрная балаклава и кепка ФСО
         ctx.fillStyle = '#090a0d';
         ctx.beginPath();
         ctx.arc(0, headY, 8.4, 0, Math.PI * 2);
@@ -696,7 +682,6 @@
           ctx.fill();
         }
       } else if (isFsoFemale) {
-        // Тактический шлем с визором и каре
         if (dir !== 'up') {
           ctx.fillStyle = hairCol;
           ctx.fillRect(-8.2, headY - 1, 2.8, 10);
@@ -721,7 +706,6 @@
           ctx.fill();
         }
       } else {
-        // Волосы (женское удлинённое каре с прядями по бокам или мужская стрижка)
         ctx.fillStyle = hairCol;
         if (isFemale) {
           if (dir === 'up') {
@@ -748,7 +732,6 @@
           ctx.fill();
         }
 
-        // Глаза и очки
         if (dir === 'down') {
           ctx.fillStyle = '#1e293b';
           ctx.beginPath();
@@ -774,9 +757,9 @@
           ctx.fill();
         }
 
-        // Головной убор (фуражка или женская пилотка)
-        if (app.head?.type === 'police_cap') {
-          this.drawHeadgearFrontBack(ctx, app.head, headY, dir === 'down');
+        // Головной убор (фуражка через VLCharacterRenderer или женская пилотка)
+        if (app.head?.type === 'police_cap' && window.VLCharacterRenderer?.drawHeadgearFrontBack) {
+          window.VLCharacterRenderer.drawHeadgearFrontBack(ctx, app.head, headY, dir === 'down');
         } else if (app.head?.type === 'pilotka') {
           ctx.fillStyle = app.head.color || '#184b7a';
           ctx.strokeStyle = app.head.trimColor || '#38bdf8';
@@ -799,7 +782,6 @@
 
       ctx.restore();
 
-      // 6. Поднятая правая рука с раскрытым удостоверением РФ при показе документов
       if (isShowingDoc) {
         VLGovUniforms.drawRaisedDocHand(ctx, entity, screenX, screenY, app);
       }
