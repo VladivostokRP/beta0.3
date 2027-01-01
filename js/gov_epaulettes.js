@@ -253,7 +253,7 @@
     },
 
     getPlayer() {
-      return window.VLCharacters?.player || window.VLCore?.player || null;
+      return window.VLCore?.player || window.VLCharacters?.player || null;
     },
 
     getEntityName(ent) {
@@ -268,14 +268,18 @@
 
       const p = this.getPlayer();
       const targetId = Number(target.id);
-      const isMe = target === p || (Number.isFinite(targetId) && targetId === Number(p?.id || 1));
+      const tName = this.getEntityName(target).trim().toLowerCase();
+      const isMe = target === p ||
+        Boolean(target.isPlayer) ||
+        targetId === 1 ||
+        (p && this.getEntityName(p).trim().toLowerCase() === tName);
 
       if (isMe) {
         if (window.VLCharacters?.player) VLCharacters.player.factionEpaulettes = val;
         if (window.VLCore?.player) VLCore.player.factionEpaulettes = val;
         this.updateMinimapEpaulettesHUD();
-      } else if (Array.isArray(window.VLCharacters?.npcs) && Number.isFinite(targetId)) {
-        const realNpc = VLCharacters.npcs.find((n) => n && Number(n.id) === targetId);
+      } else if (Array.isArray(window.VLCharacters?.npcs)) {
+        const realNpc = VLCharacters.npcs.find((n) => n && (n === target || Number(n.id) === targetId || this.getEntityName(n).trim().toLowerCase() === tName));
         if (realNpc) realNpc.factionEpaulettes = val;
       }
     },
