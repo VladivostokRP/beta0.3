@@ -7,239 +7,293 @@
     const style = document.createElement('style');
     style.id = 'vl-car-driving-styles';
     style.textContent = `
-      /* СПИДОМЕТР СПРАВА СНИЗУ */
-      .vl-speedo-hud {
+      /* АНАЛОГОВЫЙ ПРИБОРНЫЙ ЩИТОК СПРАВА СНИЗУ (КАК НА ФОТО) */
+      .vl-dash-cluster {
         position: fixed;
-        right: 22px;
-        bottom: 22px;
+        right: 18px;
+        bottom: 16px;
         z-index: 28;
         display: none;
-        flex-direction: column;
-        gap: 9px;
-        width: 286px;
-        background: linear-gradient(155deg, rgba(13, 18, 30, 0.95) 0%, rgba(7, 10, 18, 0.98) 100%);
-        border: 1.5px solid rgba(148, 163, 184, 0.25);
-        border-radius: 16px;
-        padding: 13px 16px;
-        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        font-family: 'Montserrat', sans-serif;
-        color: #f8fafc;
+        align-items: flex-end;
+        gap: 10px;
         pointer-events: none;
         user-select: none;
+        font-family: 'Montserrat', sans-serif;
       }
-      .vl-speedo-hud.visible { display: flex; }
+      .vl-dash-cluster.visible { display: flex; }
 
-      .vl-speedo-top {
+      .vl-dash-left-col {
         display: flex;
-        align-items: baseline;
-        justify-content: space-between;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
       }
-      .vl-speedo-val {
-        font-size: 38px;
-        font-weight: 900;
-        line-height: 1;
-        letter-spacing: -1.5px;
-        color: #ffffff;
-        text-shadow: 0 0 20px rgba(255, 255, 255, 0.25);
-      }
-      .vl-speedo-unit {
-        font-size: 11px;
-        font-weight: 800;
-        color: #94a3b8;
-        margin-left: 5px;
-      }
-      .vl-speedo-gear {
+
+      .vl-dash-telltales {
+        display: flex;
+        align-items: center;
+        gap: 10px;
         padding: 4px 10px;
-        border-radius: 7px;
-        background: rgba(30, 41, 59, 0.9);
-        border: 1px solid rgba(148, 163, 184, 0.3);
-        font-size: 13px;
+        background: rgba(10, 14, 22, 0.85);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 999px;
+      }
+
+      .vl-tt-item {
+        font-size: 9.5px;
         font-weight: 900;
-        color: #f8fafc;
-      }
-
-      /* Ряд иконок приборной панели */
-      .vl-speedo-icons {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 6px 10px;
-        background: rgba(9, 13, 22, 0.9);
-        border-radius: 9px;
-        border: 1px solid rgba(255, 255, 255, 0.06);
-      }
-      .vl-dash-ico {
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        letter-spacing: 0.4px;
         color: #475569;
-        transition: color 0.15s ease, filter 0.15s ease;
+        transition: color 0.14s ease, text-shadow 0.14s ease;
       }
-      .vl-dash-ico.green { color: #22c55e; filter: drop-shadow(0 0 6px rgba(34, 197, 94, 0.65)); }
-      .vl-dash-ico.red { color: #ef4444; filter: drop-shadow(0 0 6px rgba(239, 68, 68, 0.7)); }
-      .vl-dash-ico.yellow { color: #facc15; filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.7)); }
-      .vl-dash-ico.blue { color: #3b82f6; filter: drop-shadow(0 0 7px rgba(59, 130, 246, 0.8)); }
+      .vl-tt-item.green { color: #22c55e; text-shadow: 0 0 8px rgba(34, 197, 94, 0.75); }
+      .vl-tt-item.red { color: #ef4444; text-shadow: 0 0 8px rgba(239, 68, 68, 0.8); }
+      .vl-tt-item.yellow { color: #facc15; text-shadow: 0 0 8px rgba(250, 204, 21, 0.8); }
+      .vl-tt-item.blue { color: #38bdf8; text-shadow: 0 0 8px rgba(56, 189, 248, 0.85); }
 
-      /* Полоски топлива, исправности и нитро */
-      .vl-bars-stack {
+      .vl-mini-gauges {
         display: flex;
         flex-direction: column;
         gap: 6px;
       }
-      .vl-bar-row {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      .vl-bar-lbl {
-        width: 58px;
-        font-size: 9px;
-        font-weight: 800;
-        color: #94a3b8;
-        text-transform: uppercase;
-      }
-      .vl-bar-track {
-        flex: 1;
-        height: 6px;
-        border-radius: 999px;
-        background: rgba(30, 41, 59, 0.95);
-        overflow: hidden;
-      }
-      .vl-bar-fill-fuel {
-        height: 100%;
-        width: 100%;
-        background: #22c55e;
-        border-radius: 999px;
-        transition: width 0.15s linear;
-      }
-      .vl-bar-fill-hp {
-        height: 100%;
-        width: 100%;
-        background: #f8fafc;
-        border-radius: 999px;
-        transition: width 0.15s linear;
-      }
-      .vl-bar-fill-nitro {
-        height: 100%;
-        width: 100%;
-        background: #3b82f6;
-        border-radius: 999px;
-        transition: width 0.1s linear;
+
+      .vl-gauge-circle {
+        position: relative;
+        width: 76px;
+        height: 76px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 45%, #1e2430 0%, #0b0e14 82%, #05070a 100%);
+        border: 2.5px solid #475569;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.88), inset 0 0 12px rgba(0, 0, 0, 0.9);
       }
 
-      /* БОРТОВОЕ МЕНЮ АВТО (КЛАВИША Ш) */
+      .vl-speedo-circle {
+        position: relative;
+        width: 146px;
+        height: 146px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 45%, #1d2432 0%, #0b0e14 80%, #05070a 100%);
+        border: 3.5px solid #64748b;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.92), inset 0 0 18px rgba(0, 0, 0, 0.95);
+      }
+
+      /* БОРТОВОЙ КОМПЬЮТЕР АВТОМОБИЛЯ (КЛАВИША Ш — КАК НА ФОТО) */
       .vl-carmenu-overlay {
         position: fixed;
         inset: 0;
-        background: rgba(5, 8, 16, 0.78);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
+        background: rgba(5, 8, 16, 0.72);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
         display: none;
         align-items: center;
         justify-content: center;
         z-index: 60;
         pointer-events: auto;
         font-family: 'Montserrat', sans-serif;
-        color: #f8fafc;
       }
       .vl-carmenu-overlay.open { display: flex; }
 
-      .vl-carmenu-box {
-        width: min(740px, 95vw);
-        max-height: 88vh;
-        background: linear-gradient(160deg, #131927 0%, #0b0f19 100%);
-        border: 1.5px solid rgba(56, 189, 248, 0.38);
-        border-radius: 16px;
-        padding: 18px 20px;
-        box-shadow: 0 28px 70px rgba(0, 0, 0, 0.95);
+      .vl-carmenu-window {
+        width: min(690px, 95vw);
+        background: #1a2230;
+        border: 2px solid #94a3b8;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 26px 70px rgba(0, 0, 0, 0.94);
         display: flex;
         flex-direction: column;
-        gap: 14px;
-        overflow-y: auto;
       }
 
-      .vl-cm-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 14px;
+      .vl-cm-topbar {
+        background: linear-gradient(180deg, #dce6f2 0%, #c5d4e6 100%);
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #94a3b8;
       }
-      @media (max-width: 680px) {
-        .vl-cm-grid { grid-template-columns: 1fr; }
+      .vl-cm-topbar-title {
+        font-size: 13px;
+        font-weight: 900;
+        color: #0f172a;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+      }
+      .vl-cm-esc-btn {
+        background: #1e242e;
+        border: 1px solid #475569;
+        color: #f87171;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 11px;
+        font-weight: 900;
+        padding: 5px 11px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .vl-cm-esc-btn:hover { background: #dc2626; color: #fff; }
+
+      .vl-cm-body {
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        background: radial-gradient(circle at 50% 0%, #202a3b 0%, #121722 100%);
+        color: #f8fafc;
       }
 
-      .vl-cm-card {
-        background: rgba(20, 27, 43, 0.9);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 12px;
+      /* Блок MP3-плеера */
+      .vl-mp3-panel {
+        background: #0d121c;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 10px;
         padding: 12px 14px;
         display: flex;
         flex-direction: column;
         gap: 10px;
       }
-
-      .vl-cm-card-title {
-        font-size: 11px;
-        font-weight: 900;
-        color: #38bdf8;
-        text-transform: uppercase;
-        letter-spacing: 0.6px;
+      .vl-mp3-track-bar {
+        width: 100%;
+        height: 5px;
+        background: #273142;
+        border-radius: 999px;
+        position: relative;
       }
-
-      .vl-cm-btn-row {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 7px;
+      .vl-mp3-track-fill {
+        height: 100%;
+        width: 12%;
+        background: #38bdf8;
+        border-radius: 999px;
       }
-
-      .vl-cm-btn {
-        padding: 8px 10px;
-        border-radius: 8px;
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        background: rgba(30, 41, 59, 0.92);
+      .vl-mp3-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+      .vl-mp3-step {
+        width: 38px;
+        height: 34px;
+        border-radius: 7px;
+        background: #283244;
+        border: 1px solid rgba(255, 255, 255, 0.12);
         color: #e2e8f0;
+        font-size: 12px;
+        font-weight: 900;
+        cursor: pointer;
+      }
+      .vl-mp3-play {
+        padding: 0 22px;
+        height: 34px;
+        border-radius: 7px;
+        background: linear-gradient(180deg, #0ea5e9 0%, #0284c7 100%);
+        border: 1px solid #7dd3fc;
+        color: #ffffff;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 12px;
+        font-weight: 900;
+        cursor: pointer;
+      }
+
+      /* Дефлекторы и аварийка посередине */
+      .vl-vents-row {
+        display: grid;
+        grid-template-columns: 1fr 44px 1fr;
+        align-items: center;
+        gap: 10px;
+      }
+      .vl-vent-grille {
+        height: 22px;
+        border-radius: 6px;
+        background: repeating-linear-gradient(180deg, #0b0f17 0px, #0b0f17 3px, #2b3545 3px, #2b3545 5px);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .vl-hazard-btn {
+        height: 28px;
+        border-radius: 6px;
+        background: #2b1418;
+        border: 1.5px solid #ef4444;
+        color: #ef4444;
+        font-size: 13px;
+        font-weight: 900;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .vl-hazard-btn.active {
+        background: #dc2626;
+        color: #ffffff;
+        box-shadow: 0 0 12px rgba(239, 68, 68, 0.8);
+      }
+
+      /* Блок Климат-контроля с 2 неоновыми крутилками */
+      .vl-climate-panel {
+        background: #0d121c;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 10px;
+        padding: 12px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .vl-neon-dial {
+        width: 76px;
+        height: 76px;
+        border-radius: 50%;
+        background: conic-gradient(from 210deg, #06b6d4 0deg, #3b82f6 90deg, #f59e0b 190deg, #ef4444 270deg, #1e293b 270deg);
+        padding: 5px;
+        cursor: ns-resize;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.85);
+        flex-shrink: 0;
+      }
+      .vl-neon-dial-inner {
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #1e293b, #090d16);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+
+      /* Сетка кнопок управления внизу */
+      .vl-cm-btns-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      @media (max-width: 620px) {
+        .vl-cm-btns-grid { grid-template-columns: repeat(2, 1fr); }
+      }
+      .vl-cm-tile-btn {
+        background: #1b2434;
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        border-radius: 8px;
+        padding: 10px 8px;
+        color: #f1f5f9;
         font-family: 'Montserrat', sans-serif;
         font-size: 11px;
         font-weight: 800;
         cursor: pointer;
+        text-align: center;
         transition: all 0.12s ease;
       }
-      .vl-cm-btn:hover { background: rgba(51, 65, 85, 0.95); }
-      .vl-cm-btn.active {
-        background: #2563eb;
-        border-color: #93c5fd;
+      .vl-cm-tile-btn:hover { background: #263349; border-color: #60a5fa; }
+      .vl-cm-tile-btn.on {
+        background: rgba(37, 99, 235, 0.35);
+        border-color: #38bdf8;
         color: #ffffff;
       }
-
-      /* Климат-контроль и крутилка */
-      .vl-climate-dial {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        background: rgba(11, 16, 26, 0.92);
-        border: 1px solid rgba(56, 189, 248, 0.3);
-        border-radius: 10px;
-        padding: 8px 12px;
-        cursor: ns-resize;
-      }
-      .vl-dial-knob {
-        width: 38px;
-        height: 38px;
-        border-radius: 50%;
-        background: radial-gradient(circle at 30% 30%, #475569, #0f172a);
-        border: 2px solid #38bdf8;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 10px;
-        font-weight: 900;
-        color: #fff;
-        transition: transform 0.1s ease;
+      .vl-cm-tile-btn.warn {
+        background: rgba(220, 38, 38, 0.32);
+        border-color: #f87171;
+        color: #fecaca;
       }
 
-      /* Бардачок и инвентарь (сетка 5 колонок) */
+      /* Бардачок */
       .vl-glovebox-overlay {
         position: fixed;
         inset: 0;
@@ -262,6 +316,7 @@
         display: flex;
         flex-direction: column;
         gap: 12px;
+        color: #f8fafc;
       }
       .vl-gb-cols {
         display: grid;
@@ -313,33 +368,34 @@
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(950, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.025);
+      osc.frequency.setValueAtTime(980, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(240, ctx.currentTime + 0.024);
       gain.gain.setValueAtTime(0.08, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.024);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start();
-      osc.stop(ctx.currentTime + 0.03);
+      osc.stop(ctx.currentTime + 0.028);
     } catch (e) {}
   }
 
+  // Плавные, сбалансированные настройки разгона и торможения
   const MODEL_HANDLING = {
-    aurus_senat: { maxSpeed: 640, accel: 330, brake: 620, reverseMax: 185, lateralSpeed: 185, fuelRate: 0.014 },
-    maybach_s680: { maxSpeed: 690, accel: 390, brake: 660, reverseMax: 200, lateralSpeed: 205, fuelRate: 0.013 },
-    bmw_8gc: { maxSpeed: 730, accel: 440, brake: 700, reverseMax: 210, lateralSpeed: 225, fuelRate: 0.014 },
-    escalade_v: { maxSpeed: 650, accel: 360, brake: 610, reverseMax: 190, lateralSpeed: 190, fuelRate: 0.016 },
-    lc300: { maxSpeed: 610, accel: 320, brake: 590, reverseMax: 185, lateralSpeed: 185, fuelRate: 0.015 },
-    mercedes_g63: { maxSpeed: 660, accel: 380, brake: 630, reverseMax: 195, lateralSpeed: 195, fuelRate: 0.016 },
-    bmw_x5: { maxSpeed: 680, accel: 400, brake: 650, reverseMax: 200, lateralSpeed: 210, fuelRate: 0.013 },
-    default: { maxSpeed: 620, accel: 350, brake: 600, reverseMax: 185, lateralSpeed: 195, fuelRate: 0.012 },
+    aurus_senat: { maxSpeed: 540, accel: 175, brake: 310, laneSpeed: 145, fuelRate: 0.012 },
+    maybach_s680: { maxSpeed: 580, accel: 205, brake: 340, laneSpeed: 160, fuelRate: 0.011 },
+    bmw_8gc: { maxSpeed: 620, accel: 235, brake: 365, laneSpeed: 175, fuelRate: 0.012 },
+    escalade_v: { maxSpeed: 550, accel: 185, brake: 315, laneSpeed: 150, fuelRate: 0.014 },
+    lc300: { maxSpeed: 515, accel: 165, brake: 295, laneSpeed: 145, fuelRate: 0.013 },
+    mercedes_g63: { maxSpeed: 560, accel: 195, brake: 325, laneSpeed: 155, fuelRate: 0.014 },
+    bmw_x5: { maxSpeed: 575, accel: 205, brake: 335, laneSpeed: 165, fuelRate: 0.011 },
+    default: { maxSpeed: 530, accel: 180, brake: 310, laneSpeed: 150, fuelRate: 0.011 },
   };
 
   const CAR_AUDIO_TRACKS = [
-    { file: 'sounds/track1.mp3', title: 'Радио Владивосток FM — Трек 1' },
-    { file: 'sounds/track2.mp3', title: 'Приморская волна — Трек 2' },
-    { file: 'sounds/track3.mp3', title: 'Ночной проспект — Трек 3' },
-    { file: 'sounds/kuranti.mp3', title: 'Бой Кремлёвских курантов' },
+    { file: 'sounds/track1.mp3', title: 'Трек 1 • Владивосток Ночь' },
+    { file: 'sounds/track2.mp3', title: 'Трек 2 • Приморский Проспект' },
+    { file: 'sounds/track3.mp3', title: 'Трек 3 • Золотой Мост' },
+    { file: 'sounds/kuranti.mp3', title: 'Трек 4 • Бой Курантов' },
   ];
 
   const VLCarDriving = {
@@ -351,65 +407,57 @@
     mp3Audio: null,
     mp3TrackIdx: 0,
     mp3Playing: false,
+    exhaustParticles: [],
+    driftParticles: [],
+    exhaustTimer: 0,
+    collisionCooldown: 0,
     noEngineWarnCooldown: 0,
 
     init() {
       injectCarDrivingStyles();
+      this.preloadHorn();
       this.createDOM();
       this.bindInputs();
-      this.hookPhysicsAndLights();
+      this.hookPhysicsParticlesAndCollisions();
       this.registerCommands();
     },
 
+    preloadHorn() {
+      const a = new Audio();
+      a.preload = 'auto';
+      a.src = 'sounds/horn.mp3';
+      a.load();
+      this.hornAudio = a;
+    },
+
     createDOM() {
-      if (!document.getElementById('vl-speedo-hud')) {
-        const hud = document.createElement('div');
-        hud.className = 'vl-speedo-hud';
-        hud.id = 'vl-speedo-hud';
-        hud.innerHTML =
-          '<div class="vl-speedo-top">' +
-            '<div><span class="vl-speedo-val" id="vl-sp-kmh">0</span><span class="vl-speedo-unit">КМ/Ч</span></div>' +
-            '<div class="vl-speedo-gear" id="vl-sp-gear">P</div>' +
+      if (!document.getElementById('vl-dash-cluster')) {
+        const cluster = document.createElement('div');
+        cluster.className = 'vl-dash-cluster';
+        cluster.id = 'vl-dash-cluster';
+        cluster.innerHTML =
+          '<div class="vl-dash-left-col">' +
+            '<div class="vl-dash-telltales">' +
+              '<span class="vl-tt-item green" id="vl-tt-door">ДВР</span>' +
+              '<span class="vl-tt-item" id="vl-tt-eng">ДВГ</span>' +
+              '<span class="vl-tt-item" id="vl-tt-light">ФАР</span>' +
+              '<span class="vl-tt-item" id="vl-tt-check">CHECK</span>' +
+              '<span class="vl-tt-item" id="vl-tt-nitro" style="display:none;">НИТРО</span>' +
+            '</div>' +
+            '<div class="vl-mini-gauges">' +
+              '<canvas class="vl-gauge-circle" id="vl-cv-fuel" width="152" height="152"></canvas>' +
+              '<canvas class="vl-gauge-circle" id="vl-cv-hp" width="152" height="152"></canvas>' +
+            '</div>' +
           '</div>' +
-          '<div class="vl-speedo-icons">' +
-            '<span class="vl-dash-ico green" id="vl-ico-door" title="Двери">' +
-              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h9l5 5v13H5V3z"/><path d="M14 3v5h5"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/></svg>' +
-            '</span>' +
-            '<span class="vl-dash-ico" id="vl-ico-engine" title="Двигатель">' +
-              '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 10V8h10v2l3 2v5h-3v2H7v-2H4v-5l3-2z"/><path d="M10 5h4M12 5v3"/></svg>' +
-            '</span>' +
-            '<span class="vl-dash-ico" id="vl-ico-lights" title="Фары">' +
-              '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 6c3.5 0 6 2.7 6 6s-2.5 6-6 6h-2V6h2z"/><path d="M3 8h5M3 12h5M3 16h5"/></svg>' +
-            '</span>' +
-            '<span class="vl-dash-ico" id="vl-ico-check" title="CHECK ENGINE">' +
-              '<span style="font-size:9px; font-weight:900; letter-spacing:0.3px;">CHECK</span>' +
-            '</span>' +
-            '<span class="vl-dash-ico" id="vl-ico-nitro" title="Нитро">' +
-              '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 3h2v2H9zM13 3h2v2h-2zM12 9l-2 4h4l-2 4"/></svg>' +
-            '</span>' +
-          '</div>' +
-          '<div class="vl-bars-stack">' +
-            '<div class="vl-bar-row">' +
-              '<span class="vl-bar-lbl">Бензин</span>' +
-              '<div class="vl-bar-track"><div class="vl-bar-fill-fuel" id="vl-bar-fuel"></div></div>' +
-            '</div>' +
-            '<div class="vl-bar-row">' +
-              '<span class="vl-bar-lbl">Состояние</span>' +
-              '<div class="vl-bar-track"><div class="vl-bar-fill-hp" id="vl-bar-hp"></div></div>' +
-            '</div>' +
-            '<div class="vl-bar-row" id="vl-nitro-bar-row" style="display:none;">' +
-              '<span class="vl-bar-lbl" style="color:#60a5fa;">Нитро</span>' +
-              '<div class="vl-bar-track"><div class="vl-bar-fill-nitro" id="vl-bar-nitro"></div></div>' +
-            '</div>' +
-          '</div>';
-        document.body.appendChild(hud);
+          '<canvas class="vl-speedo-circle" id="vl-cv-speed" width="292" height="292"></canvas>';
+        document.body.appendChild(cluster);
       }
 
       if (!document.getElementById('vl-carmenu-overlay')) {
         const cm = document.createElement('div');
         cm.className = 'vl-carmenu-overlay';
         cm.id = 'vl-carmenu-overlay';
-        cm.innerHTML = '<div class="vl-carmenu-box" id="vl-carmenu-box"></div>';
+        cm.innerHTML = '<div class="vl-carmenu-window" id="vl-carmenu-window"></div>';
         document.body.appendChild(cm);
         cm.addEventListener('mousedown', (e) => {
           if (e.target === cm) this.closeCarMenu();
@@ -432,12 +480,16 @@
       if (!veh) return;
       if (!Number.isFinite(veh.fuel)) veh.fuel = 100;
       if (!Number.isFinite(veh.health)) veh.health = 1000;
+      if (!Number.isFinite(veh.odometer)) veh.odometer = 0;
       if (!Number.isFinite(veh.lightMode)) veh.lightMode = veh.engineOn ? 1 : 0;
+      if (typeof veh.handbrakeLocked !== 'boolean') veh.handbrakeLocked = false;
       if (typeof veh.windowOpen !== 'boolean') veh.windowOpen = false;
       if (typeof veh.acOn !== 'boolean') veh.acOn = false;
       if (!Number.isFinite(veh.acTemp)) veh.acTemp = 21;
-      if (!Number.isFinite(veh.cabinTemp)) veh.cabinTemp = 20;
+      if (!Number.isFinite(veh.fanSpeed)) veh.fanSpeed = 2;
+      if (!Number.isFinite(veh.cabinTemp)) veh.cabinTemp = 20.0;
       if (!Array.isArray(veh.glovebox)) veh.glovebox = [];
+      if (!Array.isArray(veh.scratches)) veh.scratches = [];
       if (typeof veh.hasNitro !== 'boolean') veh.hasNitro = false;
       if (!Number.isFinite(veh.nitroCharge)) veh.nitroCharge = 100;
       if (typeof veh.hasHydraulics !== 'boolean') veh.hasHydraulics = false;
@@ -480,7 +532,7 @@
 
         const k = (e.key || '').toLowerCase();
 
-        // Клавиша Ш (KeyI) — открыть/закрыть бортовое меню автомобиля
+        // Клавиша Ш (KeyI) — открыть/закрыть бортовой компьютер
         if (e.code === 'KeyI' || k === 'ш') {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -491,12 +543,13 @@
 
         if (vm.currentSeatIndex !== 0) return;
 
-        // Клавиша Р (KeyH) — гудок sounds/horn.mp3
+        // Клавиша Р (KeyH) — мгновенный гудок sounds/horn.mp3 без задержки
         if ((e.code === 'KeyH' || k === 'р') && !e.repeat) {
           e.preventDefault();
-          if (!this.hornAudio) this.hornAudio = new Audio('sounds/horn.mp3');
+          if (!this.hornAudio) this.preloadHorn();
+          this.hornAudio.pause();
           this.hornAudio.currentTime = 0;
-          this.hornAudio.volume = 0.85;
+          this.hornAudio.volume = 0.9;
           this.hornAudio.play().catch(() => {});
         }
 
@@ -518,53 +571,152 @@
         this.keys = {};
       });
     },
-    getDrivingAxes() {
-      let forward = 0;
-      let turn = 0;
-      let lane = 0;
 
-      if (this.keys['KeyW'] || this.keys['ArrowUp']) forward += 1;
-      if (this.keys['KeyS'] || this.keys['ArrowDown']) forward -= 1;
-      if (this.keys['KeyA'] || this.keys['ArrowLeft']) turn -= 1;
-      if (this.keys['KeyD'] || this.keys['ArrowRight']) turn += 1;
+    // Ц / Ы — Верх / Вниз по полосам; Ф / В — Влево / Вправо по дороге!
+    getDrivingAxes() {
+      let moveX = 0;
+      let moveY = 0;
+
+      if (this.keys['KeyA'] || this.keys['ArrowLeft']) moveX -= 1;  // Ф — влево
+      if (this.keys['KeyD'] || this.keys['ArrowRight']) moveX += 1; // В — вправо
+      if (this.keys['KeyW'] || this.keys['ArrowUp']) moveY -= 1;    // Ц — вверх
+      if (this.keys['KeyS'] || this.keys['ArrowDown']) moveY += 1;  // Ы — вниз
 
       if (window.VLInput?.joyVec) {
         const jx = Number(VLInput.joyVec.x) || 0;
         const jy = Number(VLInput.joyVec.y) || 0;
-        if (Math.abs(jx) > 0.15) {
-          forward = jy < -0.2 ? 1 : (jy > 0.25 ? -1 : 1);
-          turn = jx < 0 ? -1 : 1;
-        }
-        if (Math.abs(jy) > 0.25) lane = jy;
+        if (Math.abs(jx) > 0.15) moveX = jx;
+        if (Math.abs(jy) > 0.15) moveY = jy;
       }
 
-      if (forward !== 0 && turn !== 0) {
-        lane = turn * 0.72;
-      }
-
-      const handbrake = Boolean(this.keys['Space']);
+      const spaceBrake = Boolean(this.keys['Space']);
       const nitroActive = Boolean(this.keys['ShiftLeft'] || this.keys['ShiftRight']);
-      return { forward, turn, lane, handbrake, nitroActive };
+      return { moveX, moveY, spaceBrake, nitroActive };
+    },
+    // Универсальный поиск всех машин трафика и препятствий на любой локации
+    discoverTrafficCars() {
+      const found = new Set();
+      const myUid = window.VLVehicleManager?.currentVehicle?.uid;
+      const spawnedUids = new Set((window.VLVehicleManager?.spawnedVehicles || []).map((v) => v.uid));
+
+      const collect = (arr) => {
+        if (!Array.isArray(arr)) return;
+        for (let i = 0; i < arr.length; i++) {
+          const item = arr[i];
+          if (!item || typeof item !== 'object') continue;
+          if (item.uid && (item.uid === myUid || spawnedUids.has(item.uid))) continue;
+          const t = String(item.type || item.kind || '').toLowerCase();
+          if (
+            item.isTraffic ||
+            t.includes('traffic') ||
+            t === 'car' ||
+            t === 'vehicle' ||
+            (Number.isFinite(item.vx) && Math.abs(item.vx) > 5 && Number.isFinite(item.x) && Number.isFinite(item.y))
+          ) {
+            found.add(item);
+          }
+        }
+      };
+
+      collect(window.VLTraffic?.vehicles);
+      collect(window.VLTraffic?.cars);
+      collect(window.VLTownTraffic?.vehicles);
+      collect(window.VLTownTraffic?.cars);
+      collect(window.VLCars?.vehicles);
+      collect(window.VLCars?.list);
+      collect(window.VLDepthWorld?.objects);
+      collect(window.VLCore?._activeScene?.vehicles);
+      collect(window.VLCore?._activeScene?.traffic);
+
+      return Array.from(found);
     },
 
-    canCarMoveTo(veh, nextX, nextY) {
+    checkCollisionAndDamage(veh, nextX, nextY, impactSpeed) {
       const minX = Number.isFinite(window.VLWorld?.minX) ? VLWorld.minX + 60 : -5900;
       const maxX = Number.isFinite(window.VLWorld?.maxX) ? VLWorld.maxX - 60 : 5900;
-      if (nextX < minX || nextX > maxX) return false;
-      if (nextY < -205 || nextY > 235) return false;
+      const halfW = (veh.width || 145) * 0.44;
+      const halfH = 19;
 
-      const others = window.VLVehicleManager?.spawnedVehicles || [];
-      for (let i = 0; i < others.length; i++) {
-        const o = others[i];
-        if (!o || o.uid === veh.uid) continue;
-        if (Math.abs(o.x - nextX) < ((veh.width || 140) + (o.width || 140)) * 0.44 && Math.abs(o.y - nextY) < 26) {
-          return false;
+      let hit = false;
+
+      // 1. Границы карты и бордюры зданий (сверху тротуар со зданиями от -210 и выше)
+      if (nextX - halfW < minX || nextX + halfW > maxX || nextY - halfH < -208 || nextY + halfH > 238) {
+        hit = true;
+      }
+
+      // 2. Столкновение со статичными объектами/зданиями из VLDepthWorld
+      if (!hit && Array.isArray(window.VLDepthWorld?.objects)) {
+        const objs = VLDepthWorld.objects;
+        for (let i = 0; i < objs.length; i++) {
+          const o = objs[i];
+          if (!o || o.id === veh.uid || !o.solid) continue;
+          const t = String(o.type || '').toLowerCase();
+          if (t === 'car' || t.includes('traffic')) continue;
+          const c = o.collider || { offsetX: 0, offsetY: 0, halfW: (o.width || 40) * 0.4, halfH: (o.height || 30) * 0.3 };
+          const ox = (o.x || 0) + (c.offsetX || 0);
+          const oy = (o.y || 0) + (c.offsetY || 0);
+          if (Math.abs(ox - nextX) < halfW + (c.halfW || 20) && Math.abs(oy - nextY) < halfH + (c.halfH || 15)) {
+            hit = true;
+            break;
+          }
         }
       }
-      return true;
+
+      // 3. Столкновение с припаркованными машинами VLVehicleManager
+      if (!hit && Array.isArray(window.VLVehicleManager?.spawnedVehicles)) {
+        const others = VLVehicleManager.spawnedVehicles;
+        for (let i = 0; i < others.length; i++) {
+          const o = others[i];
+          if (!o || o.uid === veh.uid) continue;
+          const oHalfW = (o.width || 145) * 0.44;
+          if (Math.abs(o.x - nextX) < halfW + oHalfW && Math.abs(o.y - nextY) < 26) {
+            hit = true;
+            break;
+          }
+        }
+      }
+
+      // 4. Столкновение с машинами трафика
+      if (!hit) {
+        const traffic = this.discoverTrafficCars();
+        for (let i = 0; i < traffic.length; i++) {
+          const tc = traffic[i];
+          const tcHalfW = (tc.width || 135) * 0.43;
+          if (Math.abs((tc.x || 0) - nextX) < halfW + tcHalfW && Math.abs((tc.y || 0) - nextY) < 25) {
+            hit = true;
+            break;
+          }
+        }
+      }
+
+      if (hit && impactSpeed > 75 && this.collisionCooldown <= 0) {
+        this.collisionCooldown = 0.55;
+        const dmg = Math.min(280, Math.round((impactSpeed - 65) * 0.42));
+        if (dmg > 0) {
+          veh.health = Math.max(0, (Number(veh.health) || 1000) - dmg);
+          // Добавляем видимую металлическую царапину на кузов авто
+          if (!Array.isArray(veh.scratches)) veh.scratches = [];
+          if (veh.scratches.length < 18) {
+            veh.scratches.push({
+              x: (Math.random() - 0.5) * ((veh.width || 140) * 0.72),
+              y: -8 - Math.random() * 14,
+              len: 8 + Math.random() * 14,
+              ang: (Math.random() - 0.5) * 0.45,
+            });
+          }
+          if (veh.health <= 100 && veh.engineOn) {
+            veh.engineOn = false;
+            if (window.VLChat) {
+              VLChat.addMessage('[Транспорт] Автомобиль критически повреждён (≤10%)! Двигатель заглох, требуется ремонт.', '#EF4444');
+            }
+          }
+        }
+      }
+
+      return !hit;
     },
 
-    hookPhysicsAndLights() {
+    hookPhysicsParticlesAndCollisions() {
       const bind = () => {
         if (!window.VLBus) {
           setTimeout(bind, 50);
@@ -576,29 +728,68 @@
         VLBus.on('render:frame', ({ dt }) => {
           const step = Math.min(0.05, dt || 0.016);
           if (this.noEngineWarnCooldown > 0) this.noEngineWarnCooldown = Math.max(0, this.noEngineWarnCooldown - step);
+          if (this.collisionCooldown > 0) this.collisionCooldown = Math.max(0, this.collisionCooldown - step);
+
+          // Обновляем частицы дыма выхлопа и дыма/искр ручного тормоза
+          for (let i = this.exhaustParticles.length - 1; i >= 0; i--) {
+            const pt = this.exhaustParticles[i];
+            pt.x += pt.vx * step;
+            pt.y += pt.vy * step;
+            pt.r += step * 5.5;
+            pt.alpha -= step * 0.65;
+            if (pt.alpha <= 0) this.exhaustParticles.splice(i, 1);
+          }
+          for (let i = this.driftParticles.length - 1; i >= 0; i--) {
+            const pt = this.driftParticles[i];
+            pt.x += pt.vx * step;
+            pt.y += pt.vy * step;
+            if (pt.kind === 'spark') pt.vy += 190 * step;
+            else pt.r += step * 8;
+            pt.alpha -= step * (pt.kind === 'spark' ? 2.4 : 1.1);
+            if (pt.alpha <= 0) this.driftParticles.splice(i, 1);
+          }
 
           const vm = window.VLVehicleManager;
           const p = window.VLCore?.player;
           if (!vm) return;
 
+          // Дым из выхлопной трубы у всех заведённых машин на карте
+          this.exhaustTimer += step;
+          if (this.exhaustTimer >= 0.11) {
+            this.exhaustTimer = 0;
+            vm.spawnedVehicles.forEach((v) => {
+              if (!v || !v.engineOn) return;
+              const dirSign = v.dir === 'left' ? -1 : 1;
+              const tailX = v.x - dirSign * ((v.width || 145) * 0.48);
+              this.exhaustParticles.push({
+                x: tailX,
+                y: v.y - 3,
+                vx: -dirSign * (18 + Math.random() * 14),
+                vy: -8 - Math.random() * 8,
+                r: 2.5 + Math.random() * 1.5,
+                alpha: 0.42,
+              });
+            });
+          }
+
           const veh = vm.currentVehicle;
-          const speedo = document.getElementById('vl-speedo-hud');
+          const cluster = document.getElementById('vl-dash-cluster');
 
           if (!veh || !p) {
-            speedo?.classList.remove('visible');
+            cluster?.classList.remove('visible');
             return;
           }
 
           this.ensureCarProps(veh);
-          speedo?.classList.add('visible');
+          cluster?.classList.add('visible');
 
+          // Влияние открытого окна и климата на температуру салона и тела
           const season = window.VLTime?.getState ? VLTime.getState().season : 'winter';
-          const outsideTemp = season === 'summer' ? 29 : (season === 'winter' ? -14 : 10);
-          let targetCabin = veh.acOn ? veh.acTemp : 20;
-          if (veh.windowOpen) {
-            targetCabin = outsideTemp;
-          }
-          veh.cabinTemp += (targetCabin - veh.cabinTemp) * Math.min(1, step * 0.6);
+          const outsideTemp = season === 'summer' ? 28.5 : (season === 'winter' ? -13.5 : 14.5);
+          veh.outsideTemp = outsideTemp;
+          let targetCabin = veh.acOn ? veh.acTemp : 20.0;
+          if (veh.windowOpen) targetCabin = outsideTemp;
+          veh.cabinTemp += (targetCabin - veh.cabinTemp) * Math.min(1, step * 0.65);
 
           if (Number.isFinite(p.bodyTemp)) {
             if (veh.windowOpen && season === 'winter') {
@@ -615,99 +806,134 @@
 
           const spec = MODEL_HANDLING[veh.modelId] || MODEL_HANDLING.default;
           const isDriver = vm.currentSeatIndex === 0;
-          const { forward, turn, lane, handbrake, nitroActive } = isDriver
+          const { moveX, moveY, spaceBrake, nitroActive } = isDriver
             ? this.getDrivingAxes()
-            : { forward: 0, turn: 0, lane: 0, handbrake: false, nitroActive: false };
+            : { moveX: 0, moveY: 0, spaceBrake: false, nitroActive: false };
 
-          const wantsMove = forward !== 0 || turn !== 0;
+          const hpPct = ((Number(veh.health) || 1000) / 1000) * 100;
+          const wantsDrive = moveX !== 0 || moveY !== 0;
 
-          if (isDriver && wantsMove && !veh.engineOn) {
+          if (isDriver && wantsDrive && hpPct <= 10) {
+            veh.engineOn = false;
             if (this.noEngineWarnCooldown <= 0) {
-              this.noEngineWarnCooldown = 2.6;
+              this.noEngineWarnCooldown = 2.5;
+              if (window.VLChat) VLChat.addMessage('[Транспорт] Автомобиль неисправен (≤10%) и не может ехать!', '#EF4444');
+            }
+          } else if (isDriver && wantsDrive && !veh.engineOn) {
+            if (this.noEngineWarnCooldown <= 0) {
+              this.noEngineWarnCooldown = 2.5;
               if (window.VLChat) VLChat.addMessage('[Транспорт] Двигатель заглушен! Нажмите [E] или откройте меню [Ш].', '#FBBF24');
             }
           }
 
+          // Нитро на Shift
           let usingNitro = false;
-          if (isDriver && veh.engineOn && veh.hasNitro && nitroActive && veh.nitroCharge > 1 && forward > 0) {
+          if (isDriver && veh.engineOn && veh.hasNitro && nitroActive && veh.nitroCharge > 1 && moveX !== 0 && !veh.handbrakeLocked) {
             usingNitro = true;
-            veh.nitroCharge = Math.max(0, veh.nitroCharge - step * 28);
+            veh.nitroCharge = Math.max(0, veh.nitroCharge - step * 26);
           } else if (veh.hasNitro) {
             veh.nitroCharge = Math.min(100, veh.nitroCharge + step * 7);
           }
           veh.usingNitro = usingNitro;
 
-          const curMaxSpeed = usingNitro ? spec.maxSpeed * 1.38 : spec.maxSpeed;
-          const curAccel = usingNitro ? spec.accel * 1.65 : spec.accel;
+          const maxSpd = usingNitro ? spec.maxSpeed * 1.35 : spec.maxSpeed;
+          const acc = usingNitro ? spec.accel * 1.55 : spec.accel;
+          const isBrakingNow = spaceBrake || veh.handbrakeLocked;
 
-          if (isDriver && veh.engineOn && veh.fuel > 0) {
-            if (handbrake) {
+          if (isDriver && veh.engineOn && veh.fuel > 0 && hpPct > 10 && !veh.handbrakeLocked) {
+            if (spaceBrake) {
               veh.braking = true;
-              veh.vx *= Math.pow(0.015, step);
-            } else if (forward > 0) {
-              if (turn < 0 && veh.dir !== 'left') {
-                if (Math.abs(veh.vx) < 90) veh.dir = 'left';
-                else { veh.braking = true; veh.vx -= spec.brake * step; }
-              } else if (turn > 0 && veh.dir !== 'right') {
-                if (Math.abs(veh.vx) < 90) veh.dir = 'right';
-                else { veh.braking = true; veh.vx += spec.brake * step; }
-              } else {
-                veh.braking = false;
+              veh.vx *= Math.pow(0.04, step);
+              veh.vy *= Math.pow(0.04, step);
+              // Частицы дыма и оранжевых искр при торможении на пробел
+              if (Math.abs(veh.vx) > 65) {
                 const dirSign = veh.dir === 'left' ? -1 : 1;
-                veh.vx += dirSign * curAccel * step;
-                if (Math.abs(veh.vx) > curMaxSpeed) veh.vx = dirSign * curMaxSpeed;
-              }
-            } else if (forward < 0) {
-              const dirSign = veh.dir === 'left' ? -1 : 1;
-              if (veh.vx * dirSign > 18) {
-                veh.braking = true;
-                veh.vx -= dirSign * spec.brake * step;
-              } else {
-                veh.braking = false;
-                veh.vx -= dirSign * (spec.accel * 0.65) * step;
-                if (Math.abs(veh.vx) > spec.reverseMax) veh.vx = -dirSign * spec.reverseMax;
-              }
-            } else if (turn !== 0) {
-              const targetSign = turn < 0 ? -1 : 1;
-              if (veh.vx * targetSign < -55) {
-                veh.braking = true;
-                veh.vx += targetSign * spec.brake * step;
-              } else {
-                veh.braking = false;
-                veh.dir = turn < 0 ? 'left' : 'right';
-                veh.vx += targetSign * spec.accel * 0.9 * step;
-                if (Math.abs(veh.vx) > curMaxSpeed * 0.88) veh.vx = targetSign * curMaxSpeed * 0.88;
+                const rearWheelX = veh.x - dirSign * 44;
+                this.driftParticles.push({
+                  kind: 'smoke',
+                  x: rearWheelX + (Math.random() - 0.5) * 8,
+                  y: veh.y + 8,
+                  vx: -dirSign * (20 + Math.random() * 20),
+                  vy: -12 - Math.random() * 14,
+                  r: 4 + Math.random() * 3,
+                  alpha: 0.58,
+                });
+                if (Math.random() < 0.7) {
+                  this.driftParticles.push({
+                    kind: 'spark',
+                    x: rearWheelX,
+                    y: veh.y + 10,
+                    vx: -dirSign * (70 + Math.random() * 85),
+                    vy: -45 - Math.random() * 55,
+                    r: 1.8,
+                    alpha: 1.0,
+                  });
+                }
               }
             } else {
-              veh.braking = false;
-              veh.vx *= Math.pow(0.28, step);
-              if (Math.abs(veh.vx) < 2) veh.vx = 0;
-            }
+              // Ф / В — плавный разгон влево / вправо и торможение при смене направления
+              if (moveX < 0) {
+                if (veh.vx > 35) {
+                  veh.braking = true;
+                  veh.vx -= spec.brake * step;
+                } else {
+                  veh.braking = false;
+                  veh.dir = 'left';
+                  veh.vx = Math.max(-maxSpd, veh.vx - acc * step);
+                }
+              } else if (moveX > 0) {
+                if (veh.vx < -35) {
+                  veh.braking = true;
+                  veh.vx += spec.brake * step;
+                } else {
+                  veh.braking = false;
+                  veh.dir = 'right';
+                  veh.vx = Math.min(maxSpd, veh.vx + acc * step);
+                }
+              } else {
+                veh.braking = false;
+                veh.vx *= Math.pow(0.32, step);
+                if (Math.abs(veh.vx) < 2) veh.vx = 0;
+              }
 
-            if (lane !== 0 && Math.abs(veh.vx) > 15) {
-              veh.vy = lane * spec.lateralSpeed;
-            } else {
-              veh.vy *= Math.pow(0.05, step);
-              if (Math.abs(veh.vy) < 1) veh.vy = 0;
+              // Ц / Ы — плавное перестроение вверх / вниз по полосам дороги
+              if (moveY !== 0 && Math.abs(veh.vx) > 12) {
+                const targetVy = moveY * spec.laneSpeed;
+                veh.vy += (targetVy - veh.vy) * Math.min(1, step * 5.5);
+              } else {
+                veh.vy *= Math.pow(0.06, step);
+                if (Math.abs(veh.vy) < 1) veh.vy = 0;
+              }
             }
 
             const speedNorm = Math.abs(veh.vx) / spec.maxSpeed;
             veh.fuel = Math.max(0, veh.fuel - (0.002 + speedNorm * spec.fuelRate) * step);
             if (veh.fuel <= 0) veh.engineOn = false;
           } else {
-            veh.braking = handbrake;
-            veh.vx *= Math.pow(0.08, step);
-            veh.vy = 0;
+            veh.braking = isBrakingNow;
+            veh.vx *= Math.pow(isBrakingNow ? 0.03 : 0.14, step);
+            veh.vy *= Math.pow(0.05, step);
             if (Math.abs(veh.vx) < 2) veh.vx = 0;
+            if (Math.abs(veh.vy) < 1) veh.vy = 0;
           }
 
+          // Применение движения с жёсткой проверкой коллизий по осям X и Y
+          const totalSpd = Math.hypot(veh.vx, veh.vy);
           const nextX = veh.x + veh.vx * step;
-          const nextY = veh.y + veh.vy * step;
-          if (this.canCarMoveTo(veh, nextX, veh.y)) veh.x = nextX;
-          else veh.vx = 0;
+          if (this.checkCollisionAndDamage(veh, nextX, veh.y, totalSpd)) {
+            veh.x = nextX;
+          } else {
+            veh.vx = -veh.vx * 0.18;
+          }
 
-          if (this.canCarMoveTo(veh, veh.x, nextY)) veh.y = nextY;
-          else veh.vy = 0;
+          const nextY = veh.y + veh.vy * step;
+          if (this.checkCollisionAndDamage(veh, veh.x, nextY, totalSpd)) {
+            veh.y = nextY;
+          } else {
+            veh.vy = 0;
+          }
+
+          veh.odometer += (Math.abs(veh.vx) * step) / 180;
 
           const depthObj = window.VLDepthWorld?.getObjectById?.(veh.uid);
           if (depthObj) {
@@ -717,14 +943,15 @@
           p.x = veh.x;
           p.y = veh.y;
 
-          this.updateSpeedometerUI(veh, spec);
+          this.renderAnalogGauges(veh, spec);
         });
 
+        // Отрисовка частиц выхлопа, дыма/искр ручника, царапин на кузовах и света фар
         VLBus.on('world:rendered', ({ ctx, width, height, camX, camY, anchorScreenY }) => {
           if (!ctx) return;
           const vm = window.VLVehicleManager;
           const p = window.VLCore?.player;
-          if (!vm || !Array.isArray(vm.spawnedVehicles)) return;
+          if (!vm) return;
 
           const cx = Number.isFinite(camX) ? camX : (p?.x || 0);
           const cy = Number.isFinite(camY) ? camY : (p?.y || 0);
@@ -733,11 +960,56 @@
           const isNight = Boolean(st?.isNight);
           const blink = Math.floor(performance.now() / 360) % 2 === 0;
 
+          // 1. Частицы выхлопного дыма и дыма от шин
+          ctx.save();
+          this.exhaustParticles.forEach((pt) => {
+            const sx = Math.round(width * 0.5 + (pt.x - cx));
+            const sy = Math.round(aY + (pt.y - cy));
+            ctx.fillStyle = 'rgba(203, 213, 225, ' + Math.max(0, pt.alpha).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.arc(sx, sy, pt.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          this.driftParticles.forEach((pt) => {
+            const sx = Math.round(width * 0.5 + (pt.x - cx));
+            const sy = Math.round(aY + (pt.y - cy));
+            if (pt.kind === 'spark') {
+              ctx.fillStyle = 'rgba(251, 191, 36, ' + Math.max(0, pt.alpha).toFixed(2) + ')';
+              ctx.beginPath();
+              ctx.arc(sx, sy, pt.r, 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.fillStyle = 'rgba(226, 232, 240, ' + Math.max(0, pt.alpha).toFixed(2) + ')';
+              ctx.beginPath();
+              ctx.arc(sx, sy, pt.r, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
+          ctx.restore();
+
+          // 2. Царапины на кузове и светотехника всех машин
           vm.spawnedVehicles.forEach((veh) => {
             this.ensureCarProps(veh);
             const sx = Math.round(width * 0.5 + (veh.x - cx));
             const sy = Math.round(aY + (veh.y - cy));
             if (sx < -320 || sx > width + 320) return;
+
+            // Видимые металлические царапины от столкновений
+            if (Array.isArray(veh.scratches) && veh.scratches.length > 0) {
+              ctx.save();
+              ctx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
+              ctx.lineWidth = 1.1;
+              veh.scratches.forEach((sc) => {
+                const x1 = sx + sc.x;
+                const y1 = sy + sc.y;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x1 + Math.cos(sc.ang) * sc.len, y1 + Math.sin(sc.ang) * sc.len);
+                ctx.stroke();
+              });
+              ctx.restore();
+            }
 
             const halfW = (veh.width || 150) * 0.48;
             const dirSign = veh.dir === 'left' ? -1 : 1;
@@ -777,13 +1049,13 @@
             const lMode = Number(veh.lightMode) || 0;
             if (lMode > 0) {
               const isHighBeam = lMode === 2;
-              const beamLen = isHighBeam ? (isNight ? 290 : 165) : (isNight ? 185 : 105);
-              const beamSpread = isHighBeam ? 44 : 28;
-              const alphaCore = isHighBeam ? (isNight ? 0.75 : 0.34) : (isNight ? 0.48 : 0.22);
+              const beamLen = isHighBeam ? (isNight ? 310 : 175) : (isNight ? 195 : 110);
+              const beamSpread = isHighBeam ? 48 : 30;
+              const alphaCore = isHighBeam ? (isNight ? 0.78 : 0.36) : (isNight ? 0.50 : 0.24);
 
               const beam = ctx.createLinearGradient(noseX, sy - 12, noseX + dirSign * beamLen, sy - 8);
               beam.addColorStop(0, isHighBeam ? 'rgba(224, 242, 254, ' + alphaCore + ')' : 'rgba(254, 249, 195, ' + alphaCore + ')');
-              beam.addColorStop(0.65, isHighBeam ? 'rgba(186, 230, 253, ' + (alphaCore * 0.4) + ')' : 'rgba(254, 249, 195, ' + (alphaCore * 0.35) + ')');
+              beam.addColorStop(0.65, isHighBeam ? 'rgba(186, 230, 253, ' + (alphaCore * 0.42) + ')' : 'rgba(254, 249, 195, ' + (alphaCore * 0.38) + ')');
               beam.addColorStop(1, 'rgba(255, 255, 255, 0)');
 
               ctx.fillStyle = beam;
@@ -795,8 +1067,8 @@
               ctx.closePath();
               ctx.fill();
 
-              const tailR = veh.braking ? 26 : (isNight ? 20 : 13);
-              const tailAlpha = veh.braking ? 0.92 : (isNight ? 0.62 : 0.36);
+              const tailR = veh.braking ? 27 : (isNight ? 21 : 14);
+              const tailAlpha = veh.braking ? 0.94 : (isNight ? 0.65 : 0.38);
               const tailGlow = ctx.createRadialGradient(tailX, sy - 14, 1, tailX, sy - 14, tailR);
               tailGlow.addColorStop(0, 'rgba(255, 65, 65, ' + tailAlpha + ')');
               tailGlow.addColorStop(0.5, 'rgba(220, 38, 38, ' + (tailAlpha * 0.45) + ')');
@@ -827,56 +1099,195 @@
       bind();
     },
 
-    updateSpeedometerUI(veh, spec) {
-      const kmhEl = document.getElementById('vl-sp-kmh');
-      const gearEl = document.getElementById('vl-sp-gear');
-      const doorIco = document.getElementById('vl-ico-door');
-      const engIco = document.getElementById('vl-ico-engine');
-      const lightIco = document.getElementById('vl-ico-lights');
-      const checkIco = document.getElementById('vl-ico-check');
-      const nitroIco = document.getElementById('vl-ico-nitro');
+    // =========================================================================
+    // ОТРИСОВКА АНАЛОГОВЫХ СТРЕЛОЧНЫХ ПРИБОРОВ (КАК НА ФОТО 2)
+    // =========================================================================
+    renderAnalogGauges(veh, spec) {
+      const doorEl = document.getElementById('vl-tt-door');
+      const engEl = document.getElementById('vl-tt-eng');
+      const lightEl = document.getElementById('vl-tt-light');
+      const checkEl = document.getElementById('vl-tt-check');
+      const nitroEl = document.getElementById('vl-tt-nitro');
 
-      const fuelBar = document.getElementById('vl-bar-fuel');
-      const hpBar = document.getElementById('vl-bar-hp');
-      const nitroRow = document.getElementById('vl-nitro-bar-row');
-      const nitroBar = document.getElementById('vl-bar-nitro');
+      if (doorEl) doorEl.className = 'vl-tt-item ' + (veh.locked ? 'red' : 'green');
+      if (engEl) engEl.className = 'vl-tt-item ' + (veh.engineOn ? 'red' : '');
 
-      const speedPx = Math.abs(veh.vx || 0);
-      const kmh = Math.round((speedPx / spec.maxSpeed) * 260);
-      if (kmhEl) kmhEl.textContent = String(kmh);
-
-      if (gearEl) {
-        const dirSign = veh.dir === 'left' ? -1 : 1;
-        if (!veh.engineOn || speedPx < 4) gearEl.textContent = 'P';
-        else if ((veh.vx || 0) * dirSign < -8) gearEl.textContent = 'R';
-        else gearEl.textContent = 'D' + Math.min(6, Math.max(1, Math.ceil((kmh / 260) * 6)));
-      }
-
-      if (doorIco) doorIco.className = 'vl-dash-ico ' + (veh.locked ? 'red' : 'green');
-      if (engIco) engIco.className = 'vl-dash-ico ' + (veh.engineOn ? 'red' : '');
-
-      if (lightIco) {
-        const lm = Number(veh.lightMode) || 0;
-        lightIco.className = 'vl-dash-ico ' + (lm === 2 ? 'blue' : (lm === 1 ? 'yellow' : ''));
-      }
+      const lm = Number(veh.lightMode) || 0;
+      if (lightEl) lightEl.className = 'vl-tt-item ' + (lm === 2 ? 'blue' : (lm === 1 ? 'yellow' : ''));
 
       const hpPct = Math.max(0, Math.min(100, Math.round(((Number(veh.health) || 1000) / 1000) * 100)));
-      if (hpBar) hpBar.style.width = hpPct + '%';
-      if (checkIco) checkIco.className = 'vl-dash-ico ' + (hpPct < 25 ? 'yellow' : '');
+      if (checkEl) checkEl.className = 'vl-tt-item ' + (hpPct < 25 ? 'yellow' : '');
 
+      if (nitroEl) {
+        nitroEl.style.display = veh.hasNitro ? 'inline' : 'none';
+        nitroEl.className = 'vl-tt-item ' + (veh.hasNitro ? 'blue' : '');
+      }
+
+      // 1. Большой стрелочный спидометр 0..260 KM/H
+      const spCv = document.getElementById('vl-cv-speed');
+      if (spCv) {
+        const ctx = spCv.getContext('2d');
+        const W = spCv.width;
+        const H = spCv.height;
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const R = 128;
+
+        ctx.clearRect(0, 0, W, H);
+
+        const startA = Math.PI * 0.78;
+        const endA = Math.PI * 2.22;
+        const spanA = endA - startA;
+
+        // Голубая и красная дуга шкалы
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, R - 8, startA, startA + spanA * 0.78);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.75)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, R - 8, startA + spanA * 0.78, endA);
+        ctx.stroke();
+
+        // Деления и цифры скорости (0..260)
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (let v = 0; v <= 260; v += 10) {
+          const frac = v / 260;
+          const a = startA + frac * spanA;
+          const isMajor = v % 20 === 0;
+          const r1 = R - (isMajor ? 22 : 15);
+          const r2 = R - 8;
+
+          ctx.strokeStyle = v >= 210 ? '#ef4444' : '#e2e8f0';
+          ctx.lineWidth = isMajor ? 2.6 : 1.4;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+          ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2);
+          ctx.stroke();
+
+          if (isMajor) {
+            const nr = R - 38;
+            ctx.font = '800 14px Montserrat, sans-serif';
+            ctx.fillStyle = v >= 220 ? '#f87171' : '#f8fafc';
+            ctx.fillText(String(v), cx + Math.cos(a) * nr, cy + Math.sin(a) * nr);
+          }
+        }
+
+        const speedPx = Math.abs(veh.vx || 0);
+        const kmh = Math.min(260, Math.round((speedPx / spec.maxSpeed) * 260));
+
+        // Цифровое окно скорости и пробега по центру спидометра
+        ctx.font = '900 44px Montserrat, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(String(kmh), cx, cy + 16);
+
+        ctx.font = '800 12px Montserrat, sans-serif';
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('KM/H', cx, cy + 44);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        ctx.beginPath();
+        ctx.roundRect(cx - 38, cy + 56, 76, 18, 4);
+        ctx.fill();
+        ctx.font = '800 11px Montserrat, sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillText(String(Math.floor(veh.odometer || 0)).padStart(6, '0'), cx, cy + 65);
+
+        // Красная стрелка спидометра
+        const needleA = startA + (kmh / 260) * spanA;
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(needleA);
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(-14, -3.5);
+        ctx.lineTo(R - 18, 0);
+        ctx.lineTo(-14, 3.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 2. Мини-датчик ТОПЛИВО (E — F, зелёная полоска/дуга)
       const fuelPct = Math.max(0, Math.min(100, Math.round(Number.isFinite(veh.fuel) ? veh.fuel : 100)));
-      if (fuelBar) fuelBar.style.width = fuelPct + '%';
+      this.drawMiniDial('vl-cv-fuel', 'ТОПЛИВО', 'E', 'F', fuelPct / 100, '#22c55e', fuelPct + '%');
 
-      if (nitroIco) {
-        nitroIco.style.display = veh.hasNitro ? 'flex' : 'none';
-        nitroIco.className = 'vl-dash-ico ' + (veh.hasNitro ? 'blue' : '');
-      }
-      if (nitroRow && nitroBar) {
-        nitroRow.style.display = veh.hasNitro ? 'flex' : 'none';
-        nitroBar.style.width = Math.round(veh.nitroCharge || 0) + '%';
-      }
+      // 3. Мини-датчик ДВИГАТЕЛЬ / ИСПРАВНОСТЬ (0% — 100%, белая дуга)
+      this.drawMiniDial('vl-cv-hp', 'ДВИГАТЕЛЬ', '0%', '100%', hpPct / 100, '#f8fafc', hpPct + '%');
     },
 
+    drawMiniDial(canvasId, title, leftLbl, rightLbl, frac, accentColor, valText) {
+      const cv = document.getElementById(canvasId);
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const W = cv.width;
+      const H = cv.height;
+      const cx = W * 0.5;
+      const cy = H * 0.56;
+      const R = 56;
+
+      ctx.clearRect(0, 0, W, H);
+
+      const startA = Math.PI * 1.15;
+      const endA = Math.PI * 1.85;
+      const spanA = endA - startA;
+
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(71, 85, 105, 0.45)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, startA, endA);
+      ctx.stroke();
+
+      ctx.strokeStyle = accentColor;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, startA, startA + spanA * Math.max(0, Math.min(1, frac)));
+      ctx.stroke();
+
+      ctx.font = '900 13px Montserrat, sans-serif';
+      ctx.fillStyle = '#e2e8f0';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, cx, 32);
+
+      ctx.font = '800 12px Montserrat, sans-serif';
+      ctx.fillStyle = '#ef4444';
+      ctx.fillText(leftLbl, 26, cy + 16);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(rightLbl, W - 28, cy + 16);
+
+      // Стрелка мини-датчика
+      const a = startA + spanA * Math.max(0, Math.min(1, frac));
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(a);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.moveTo(-6, -2.5);
+      ctx.lineTo(R - 6, 0);
+      ctx.lineTo(-6, 2.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+      ctx.fill();
+    },
+
+    // =========================================================================
+    // БОРТОВОЙ КОМПЬЮТЕР АВТОМОБИЛЯ (КЛАВИША Ш — 1-В-1 ПО ФОТО 1)
+    // =========================================================================
     openCarMenu() {
       const veh = window.VLVehicleManager?.currentVehicle;
       if (!veh) return;
@@ -892,117 +1303,117 @@
     },
 
     renderCarMenu() {
-      const box = document.getElementById('vl-carmenu-box');
+      const win = document.getElementById('vl-carmenu-window');
       const veh = window.VLVehicleManager?.currentVehicle;
-      if (!box || !veh) return;
+      if (!win || !veh) return;
 
       const curTrack = CAR_AUDIO_TRACKS[this.mp3TrackIdx] || CAR_AUDIO_TRACKS[0];
       const lMode = Number(veh.lightMode) || 0;
+      const lightLabel = lMode === 2 ? 'Дальний' : (lMode === 1 ? 'Ближний' : 'Выкл');
 
-      let tuningHtml = '';
-      if (veh.hasHydraulics) {
-        tuningHtml +=
-          '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-            '<span style="font-size:11px; font-weight:700;">Гидравлика:</span>' +
-            '<button type="button" class="vl-cm-btn" id="vl-cm-hydro">Прыжок кузова</button>' +
-          '</div>';
-      }
-      if (veh.hasAirSuspension) {
-        tuningHtml +=
-          '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">' +
-            '<span style="font-size:11px; font-weight:700;">Пневма (' + veh.suspensionOffset + '):</span>' +
-            '<div style="display:flex; gap:4px;">' +
-              '<button type="button" class="vl-cm-btn" id="vl-cm-air-dn">Ниже</button>' +
-              '<button type="button" class="vl-cm-btn" id="vl-cm-air-up">Выше</button>' +
-            '</div>' +
-          '</div>';
-      }
-      if (veh.hasSubwoofer) {
-        tuningHtml +=
-          '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-            '<span style="font-size:11px; font-weight:700;">Сабвуфер:</span>' +
-            '<button type="button" class="vl-cm-btn ' + (veh.subwooferOn ? 'active' : '') + '" id="vl-cm-sub">' + (veh.subwooferOn ? 'ВКЛ (Басс)' : 'ВЫКЛ') + '</button>' +
-          '</div>';
-      }
-      if (veh.hasNeon) {
-        tuningHtml +=
-          '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-            '<span style="font-size:11px; font-weight:700;">Неоновая подсветка:</span>' +
-            '<button type="button" class="vl-cm-btn ' + (veh.neonOn ? 'active' : '') + '" id="vl-cm-neon">' + (veh.neonOn ? 'ВКЛ' : 'ВЫКЛ') + '</button>' +
-          '</div>';
-      }
-      if (!tuningHtml) {
-        tuningHtml = '<div style="font-size:10.5px; color:#64748b;">Доп. модули (гидравлика, пневма, сабвуфер, неон, нитро) не установлены.</div>';
-      }
-
-      box.innerHTML =
-        '<div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;">' +
-          '<div>' +
-            '<div style="font-size:15px; font-weight:900; color:#fff;">БОРТОВОЙ КОМПЬЮТЕР • ' + veh.name.toUpperCase() + '</div>' +
-            '<div style="font-size:10.5px; color:#94a3b8;">Госномер: ' + (veh.plate?.fullText || 'Без номера') + ' • Температура в салоне: ' + Math.round(veh.cabinTemp) + '°C</div>' +
-          '</div>' +
-          '<button type="button" class="vl-cm-btn" id="vl-cm-close">Закрыть [Ш / ESC]</button>' +
+      win.innerHTML =
+        '<div class="vl-cm-topbar">' +
+          '<span class="vl-cm-topbar-title">БОРТОВОЙ КОМПЬЮТЕР • ' + veh.name.toUpperCase() + '</span>' +
+          '<button type="button" class="vl-cm-esc-btn" id="vl-cm-close">✕ [ESC]</button>' +
         '</div>' +
 
-        '<div class="vl-cm-grid">' +
-          '<div style="display:flex; flex-direction:column; gap:12px;">' +
-            '<div class="vl-cm-card">' +
-              '<div class="vl-cm-card-title">Основные системы автомобиля</div>' +
-              '<div class="vl-cm-btn-row">' +
-                '<button type="button" class="vl-cm-btn ' + (veh.engineOn ? 'active' : '') + '" id="vl-cm-engine">Зажигание: ' + (veh.engineOn ? 'ВКЛ' : 'ВЫКЛ') + '</button>' +
-                '<button type="button" class="vl-cm-btn ' + (veh.locked ? 'active' : '') + '" id="vl-cm-lock">Замок: ' + (veh.locked ? 'ЗАКР' : 'ОТКР') + '</button>' +
-                '<button type="button" class="vl-cm-btn ' + (veh.windowOpen ? 'active' : '') + '" id="vl-cm-win">Окна: ' + (veh.windowOpen ? 'ОТКРЫТЫ' : 'ЗАКРЫТЫ') + '</button>' +
-                '<button type="button" class="vl-cm-btn" id="vl-cm-glovebox">Открыть бардачок</button>' +
-              '</div>' +
-              '<div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:2px;">' +
-                '<button type="button" class="vl-cm-btn ' + (lMode === 0 ? 'active' : '') + '" data-lmode="0">Фары: ВЫКЛ</button>' +
-                '<button type="button" class="vl-cm-btn ' + (lMode === 1 ? 'active' : '') + '" data-lmode="1">Ближний</button>' +
-                '<button type="button" class="vl-cm-btn ' + (lMode === 2 ? 'active' : '') + '" data-lmode="2">Дальний</button>' +
+        '<div class="vl-cm-body">' +
+          // 1. Блок MP3-плеера и температуры Улица / Салон
+          '<div class="vl-mp3-panel">' +
+            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+              '<span style="font-size:12px; font-weight:800; color:#38bdf8;">♫ ' + curTrack.title + '</span>' +
+              '<span style="font-size:11px; color:#cbd5e1;">Улица: <strong>' + (veh.outsideTemp ?? 14.5).toFixed(1) + '°C</strong> • Салон: <strong style="color:#38bdf8;">' + (veh.cabinTemp ?? 20).toFixed(1) + '°C</strong></span>' +
+            '</div>' +
+            '<div class="vl-mp3-track-bar"><div class="vl-mp3-track-fill" style="width:' + (this.mp3Playing ? '58%' : '10%') + ';"></div></div>' +
+            '<div class="vl-mp3-controls">' +
+              '<button type="button" class="vl-mp3-step" id="vl-mp3-prev">⏮</button>' +
+              '<button type="button" class="vl-mp3-play" id="vl-mp3-play">' + (this.mp3Playing ? '⏸ Пауза MP3' : '▶ Играть MP3') + '</button>' +
+              '<button type="button" class="vl-mp3-step" id="vl-mp3-next">⏭</button>' +
+            '</div>' +
+          '</div>' +
+
+          // 2. Воздушные дефлекторы и кнопка аварийки посередине
+          '<div class="vl-vents-row">' +
+            '<div class="vl-vent-grille"></div>' +
+            '<button type="button" class="vl-hazard-btn ' + (this.hazardOn ? 'active' : '') + '" id="vl-cm-hazard" title="Аварийная сигнализация [X]">⚠</button>' +
+            '<div class="vl-vent-grille"></div>' +
+          '</div>' +
+
+          // 3. Климат-контроль с 2 неоновыми крутилками (колёсико мыши с щелчком)
+          '<div class="vl-climate-panel">' +
+            '<div class="vl-neon-dial" id="vl-dial-temp" title="Крутите колёсико мыши или ЛКМ">' +
+              '<div class="vl-neon-dial-inner">' +
+                '<span style="font-size:14px; font-weight:900; color:#38bdf8;">' + veh.acTemp + '°C</span>' +
+                '<span style="font-size:8px; font-weight:800; color:#94a3b8;">КЛИМАТ</span>' +
               '</div>' +
             '</div>' +
-
-            '<div class="vl-cm-card">' +
-              '<div class="vl-cm-card-title">Климат-контроль и кондиционер</div>' +
-              '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-                '<span style="font-size:11px; font-weight:700;">Кондиционер (A/C):</span>' +
-                '<button type="button" class="vl-cm-btn ' + (veh.acOn ? 'active' : '') + '" id="vl-cm-ac">' + (veh.acOn ? 'ВКЛЮЧЁН' : 'ВЫКЛЮЧЕН') + '</button>' +
-              '</div>' +
-              '<div class="vl-climate-dial" id="vl-climate-wheel" title="Покрутите колёсиком мыши или нажмите +/-">' +
-                '<div>' +
-                  '<div style="font-size:11px; font-weight:800; color:#f8fafc;">Регулятор температуры</div>' +
-                  '<div style="font-size:9.5px; color:#94a3b8;">Крутите колёсико мыши для настройки</div>' +
-                '</div>' +
-                '<div style="display:flex; align-items:center; gap:8px;">' +
-                  '<button type="button" class="vl-cm-btn" id="vl-ac-minus" style="padding:4px 9px;">−</button>' +
-                  '<div class="vl-dial-knob" style="transform:rotate(' + ((veh.acTemp - 21) * 18) + 'deg);">' + veh.acTemp + '°</div>' +
-                  '<button type="button" class="vl-cm-btn" id="vl-ac-plus" style="padding:4px 9px;">+</button>' +
-                '</div>' +
+            '<div style="text-align:center;">' +
+              '<div style="font-size:12px; font-weight:900; color:#ffffff; letter-spacing:0.5px;">КЛИМАТ-КОНТРОЛЬ</div>' +
+              '<div style="font-size:10px; color:#94a3b8; margin-top:2px;">Колёсико мыши или ЛКМ</div>' +
+              '<div style="font-size:10.5px; font-weight:800; color:#38bdf8; margin-top:3px;">Обдув: ' + veh.fanSpeed + ' ск. • Окна: ' + (veh.windowOpen ? 'Открыты' : 'Закрыты') + ' • A/C: ' + (veh.acOn ? 'Вкл' : 'Выкл') + '</div>' +
+            '</div>' +
+            '<div class="vl-neon-dial" id="vl-dial-fan" title="Крутите колёсико мыши или ЛКМ">' +
+              '<div class="vl-neon-dial-inner">' +
+                '<span style="font-size:13px; font-weight:900; color:#facc15;">' + veh.fanSpeed + ' СК.</span>' +
+                '<span style="font-size:8px; font-weight:800; color:#94a3b8;">ОБДУВ</span>' +
               '</div>' +
             '</div>' +
           '</div>' +
 
-          '<div style="display:flex; flex-direction:column; gap:12px;">' +
-            '<div class="vl-cm-card">' +
-              '<div class="vl-cm-card-title">Аудиосистема (MP3-плеер)</div>' +
-              '<div style="background:rgba(9,13,22,0.92); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:10px; text-align:center;">' +
-                '<div style="font-size:11.5px; font-weight:800; color:#e2e8f0;">' + curTrack.title + '</div>' +
-                '<div style="font-size:9.5px; color:#38bdf8; margin-top:3px;">' + (this.mp3Playing ? '▶ Воспроизведение...' : '⏸ На паузе') + '</div>' +
-              '</div>' +
-              '<div style="display:grid; grid-template-columns:1fr 1.4fr 1fr; gap:6px;">' +
-                '<button type="button" class="vl-cm-btn" id="vl-mp3-prev">⏮ Пред.</button>' +
-                '<button type="button" class="vl-cm-btn ' + (this.mp3Playing ? 'active' : '') + '" id="vl-mp3-play">' + (this.mp3Playing ? '⏸ Пауза' : '▶ Играть') + '</button>' +
-                '<button type="button" class="vl-cm-btn" id="vl-mp3-next">След. ⏭</button>' +
-              '</div>' +
-            '</div>' +
-
-            '<div class="vl-cm-card">' +
-              '<div class="vl-cm-card-title">Дополнительное оборудование</div>' +
-              tuningHtml +
-            '</div>' +
+          // 4. Сетка кнопок управления внизу (включая Ручник, Бардачок, Окна, Двери, Свет, Двигатель и Тюнинг)
+          '<div class="vl-cm-btns-grid">' +
+            '<button type="button" class="vl-cm-tile-btn ' + (veh.locked ? 'warn' : 'on') + '" id="vl-cm-lock">' + (veh.locked ? '🔒 Двери закр.' : '🔓 Двери откр.') + '</button>' +
+            '<button type="button" class="vl-cm-tile-btn ' + (veh.windowOpen ? 'on' : '') + '" id="vl-cm-win">🪟 Окна (' + (veh.windowOpen ? 'Откр' : 'Закр') + ')</button>' +
+            '<button type="button" class="vl-cm-tile-btn ' + (veh.handbrakeLocked ? 'warn' : '') + '" id="vl-cm-handbrake">🅿 Ручник (' + (veh.handbrakeLocked ? 'ВКЛ' : 'ВЫКЛ') + ')</button>' +
+            '<button type="button" class="vl-cm-tile-btn" id="vl-cm-glovebox">📦 Бардачок (' + veh.glovebox.length + ')</button>' +
+            '<button type="button" class="vl-cm-tile-btn ' + (lMode > 0 ? 'on' : '') + '" id="vl-cm-lights">💡 Свет (' + lightLabel + ')</button>' +
+            '<button type="button" class="vl-cm-tile-btn ' + (veh.engineOn ? 'on' : '') + '" id="vl-cm-engine">🔑 Двигатель (' + (veh.engineOn ? 'Вкл' : 'Выкл') + ')</button>' +
+            '<button type="button" class="vl-cm-tile-btn ' + (veh.acOn ? 'on' : '') + '" id="vl-cm-ac">❄ Кондиц. (' + (veh.acOn ? 'Вкл' : 'Выкл') + ')</button>' +
+            '<button type="button" class="vl-cm-tile-btn ' + (veh.neonOn ? 'on' : '') + '" id="vl-cm-neon">✨ Неон (' + (veh.hasNeon ? (veh.neonOn ? 'Вкл' : 'Выкл') : 'Нет') + ')</button>' +
+            (veh.hasAirSuspension
+              ? '<button type="button" class="vl-cm-tile-btn" id="vl-cm-air-dn">⬇ Пневма вниз</button>' +
+                '<button type="button" class="vl-cm-tile-btn" id="vl-cm-air-up">⬆ Пневма вверх</button>'
+              : '') +
+            (veh.hasHydraulics
+              ? '<button type="button" class="vl-cm-tile-btn" id="vl-cm-hydro">⏫ Гидравлика</button>'
+              : '') +
+            (veh.hasSubwoofer
+              ? '<button type="button" class="vl-cm-tile-btn ' + (veh.subwooferOn ? 'on' : '') + '" id="vl-cm-sub">🔊 Сабвуфер (' + (veh.subwooferOn ? 'Вкл' : 'Выкл') + ')</button>'
+              : '') +
           '</div>' +
         '</div>';
 
       document.getElementById('vl-cm-close').onclick = () => this.closeCarMenu();
+
+      document.getElementById('vl-cm-lock').onclick = () => {
+        veh.locked = !veh.locked;
+        if (veh.locked) window.VLVehicleAudio?.playLock?.();
+        else window.VLVehicleAudio?.playUnlock?.();
+        this.renderCarMenu();
+      };
+
+      document.getElementById('vl-cm-win').onclick = () => {
+        veh.windowOpen = !veh.windowOpen;
+        this.renderCarMenu();
+      };
+
+      document.getElementById('vl-cm-handbrake').onclick = () => {
+        veh.handbrakeLocked = !veh.handbrakeLocked;
+        if (window.VLChat) {
+          VLChat.addMessage('* Вы ' + (veh.handbrakeLocked ? 'поставили автомобиль на ручной тормоз' : 'сняли автомобиль с ручного тормоза') + '.', '#93C5FD');
+        }
+        this.renderCarMenu();
+      };
+
+      document.getElementById('vl-cm-glovebox').onclick = () => {
+        this.closeCarMenu();
+        this.openGlovebox();
+      };
+
+      document.getElementById('vl-cm-lights').onclick = () => {
+        veh.lightMode = ((Number(veh.lightMode) || 0) + 1) % 3;
+        this.renderCarMenu();
+      };
 
       document.getElementById('vl-cm-engine').onclick = () => {
         veh.engineOn = !veh.engineOn;
@@ -1015,48 +1426,47 @@
         this.renderCarMenu();
       };
 
-      document.getElementById('vl-cm-lock').onclick = () => {
-        veh.locked = !veh.locked;
-        if (veh.locked) window.VLVehicleAudio?.playLock?.();
-        else window.VLVehicleAudio?.playUnlock?.();
-        this.renderCarMenu();
-      };
-
-      document.getElementById('vl-cm-win').onclick = () => {
-        veh.windowOpen = !veh.windowOpen;
-        if (window.VLChat) VLChat.addMessage('* Вы ' + (veh.windowOpen ? 'опустили' : 'подняли') + ' боковые стёкла автомобиля.', '#93C5FD');
-        this.renderCarMenu();
-      };
-
-      document.getElementById('vl-cm-glovebox').onclick = () => {
-        this.closeCarMenu();
-        this.openGlovebox();
-      };
-
-      box.querySelectorAll('[data-lmode]').forEach((b) => {
-        b.onclick = () => {
-          veh.lightMode = Number(b.dataset.lmode);
-          this.renderCarMenu();
-        };
-      });
-
       document.getElementById('vl-cm-ac').onclick = () => {
         veh.acOn = !veh.acOn;
         this.renderCarMenu();
       };
 
-      const changeAcTemp = (delta) => {
-        veh.acTemp = Math.max(16, Math.min(28, (veh.acTemp || 21) + delta));
+      document.getElementById('vl-cm-hazard').onclick = () => {
+        this.hazardOn = !this.hazardOn;
+        this.renderCarMenu();
+      };
+
+      document.getElementById('vl-cm-neon').onclick = () => {
+        if (!veh.hasNeon) {
+          if (window.VLChat) VLChat.addMessage('[Система] Неоновая подсветка не установлена на этот автомобиль.', '#EF4444');
+          return;
+        }
+        veh.neonOn = !veh.neonOn;
+        this.renderCarMenu();
+      };
+
+      // Крутилки климата (колёсико мыши или клик ЛКМ с характерным щелчком)
+      const dialTemp = document.getElementById('vl-dial-temp');
+      const stepTemp = (d) => {
+        veh.acTemp = Math.max(16, Math.min(28, (veh.acTemp || 21) + d));
+        veh.acOn = true;
         playDialClickSound();
         this.renderCarMenu();
       };
-      document.getElementById('vl-ac-minus').onclick = () => changeAcTemp(-1);
-      document.getElementById('vl-ac-plus').onclick = () => changeAcTemp(1);
-      document.getElementById('vl-climate-wheel').onwheel = (e) => {
-        e.preventDefault();
-        changeAcTemp(e.deltaY < 0 ? 1 : -1);
-      };
+      dialTemp.onclick = () => stepTemp(1);
+      dialTemp.onwheel = (e) => { e.preventDefault(); stepTemp(e.deltaY < 0 ? 1 : -1); };
 
+      const dialFan = document.getElementById('vl-dial-fan');
+      const stepFan = (d) => {
+        veh.fanSpeed = Math.max(1, Math.min(5, (veh.fanSpeed || 2) + d));
+        veh.acOn = true;
+        playDialClickSound();
+        this.renderCarMenu();
+      };
+      dialFan.onclick = () => stepFan(1);
+      dialFan.onwheel = (e) => { e.preventDefault(); stepFan(e.deltaY < 0 ? 1 : -1); };
+
+      // MP3-плеер
       const playCurrentTrack = () => {
         const tr = CAR_AUDIO_TRACKS[this.mp3TrackIdx];
         if (!tr) return;
@@ -1094,6 +1504,11 @@
         playCurrentTrack();
       };
 
+      const airDn = document.getElementById('vl-cm-air-dn');
+      const airUp = document.getElementById('vl-cm-air-up');
+      if (airDn) airDn.onclick = () => { veh.suspensionOffset = Math.max(-4, (veh.suspensionOffset || 0) - 1); this.renderCarMenu(); };
+      if (airUp) airUp.onclick = () => { veh.suspensionOffset = Math.min(4, (veh.suspensionOffset || 0) + 1); this.renderCarMenu(); };
+
       const hydroBtn = document.getElementById('vl-cm-hydro');
       if (hydroBtn) {
         hydroBtn.onclick = () => {
@@ -1101,14 +1516,8 @@
           setTimeout(() => { veh.y += 10; }, 160);
         };
       }
-      const airUp = document.getElementById('vl-cm-air-up');
-      const airDn = document.getElementById('vl-cm-air-dn');
-      if (airUp) airUp.onclick = () => { veh.suspensionOffset = Math.min(4, (veh.suspensionOffset || 0) + 1); this.renderCarMenu(); };
-      if (airDn) airDn.onclick = () => { veh.suspensionOffset = Math.max(-4, (veh.suspensionOffset || 0) - 1); this.renderCarMenu(); };
       const subBtn = document.getElementById('vl-cm-sub');
       if (subBtn) subBtn.onclick = () => { veh.subwooferOn = !veh.subwooferOn; this.renderCarMenu(); };
-      const neonBtn = document.getElementById('vl-cm-neon');
-      if (neonBtn) neonBtn.onclick = () => { veh.neonOn = !veh.neonOn; this.renderCarMenu(); };
     },
 
     openGlovebox() {
@@ -1155,7 +1564,7 @@
       wrap.innerHTML =
         '<div style="display:flex; justify-content:space-between; align-items:center;">' +
           '<div style="font-size:15px; font-weight:900; color:#fff;">БАРДАЧОК АВТОМОБИЛЯ • ' + veh.name.toUpperCase() + '</div>' +
-          '<button type="button" class="vl-cm-btn" id="vl-gb-close">Закрыть [ESC]</button>' +
+          '<button type="button" class="vl-cm-tile-btn" id="vl-gb-close" style="padding:6px 14px;">Закрыть [ESC]</button>' +
         '</div>' +
         '<div style="font-size:10.5px; color:#94a3b8;">Нажмите на предмет, чтобы переложить его между инвентарём и бардачком.</div>' +
         '<div class="vl-gb-cols">' +
@@ -1199,6 +1608,13 @@
           if (!veh) return chat.addMessage('[Система] Вы должны находиться за рулём автомобиля.', '#EF4444');
           veh.fuel = 100;
           chat.addMessage('[Транспорт] Бак автомобиля заправлен на 100%.', '#4ADE80');
+        });
+        VLCommands.register('/fixcar', '', 'Полностью починить текущий автомобиль', (args, chat) => {
+          const veh = window.VLVehicleManager?.currentVehicle;
+          if (!veh) return chat.addMessage('[Система] Вы должны находиться за рулём автомобиля.', '#EF4444');
+          veh.health = 1000;
+          veh.scratches = [];
+          chat.addMessage('[Транспорт] Автомобиль полностью отремонтирован (100%).', '#4ADE80');
         });
         VLCommands.register('/cartune', '[nitro|hydro|air|sub|neon|all]', 'Установить тюнинг на текущий автомобиль', (args, chat) => {
           const veh = window.VLVehicleManager?.currentVehicle;
