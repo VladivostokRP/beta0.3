@@ -150,7 +150,6 @@
     return grad;
   }
 
-  // Фотореалистичные колёса с крупным ободом, тормозным диском, суппортом и детализированными спицами
   function drawGovAlloyWheel(ctx, wx, wy, radius, caliperColor, styleType) {
     ctx.save();
     ctx.translate(wx, wy);
@@ -252,7 +251,6 @@
     ctx.restore();
   }
 
-  // Синий проблесковый маячок справа на крыше + синие стробоскобы в решётке радиатора
   function drawGovBeaconAndStrobes(ctx, veh, beaconX, beaconY, grilleX, grilleY, noseX) {
     const t = performance.now() * 0.001;
     const isActive = veh.sirenOn !== false && (veh.engineOn || veh.sirenOn === true);
@@ -323,7 +321,6 @@
     ctx.restore();
   }
 
-  // Глухая чёрная VIP-тонировка с глянцевым бликом неба (персонажа внутри не видно!)
   function fillVipTintGlass(ctx, x1, y1, x2, y2) {
     const tint = ctx.createLinearGradient(x1, y1, x2, y2);
     tint.addColorStop(0, '#04060c');
@@ -345,7 +342,6 @@
   const VLGovFleet = {
     parkOpen: false,
     selectedParkModelId: 'aurus_senat',
-    // Координаты родной красной метки АВТОПАРК перед входом в Правительство РФ
     parkMarker: { x: -3952, y: -222 },
 
     init() {
@@ -362,7 +358,6 @@
       return window.VLCore?.player || window.VLCharacters?.player || null;
     },
 
-    // 100% скрытие игрока и ботов (вместе с их никнеймом и HP), когда они сидят в любой машине
     hookHidePlayerAndBotsInCar() {
       const patch = () => {
         if (!window.VLCharacterRenderer || typeof VLCharacterRenderer.drawEntity !== 'function') {
@@ -397,7 +392,7 @@
           return;
         }
 
-        // 1. AURUS SENAT LIMOUSINE (фотореалистичный бронированный лимузин)
+        // 1. AURUS SENAT LIMOUSINE
         VLVehicleManager.registerCarModel({
           id: 'aurus_senat',
           name: 'Aurus Senat Limousine',
@@ -427,7 +422,6 @@
             ctx.ellipse(0, 14, 102, 13, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Плавный представительский кузов Aurus Senat Limousine с длинным капотом и удлинённой базой
             ctx.fillStyle = bodyColor;
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
             ctx.lineWidth = 1.3;
@@ -451,7 +445,6 @@
             ctx.fillRect(-100, -43, 204, 43);
             ctx.restore();
 
-            // Глухая чёрная VIP-тонировка окон с хромированной окантовкой
             fillVipTintGlass(ctx, -72, -38, 42, -23);
             ctx.strokeStyle = '#f8fafc';
             ctx.lineWidth = 1.5;
@@ -464,7 +457,6 @@
             ctx.fill();
             ctx.stroke();
 
-            // Бронированная центральная вставка лимузина с гербом РФ и стойки дверей
             ctx.fillStyle = bodyColor;
             ctx.strokeStyle = '#f1f5f9';
             ctx.lineWidth = 1.2;
@@ -481,7 +473,6 @@
             ctx.fillStyle = '#07090e';
             ctx.fillRect(4, -38.2, 4.5, 15.5);
 
-            // Двойной хромированный молдинг по борту и порогу
             ctx.strokeStyle = '#f8fafc';
             ctx.lineWidth = 1.4;
             ctx.beginPath();
@@ -491,7 +482,6 @@
             ctx.lineTo(54, -3.2);
             ctx.stroke();
 
-            // Хромированные ручки дверей и зеркало с повторителем
             ctx.fillStyle = '#f8fafc';
             ctx.beginPath();
             ctx.roundRect(-41, -16.5, 7.5, 2.2, 1);
@@ -503,7 +493,6 @@
             ctx.roundRect(31, -26.5, 10.5, 5.8, 2.6);
             ctx.fill();
 
-            // Монументальная вертикальная хромированная решётка радиатора Aurus Senat
             ctx.fillStyle = '#090d16';
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 1.5;
@@ -521,7 +510,6 @@
               ctx.stroke();
             }
 
-            // Матричная LED-фара Aurus с ходовым огнём
             ctx.fillStyle = veh.engineOn ? '#fef9c3' : '#cbd5e1';
             ctx.strokeStyle = '#f8fafc';
             ctx.lineWidth = 1;
@@ -557,7 +545,6 @@
             ctx.roundRect(-96, -19, 12, 5.5, 1.5);
             ctx.fill();
 
-            // Крупные 20" полированные диски Aurus Senat
             ctx.fillStyle = '#07090e';
             ctx.beginPath();
             ctx.arc(-69, 2.5, 17.5, Math.PI, 0);
@@ -573,7 +560,7 @@
           },
         });
 
-        // 2. MERCEDES-MAYBACH S680 (обтекаемый представительский седан с хромом и глухой тонировкой)
+        // 2. MERCEDES-MAYBACH S680
         VLVehicleManager.registerCarModel({
           id: 'maybach_s680',
           name: 'Mercedes-Maybach S680',
@@ -603,7 +590,6 @@
             ctx.ellipse(0, 14, 88, 12.5, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Плавный арочный силуэт Mercedes-Maybach S680 (кривые Безье)
             ctx.fillStyle = bodyColor;
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
             ctx.lineWidth = 1.3;
@@ -625,7 +611,6 @@
             ctx.fillRect(-85, -41, 174, 41);
             ctx.restore();
 
-            // Арочное остекление Maybach с глухой тонировкой и хромированной рамкой
             fillVipTintGlass(ctx, -62, -37, 38, -22);
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 1.5;
@@ -638,14 +623,12 @@
             ctx.fill();
             ctx.stroke();
 
-            // Фирменная хромированная средняя стойка Maybach и эмблема на задней стойке
             ctx.fillStyle = '#f1f5f9';
             ctx.fillRect(-13, -37.2, 6.2, 15.2);
             ctx.beginPath();
             ctx.arc(-54, -28.5, 2.3, 0, Math.PI * 2);
             ctx.fill();
 
-            // Хромированный молдинг порога и дверные ручки
             ctx.strokeStyle = '#f8fafc';
             ctx.lineWidth = 1.4;
             ctx.beginPath();
@@ -659,7 +642,6 @@
             ctx.roundRect(2, -16.5, 6.8, 1.9, 0.9);
             ctx.fill();
 
-            // Решётка радиатора Maybach + звезда на капоте + хромированная сетка в бампере
             ctx.fillStyle = '#090d16';
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 1.4;
@@ -677,7 +659,6 @@
               ctx.stroke();
             }
 
-            // Прицел Mercedes на капоте
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 1.1;
             ctx.beginPath();
@@ -688,7 +669,6 @@
             ctx.arc(79, -25.4, 1.7, 0, Math.PI * 2);
             ctx.stroke();
 
-            // Фара Digital Light и хромированная накладка бампера Maybach
             ctx.fillStyle = veh.engineOn ? '#e0f2fe' : '#cbd5e1';
             ctx.beginPath();
             ctx.moveTo(59, -18.2);
@@ -736,7 +716,7 @@
             ctx.restore();
           },
         });
-        // 3. CADILLAC ESCALADE V (полноразмерный внедорожник с вертикальными ДХО и 22" чёрными дисками)
+        // 3. CADILLAC ESCALADE V
         VLVehicleManager.registerCarModel({
           id: 'escalade_v',
           name: 'Cadillac Escalade V',
@@ -766,7 +746,6 @@
             ctx.ellipse(0, 14, 90, 13, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Монументальный длинный кузов Cadillac Escalade V с чёткой плечевой линией и спойлером крыши
             ctx.fillStyle = bodyColor;
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
             ctx.lineWidth = 1.3;
@@ -790,7 +769,6 @@
             ctx.fillRect(-87, -48, 178, 47);
             ctx.restore();
 
-            // Чёрные рейлинги V-Series на крыше
             ctx.strokeStyle = '#475569';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
@@ -798,7 +776,6 @@
             ctx.lineTo(20, -47.8);
             ctx.stroke();
 
-            // Глухая чёрная VIP-тонировка окон Escalade
             fillVipTintGlass(ctx, -74, -43, 35, -23);
             ctx.strokeStyle = '#334155';
             ctx.lineWidth = 1.4;
@@ -807,12 +784,10 @@
             ctx.fill();
             ctx.stroke();
 
-            // Глянцевые стойки кузова Escalade (B, C, D)
             ctx.fillStyle = '#06080d';
             ctx.fillRect(-45, -43.5, 4.8, 20);
             ctx.fillRect(-10, -43.5, 5.5, 20);
 
-            // Подножка порога и дверные ручки
             ctx.fillStyle = '#1e293b';
             ctx.fillRect(-43, -2.5, 86, 3.4);
 
@@ -822,7 +797,6 @@
             ctx.roundRect(-2, -18, 7.2, 2.3, 1);
             ctx.fill();
 
-            // Ячеистая решётка V-Series + цветной герб Cadillac + вертикальные светодиодные клыки ДХО
             ctx.fillStyle = '#06080d';
             ctx.strokeStyle = '#475569';
             ctx.lineWidth = 1.2;
@@ -857,7 +831,6 @@
             ctx.fillStyle = veh.engineOn ? '#ef4444' : '#991b1b';
             ctx.fillRect(-83.8, -43, 3.4, 29);
 
-            // Крупные 22" чёрные диски Escalade V
             ctx.fillStyle = '#07090e';
             ctx.beginPath();
             ctx.arc(-56, 2.5, 18.2, Math.PI, 0);
@@ -873,7 +846,7 @@
           },
         });
 
-        // 4. TOYOTA LAND CRUISER 300 (рельефный внедорожник с широкими хромированными ламелями и крупными дисками)
+        // 4. TOYOTA LAND CRUISER 300
         VLVehicleManager.registerCarModel({
           id: 'lc300',
           name: 'Toyota Land Cruiser 300',
@@ -903,7 +876,6 @@
             ctx.ellipse(0, 14, 85, 13, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Плавный мускулистый кузов Toyota Land Cruiser 300 с выштамповкой на капоте и квадратными арками
             ctx.fillStyle = bodyColor;
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
             ctx.lineWidth = 1.3;
@@ -927,7 +899,6 @@
             ctx.fillRect(-80, -46, 168, 45);
             ctx.restore();
 
-            // Серебристые рейлинги на крыше LC300
             ctx.strokeStyle = '#e2e8f0';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
@@ -935,7 +906,6 @@
             ctx.lineTo(16, -46.5);
             ctx.stroke();
 
-            // Глухая чёрная тонировка с хромированной окантовкой окна LC300
             fillVipTintGlass(ctx, -66, -41, 35, -23);
             ctx.strokeStyle = '#e2e8f0';
             ctx.lineWidth = 1.4;
@@ -952,7 +922,6 @@
             ctx.fillRect(-36, -42, 4.2, 19.5);
             ctx.fillRect(-6, -42, 5.0, 19.5);
 
-            // Подножка порога и дверные ручки
             ctx.fillStyle = '#334155';
             ctx.fillRect(-38, -2.5, 76, 3.6);
             ctx.fillStyle = '#f1f5f9';
@@ -961,7 +930,6 @@
             ctx.roundRect(1, -17.5, 7.0, 2.2, 1);
             ctx.fill();
 
-            // Широкая хромированная решётка радиатора LC300 с 4 массивными горизонтальными ламелями
             ctx.fillStyle = '#090d16';
             ctx.strokeStyle = '#f1f5f9';
             ctx.lineWidth = 1.3;
@@ -975,7 +943,6 @@
               ctx.fillRect(70, gy, 10.5, 1.6);
             }
 
-            // Трёхлинзовая LED-фара LC300
             ctx.fillStyle = veh.engineOn ? '#fef9c3' : '#cbd5e1';
             ctx.fillRect(54, -20.2, 14.5, 4.4);
 
@@ -998,7 +965,6 @@
             ctx.roundRect(-76.8, -21, 12, 5.4, 1.5);
             ctx.fill();
 
-            // Крупные 20" многоспицевые диски LC300
             ctx.fillStyle = '#07090e';
             ctx.beginPath();
             ctx.arc(-50, 2.5, 17.8, Math.PI, 0);
@@ -1014,7 +980,7 @@
           },
         });
 
-        // 5. BMW 8 SERIES GRAN COUPE (G16) (обтекаемое спортивное 4-дверное купе с плавной крышей)
+        // 5. BMW 8 SERIES GRAN COUPE (G16)
         VLVehicleManager.registerCarModel({
           id: 'bmw_8gc',
           name: 'BMW 8 Series Gran Coupe',
@@ -1044,7 +1010,6 @@
             ctx.ellipse(0, 14, 86, 12, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Плавный купеобразный силуэт BMW 8 Series Gran Coupe (кривые Безье)
             ctx.fillStyle = bodyColor;
             ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
             ctx.lineWidth = 1.3;
@@ -1066,7 +1031,6 @@
             ctx.fillRect(-82, -39, 170, 38);
             ctx.restore();
 
-            // Остекление с изгибом Хофмайстера и глухой чёрной тонировкой
             fillVipTintGlass(ctx, -58, -34, 38, -20);
             ctx.strokeStyle = '#334155';
             ctx.lineWidth = 1.3;
@@ -1082,7 +1046,6 @@
             ctx.fillStyle = '#06080d';
             ctx.fillRect(-10, -34.5, 4.4, 14.5);
 
-            // Воздуховод Air Breather и дверные ручки
             ctx.fillStyle = '#1e293b';
             ctx.fillRect(32, -15, 4.8, 8.5);
             ctx.fillStyle = '#64748b';
@@ -1091,7 +1054,6 @@
             ctx.roundRect(1, -15.5, 6.5, 1.9, 0.9);
             ctx.fill();
 
-            // Чёрные глянцевые "ноздри" M-Performance + хищные фары Laserlight
             ctx.fillStyle = '#05070b';
             ctx.strokeStyle = '#64748b';
             ctx.lineWidth = 1.2;
@@ -1131,7 +1093,6 @@
             ctx.roundRect(-78.5, -18, 14, 4.0, 1.4);
             ctx.fill();
 
-            // Крупные 20" чёрные спортивные диски BMW M-Sport
             ctx.fillStyle = '#07090e';
             ctx.beginPath();
             ctx.arc(-52, 2.5, 16.5, Math.PI, 0);
@@ -1150,9 +1111,6 @@
       reg();
     },
 
-    // =========================================================================
-    // ПРИВЯЗКА К РОДНОЙ МЕТКЕ «АВТОПАРК» У ПРАВИТЕЛЬСТВА + ОКНО СПАВНА АМР | 125
-    // =========================================================================
     createParkAndPlateModals() {
       const modalLayer = document.getElementById('modal-layer');
       if (!modalLayer) return;
@@ -1417,22 +1375,23 @@
       });
     },
 
+    // =========================================================================
+    // ЖЕЛЕЗНЫЙ ПЕРЕХВАТ МЕТКИ «АВТОПАРК» (КЛАВИШИ E / У / ENTER И КЛИК ЛКМ)
+    // =========================================================================
     hookWorldMarkerAndCommands() {
-      const isNearNativeGovParkMarker = (px, py) => {
-        // Проверяем все зарегистрированные метки/объекты в мире с текстом «АВТОПАРК» рядом с Правительством
+      const isNearGovPark = (px, py) => {
         const objs = window.VLDepthWorld?.objects || window.VLWorld?.markers || [];
         if (Array.isArray(objs)) {
           for (let i = 0; i < objs.length; i++) {
             const o = objs[i];
             if (!o) continue;
             const lbl = String(o.label || o.interactLabel || o.title || o.id || '').toUpperCase();
-            if (lbl.includes('АВТОПАРК') && Math.hypot((o.x || 0) - px, (o.y || 0) - py) <= 90) {
+            if (lbl.includes('АВТОПАРК') && Math.hypot((o.x || 0) - px, (o.y || 0) - py) <= 130) {
               return true;
             }
           }
         }
-        // Зона перед входом в Правительство РФ на Кремлёвской набережной (X: -4120 .. -3850, Y: -290 .. -150)
-        return px >= -4120 && px <= -3850 && py >= -290 && py <= -150;
+        return px >= -4250 && px <= -3750 && py >= -350 && py <= -100;
       };
 
       const bind = () => {
@@ -1445,24 +1404,34 @@
 
         VLBus.on('input:interact', () => {
           const p = this.getPlayer();
-          if (!p || p.factionId !== 'gov' || VLVehicleManager.currentVehicle) return;
-          if (isNearNativeGovParkMarker(p.x || 0, p.y || 0)) {
+          if (!p || p.factionId !== 'gov' || this.parkOpen || window.VLVehicleManager?.currentVehicle) return;
+          if (isNearGovPark(p.x || 0, p.y || 0)) {
+            this.openGovParkModal();
+          }
+        });
+
+        // Клик ЛКМ прямо по красной метке АВТОПАРК на земле тоже открывает меню!
+        VLBus.on('world:click', ({ worldX, worldY }) => {
+          const p = this.getPlayer();
+          if (!p || p.factionId !== 'gov' || this.parkOpen || window.VLVehicleManager?.currentVehicle) return;
+          if (window.VLVehicleManager?.pendingSpawnModel) return;
+          if (isNearGovPark(worldX, worldY) && Math.hypot((p.x || 0) - worldX, (p.y || 0) - worldY) <= 140) {
             this.openGovParkModal();
           }
         });
       };
       bind();
 
-      // Дополнительно перехватываем клавишу E (и русскую У) прямо на красной метке АВТОПАРК
+      // Перехват клавиши на любой раскладке (английская E, русская У, Enter)
       window.addEventListener('keydown', (e) => {
         const el = document.activeElement;
         const isTyping = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
         if (isTyping || this.parkOpen || window.VLVehicleManager?.currentVehicle) return;
 
         const k = (e.key || '').toLowerCase();
-        if (e.code === 'KeyE' || k === 'у') {
+        if (e.code === 'KeyE' || k === 'e' || k === 'у' || e.code === 'Enter') {
           const p = this.getPlayer();
-          if (p && p.factionId === 'gov' && isNearNativeGovParkMarker(p.x || 0, p.y || 0)) {
+          if (p && p.factionId === 'gov' && isNearGovPark(p.x || 0, p.y || 0)) {
             e.preventDefault();
             e.stopImmediatePropagation();
             this.openGovParkModal();
