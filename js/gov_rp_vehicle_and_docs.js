@@ -5,17 +5,16 @@
     return String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
   }
 
-  // Соответствие названий машин и минимальных рангов автопарка Правительства
   const GOV_MODEL_ALIASES = [
-    { id: 'aurus_senat', name: 'Aurus Senat Limousine', minRank: 9, keys: ['аурус', 'aurus', 'сенат', 'senat', 'лимузин'] },
-    { id: 'maybach_s680', name: 'Mercedes-Maybach S680', minRank: 7, keys: ['майбах', 'maybach', 'мерседес', 'mercedes', 's680', 's-class'] },
-    { id: 'escalade_v', name: 'Cadillac Escalade V', minRank: 5, keys: ['кадиллак', 'cadillac', 'эскалейд', 'escalade'] },
-    { id: 'lc300', name: 'Toyota Land Cruiser 300', minRank: 3, keys: ['крузак', 'тойота', 'toyota', 'land cruiser', 'lc300', '300'] },
-    { id: 'bmw_8gc', name: 'BMW 8 Series Gran Coupe', minRank: 2, keys: ['бмв', 'bmw', 'восьмерк', 'gran coupe', '8gc'] },
+    { id: 'aurus_senat', name: 'Aurus Senat Limousine', defaultMinRank: 9, keys: ['аурус', 'aurus', 'сенат', 'senat', 'лимузин'] },
+    { id: 'maybach_s680', name: 'Mercedes-Maybach S680', defaultMinRank: 7, keys: ['майбах', 'maybach', 'мерседес', 'mercedes', 's680', 's-class'] },
+    { id: 'escalade_v', name: 'Cadillac Escalade V', defaultMinRank: 5, keys: ['кадиллак', 'cadillac', 'эскалейд', 'escalade'] },
+    { id: 'lc300', name: 'Toyota Land Cruiser 300', defaultMinRank: 3, keys: ['крузак', 'тойота', 'toyota', 'land cruiser', 'lc300', '300'] },
+    { id: 'bmw_8gc', name: 'BMW 8 Series Gran Coupe', defaultMinRank: 2, keys: ['бмв', 'bmw', 'восьмерк', 'gran coupe', '8gc'] },
   ];
 
   const VLGovVehAndDocsController = {
-    autopilotTasks: [], // Активные задачи автопилота: { veh, driver, targetX, targetY, mode: 'drive_with_player' | 'patrol_solo', companions }
+    autopilotTasks: [],
 
     init() {
       this.startAutopilotLoop();
@@ -26,7 +25,13 @@
       for (let i = 0; i < GOV_MODEL_ALIASES.length; i++) {
         const m = GOV_MODEL_ALIASES[i];
         if (m.keys.some((k) => low.includes(k))) {
-          return m;
+          // Проверяем актуальный минимальный ранг, настроенный лидером в VLGovFaction.fleetRegistry
+          const regCar = window.VLGovFaction?.fleetRegistry?.find((fc) => fc.id === m.id);
+          return {
+            id: m.id,
+            name: regCar ? regCar.name : m.name,
+            minRank: regCar ? Number(regCar.minRank) : m.defaultMinRank,
+          };
         }
       }
       return null;
@@ -37,7 +42,7 @@
         ? VLVehicleManager.spawnedVehicles
         : [];
       let best = null;
-      let bestD = Number.isFinite(maxDist) ? maxDist : 320;
+      let bestD = Number.isFinite(maxDist) ? maxDist : 380;
 
       for (let i = 0; i < list.length; i++) {
         const v = list[i];
@@ -57,7 +62,6 @@
       if (!Array.isArray(veh.occupants)) veh.occupants = new Array(totalSeats).fill(null);
       while (veh.occupants.length < totalSeats) veh.occupants.push(null);
 
-      // Если бот уже сидит в этой машине — освобождаем старое место
       for (let i = 0; i < veh.occupants.length; i++) {
         if (veh.occupants[i] && veh.occupants[i].id === bot.id) {
           veh.occupants[i] = null;
@@ -87,6 +91,7 @@
       bot.inVehicleSeat = chosenSeat;
       bot.aiHold = true;
       bot.aiFollow = false;
+      bot.inGovLineup = false;
       bot.x = veh.x;
       bot.y = veh.y;
 
@@ -158,7 +163,7 @@
           const task = this.autopilotTasks[i];
           const { veh, driver, targetX, targetY, mode, companions } = task;
 
-          if (!veh || !driver || !driver.inVehicleUid || driver.inVehicleUid !== veh.uid) {
+          if (!veh || !driver || driver.inVehicleUid !== veh.uid) {
             this.autopilotTasks.splice(i, 1);
             continue;
           }
@@ -167,7 +172,7 @@
           const dy = targetY - veh.y;
           const dist = Math.hypot(dx, dy);
 
-          if (dist <= 16) {
+          if (dist <= 18) {
             veh.vx = 0;
             veh.vy = 0;
             veh.braking = true;
@@ -177,7 +182,6 @@
             }
 
             if (mode === 'patrol_solo') {
-              // После прибытия на точку автономного патруля водитель и напарники выходят из машины
               setTimeout(() => {
                 this.removeBotFromVehicle(driver);
                 (companions || []).forEach((c) => this.removeBotFromVehicle(c));
@@ -190,7 +194,7 @@
 
           veh.engineOn = true;
           veh.braking = false;
-          const speed = 260;
+          const speed = 270;
           const vx = (dx / dist) * speed;
           const vy = (dy / dist) * speed;
 
@@ -206,7 +210,6 @@
             depthObj.y = veh.y;
           }
 
-          // Синхронизируем координаты всех пассажиров-ботов и игрока (если игрок в этой машине)
           driver.x = veh.x;
           driver.y = veh.y;
           (companions || []).forEach((c) => {
@@ -224,6 +227,7 @@
       };
       requestAnimationFrame(tick);
     },
+
     processVehicleAndDocCommand(rawText, viaRadio) {
       const core = window.VLGovCommandEngine;
       if (!core) return false;
@@ -233,19 +237,26 @@
       if (commander.factionId !== 'gov' && !core.isSupremeRuler(commander)) return false;
 
       const low = normStr(rawText);
-      const bots = core.resolveAddressedBots(rawText, commander, viaRadio);
+      const curVeh = window.VLVehicleManager?.currentVehicle || null;
+      const npcs = Array.isArray(window.VLCharacters?.npcs) ? VLCharacters.npcs : [];
+
+      // Если игрок сидит в машине, приоритетный исполнитель — водитель этой машины!
+      let driverInMyCar = curVeh ? npcs.find((b) => b && b.inVehicleUid === curVeh.uid && b.inVehicleSeat === 0) : null;
+
+      let bots = core.resolveAddressedBots(rawText, commander, viaRadio);
+      if (!bots.length && driverInMyCar) {
+        bots = [driverInMyCar];
+      }
       if (!bots.length) return false;
 
       const validBots = bots.filter((b) => core.checkSubordination(commander, b, viaRadio));
       if (!validBots.length) return true;
 
-      const execBot = validBots[0];
+      const execBot = driverInMyCar && validBots.includes(driverInMyCar) ? driverInMyCar : validBots[0];
       const cmdTitle = core.getCommanderTitle(commander);
       const cmdFullName = commander.name || commander.shortName || 'Сотрудник';
 
-      // =======================================================================
-      // 1. ПРИГОНИ МАШИНУ [МАРКА] (проверка ранга из автопарка Правительства)
-      // =======================================================================
+      // 1. ПРИГОНИ МАШИНУ [МАРКА]
       if (low.includes('пригони машин') || low.includes('пригони авто')) {
         const spec = this.findGovModelByQuery(rawText);
         if (!spec) {
@@ -279,26 +290,20 @@
         return true;
       }
 
-      // =======================================================================
-      // 2. ПОСАДКА / ВЫСАДКА БОТА В МАШИНУ (РУЛЬ, ПЕРЕДНЕЕ, ЗАДНЕЕ, ВЫЙДИ)
-      // =======================================================================
+      // 2. ПОСАДКА / ВЫСАДКА В АВТОМОБИЛЬ
       if (low.includes('сядь за руль')) {
-        const veh = window.VLVehicleManager?.currentVehicle || this.getNearestGovVehicle(execBot.x, execBot.y, 380);
+        const veh = curVeh || this.getNearestGovVehicle(execBot.x, execBot.y, 420);
         if (!veh) {
           core.botReply(execBot, 'Рядом нет служебного автомобиля.', viaRadio);
           return true;
         }
         const seat = this.seatBotIntoVehicle(execBot, veh, 0);
-        if (seat === 0) {
-          core.botReply(execBot, 'Есть! Сел за руль, жду указаний.', viaRadio);
-        } else {
-          core.botReply(execBot, 'Водительское место уже занято.', viaRadio);
-        }
+        core.botReply(execBot, seat === 0 ? 'Есть! Сел за руль, жду указаний.' : 'Водительское место уже занято.', viaRadio);
         return true;
       }
 
       if (low.includes('сядь на переднее') || low.includes('на переднее пассажирское')) {
-        const veh = window.VLVehicleManager?.currentVehicle || this.getNearestGovVehicle(execBot.x, execBot.y, 380);
+        const veh = curVeh || this.getNearestGovVehicle(execBot.x, execBot.y, 420);
         if (!veh) {
           core.botReply(execBot, 'Рядом нет автомобиля.', viaRadio);
           return true;
@@ -309,7 +314,7 @@
       }
 
       if (low.includes('сядь на заднее')) {
-        const veh = window.VLVehicleManager?.currentVehicle || this.getNearestGovVehicle(execBot.x, execBot.y, 380);
+        const veh = curVeh || this.getNearestGovVehicle(execBot.x, execBot.y, 420);
         if (!veh) {
           core.botReply(execBot, 'Рядом нет автомобиля.', viaRadio);
           return true;
@@ -330,18 +335,16 @@
         return true;
       }
 
-      // =======================================================================
-      // 3. ЕДЕМ X Y (ВОДИТЕЛЬ-БОТ ВЕЗЁТ ИГРОКА НА КООРДИНАТЫ)
-      // =======================================================================
+      // 3. ЕДЕМ X Y (АВТОПИЛОТ С ИГРОКОМ)
       if (/(^|\s)едем\b/.test(low)) {
         const coords = this.parseCoordsXY(rawText);
         if (!coords) {
           core.botReply(execBot, 'Укажите координаты назначения, например: Едем -2313 430.', viaRadio);
           return true;
         }
-        const veh = window.VLVehicleManager?.currentVehicle || (execBot.inVehicleUid
+        const veh = curVeh || (execBot.inVehicleUid
           ? (VLVehicleManager.spawnedVehicles || []).find((v) => v.uid === execBot.inVehicleUid)
-          : this.getNearestGovVehicle(commander.x, commander.y, 300));
+          : this.getNearestGovVehicle(commander.x, commander.y, 350));
 
         if (!veh) {
           core.botReply(execBot, 'Нет автомобиля для поездки.', viaRadio);
@@ -365,12 +368,10 @@
         return true;
       }
 
-      // =======================================================================
-      // 4. СПЕЦСИГНАЛЫ (МИГАЛКИ / СИРЕНА) И ОСТАНОВКА ПО 10-35
-      // =======================================================================
+      // 4. СПЕЦСИГНАЛЫ И ОСТАНОВКА ПО 10-35
       if (/(включи|выключи)\s+(мигалк|строб)/.test(low)) {
         const turnOn = low.includes('включи');
-        const veh = window.VLVehicleManager?.currentVehicle || this.getNearestGovVehicle(execBot.x, execBot.y, 360);
+        const veh = curVeh || this.getNearestGovVehicle(execBot.x, execBot.y, 400);
         if (!veh) {
           core.botReply(execBot, 'Рядом нет служебного автомобиля.', viaRadio);
           return true;
@@ -387,7 +388,7 @@
 
       if (/(включи|выключи)\s+сирен/.test(low)) {
         const turnOn = low.includes('включи');
-        const veh = window.VLVehicleManager?.currentVehicle || this.getNearestGovVehicle(execBot.x, execBot.y, 360);
+        const veh = curVeh || this.getNearestGovVehicle(execBot.x, execBot.y, 400);
         if (!veh) {
           core.botReply(execBot, 'Рядом нет служебного автомобиля.', viaRadio);
           return true;
@@ -429,9 +430,7 @@
         return true;
       }
 
-      // =======================================================================
-      // 5. ОТПРАВЛЯЙСЯ X Y [С НАПАРНИКОМ / С ДВУМЯ НАПАРНИКАМИ]
-      // =======================================================================
+      // 5. ОТПРАВЛЯЙСЯ X Y [С НАПАРНИКАМИ]
       if (/(^|\s)отправляйся\b/.test(low)) {
         const coords = this.parseCoordsXY(rawText);
         if (!coords) {
@@ -452,7 +451,6 @@
             locked: false,
           });
         }
-
         if (!veh) return true;
 
         this.seatBotIntoVehicle(execBot, veh, 0);
@@ -460,7 +458,6 @@
         veh.strobeOn = true;
         if (window.VLSguAndTraffic) VLSguAndTraffic.syncVehicleSignalFlags(veh);
 
-        // Ищем 1 или 2 напарников после слова "с "
         const companions = [];
         const withIdx = low.indexOf(' с ');
         if (withIdx !== -1) {
@@ -491,15 +488,12 @@
         return true;
       }
 
-      // =======================================================================
-      // 6. КУРЬЕРСКИЙ ДОКУМЕНТООБОРОТ (ЗАБЕРИ / ПРИНЕСИ / ПЕРЕДАЙ ДОКУМЕНТЫ)
-      // =======================================================================
+      // 6. КУРЬЕРСКИЙ ДОКУМЕНТООБОРОТ
       if (low.includes('документ')) {
-        // Сценарий А: "Забери документы у [Имя Фамилия] и передай [Имя Фамилия]"
         if (low.includes('забери') && low.includes('передай')) {
           const parts = rawText.split(/и\s+передай/i);
-          const fromPerson = core.findBotByNameInText(parts[0] || '', (window.VLCharacters?.npcs || []).filter((n) => n !== execBot));
-          const toPerson = core.findBotByNameInText(parts[1] || '', (window.VLCharacters?.npcs || []).filter((n) => n !== execBot && n !== fromPerson));
+          const fromPerson = core.findBotByNameInText(parts[0] || '', npcs.filter((n) => n !== execBot));
+          const toPerson = core.findBotByNameInText(parts[1] || '', npcs.filter((n) => n !== execBot && n !== fromPerson));
 
           const fromName = fromPerson ? (fromPerson._realName || fromPerson.name) : 'сотрудника';
           const toName = toPerson ? (toPerson._realName || toPerson.name) : cmdFullName;
@@ -516,43 +510,34 @@
           return true;
         }
 
-        // Сценарий Б: "Забери документы у [Имя Фамилия]" или просто "Забери документы" (у игрока)
         if (low.includes('забери')) {
           const fromPerson = low.includes(' у ')
-            ? core.findBotByNameInText(rawText.split(/\s+у\s+/i)[1] || '', (window.VLCharacters?.npcs || []).filter((n) => n !== execBot))
+            ? core.findBotByNameInText(rawText.split(/\s+у\s+/i)[1] || '', npcs.filter((n) => n !== execBot))
             : commander;
           const targetName = fromPerson === commander ? cmdFullName : (fromPerson ? (fromPerson._realName || fromPerson.name) : cmdFullName);
 
           execBot.aiHold = true;
           execBot.hasCourierDocs = true;
           core.botMe(execBot, 'подошёл к ' + targetName + ' и забрал документы.');
-          if (window.VLChat) {
-            VLChat.addMessage('[Событие] Документы в руках.', '#38BDF8');
-          }
+          if (window.VLChat) VLChat.addMessage('[Событие] Документы в руках.', '#38BDF8');
           return true;
         }
 
-        // Сценарий В: "Принеси документы" (игроку)
         if (low.includes('принеси')) {
           execBot.aiHold = true;
           execBot.hasCourierDocs = false;
           core.botMe(execBot, 'подошёл и передал документы ' + cmdFullName + '.');
-          if (window.VLChat) {
-            VLChat.addMessage('[Событие] Документы переданы вам.', '#4ADE80');
-          }
+          if (window.VLChat) VLChat.addMessage('[Событие] Документы переданы вам.', '#4ADE80');
           return true;
         }
 
-        // Сценарий Г: "Передай документы [Имя Фамилия]"
         if (low.includes('передай')) {
-          const toPerson = core.findBotByNameInText(rawText.split(/передай\s+документ\w*/i)[1] || '', (window.VLCharacters?.npcs || []).filter((n) => n !== execBot));
+          const toPerson = core.findBotByNameInText(rawText.split(/передай\s+документ\w*/i)[1] || '', npcs.filter((n) => n !== execBot));
           const toName = toPerson ? (toPerson._realName || toPerson.name) : cmdFullName;
           execBot.aiHold = true;
           execBot.hasCourierDocs = false;
           core.botMe(execBot, 'подошёл и передал документы ' + toName + '.');
-          if (window.VLChat) {
-            VLChat.addMessage('[Событие] Документы переданы: ' + toName + '.', '#4ADE80');
-          }
+          if (window.VLChat) VLChat.addMessage('[Событие] Документы переданы: ' + toName + '.', '#4ADE80');
           return true;
         }
       }
