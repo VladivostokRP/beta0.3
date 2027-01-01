@@ -90,7 +90,6 @@
         background: rgba(22, 68, 48, 0.65);
       }
 
-      /* Крупный просмотр погон при нажатии «Посмотреть погоны» */
       .vl-ep-inspect-overlay {
         position: absolute;
         inset: 0;
@@ -120,7 +119,6 @@
         text-align: center;
       }
 
-      /* Строгий разворот государственного удостоверения РФ */
       .vl-gov-id-overlay {
         position: absolute;
         inset: 0;
@@ -429,6 +427,9 @@
       if (ent.govUniformId && GOV_UNIFORM_PRESETS[ent.govUniformId]) {
         return GOV_UNIFORM_PRESETS[ent.govUniformId];
       }
+      if (ent.outfitKey && GOV_UNIFORM_PRESETS[ent.outfitKey]) {
+        return GOV_UNIFORM_PRESETS[ent.outfitKey];
+      }
       if (ent.appearance && ent.appearance.govStyle) {
         return ent.appearance;
       }
@@ -440,14 +441,22 @@
       if (!target || !preset) return;
       const cloned = JSON.parse(JSON.stringify(preset));
       target.govUniformId = presetId;
+      target.outfitKey = presetId;
       target.appearance = cloned;
+
+      if (window.VLCharacters?.presets) {
+        VLCharacters.presets[presetId] = JSON.parse(JSON.stringify(preset));
+      }
+
       if (target === this.getPlayer()) {
         if (window.VLCharacters?.player) {
           VLCharacters.player.govUniformId = presetId;
+          VLCharacters.player.outfitKey = presetId;
           VLCharacters.player.appearance = JSON.parse(JSON.stringify(preset));
         }
         if (window.VLCore?.player) {
           VLCore.player.govUniformId = presetId;
+          VLCore.player.outfitKey = presetId;
           VLCore.player.appearance = JSON.parse(JSON.stringify(preset));
         }
       }
@@ -756,6 +765,12 @@
 
     registerAllPresets() {
       const attach = () => {
+        if (window.VLCharacters?.presets) {
+          Object.entries(GOV_UNIFORM_PRESETS).forEach(([id, preset]) => {
+            VLCharacters.presets[id] = JSON.parse(JSON.stringify(preset));
+          });
+        }
+
         if (window.VLGovFaction) {
           Object.entries(GOV_UNIFORM_PRESETS).forEach(([id, preset]) => {
             VLGovFaction.registerUniform({ id, name: preset.name });
@@ -860,7 +875,7 @@
       attach();
     },
 
-    // Отрисовка пары строгих чётких погон строго под капсулами статуса (ID, Правительство, 100)
+    // Отрисовка пары компактных строгих погон строго под капсулами статуса с широким зазором, чтобы не перекрывать голову, и с учётом прыжка jumpZ
     drawOverheadEpaulettes(ctx, screenX, screenY, entity) {
       if (!entity) return;
       const epId = entity.factionEpaulettes || (entity === this.getPlayer() ? (VLCharacters?.player?.factionEpaulettes || VLCore?.player?.factionEpaulettes) : null);
@@ -869,19 +884,20 @@
       if (!ep) return;
 
       const hdCanvas = this.buildEpauletteHDCanvas(ep);
-      const drawW = 35;
-      const drawH = 14;
-      const pairY = Math.round(screenY - 62);
+      const drawW = 24;
+      const drawH = 9.5;
+      const gapHalf = 9; // широкий зазор 18px между левым и правым погоном, чтобы голова по центру была полностью открыта
+      const jumpLift = Number(entity.jumpZ) || 0;
+      const pairY = Math.round(screenY - jumpLift - 58);
 
       ctx.save();
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(hdCanvas, Math.round(screenX - drawW - 2), pairY, drawW, drawH);
-      ctx.drawImage(hdCanvas, Math.round(screenX + 2), pairY, drawW, drawH);
+      ctx.drawImage(hdCanvas, Math.round(screenX - gapHalf - drawW), pairY, drawW, drawH);
+      ctx.drawImage(hdCanvas, Math.round(screenX + gapHalf), pairY, drawW, drawH);
       ctx.restore();
     },
 
-    // Гарантированная отрисовка погон под капсулами ника на каждом кадре поверх всех персонажей
     hookWorldOverlayEpaulettes() {
       const bind = () => {
         if (!window.VLBus) {
@@ -918,7 +934,6 @@
       bind();
     },
 
-    // Крупный просмотр погон цели (кнопка «Посмотреть погоны» во взаимодействии)
     openInspectEpaulettesModal(target) {
       if (!target) return;
       const tName = this.getEntityName(target);
@@ -948,7 +963,7 @@
       overlay.classList.add('open');
       document.getElementById('vl-ep-insp-close').onclick = () => overlay.classList.remove('open');
     },
-    // Прямой перехват VLCharacters.drawCharacterFigure(ctx, state, x, y) с правильным порядком аргументов!
+    // Прямой перехват VLCharacters.drawCharacterFigure(ctx, state, x, y) + защита от перезаписи appearance внутренним циклом
     hookVLCharactersFigure() {
       const tryHook = () => {
         if (!window.VLCharacters || typeof VLCharacters.drawCharacterFigure !== 'function') {
@@ -959,8 +974,21 @@
 
         const origDrawFigure = VLCharacters.drawCharacterFigure.bind(VLCharacters);
         const wrappedDrawFigure = function (ctx, state, x, y, ...rest) {
-          const govStyle = state?.appearance?.govStyle || state?.govStyle;
-          if (govStyle) {
+          const p = VLGovUniformsAndEpaulettes.getPlayer();
+          let resolvedApp = null;
+
+          if (state?.isPlayer && p) {
+            resolvedApp = VLGovUniformsAndEpaulettes.getEntityAppearance(p);
+          } else if (state?.appearance?.govStyle) {
+            resolvedApp = state.appearance;
+          } else if (state?.govUniformId && GOV_UNIFORM_PRESETS[state.govUniformId]) {
+            resolvedApp = GOV_UNIFORM_PRESETS[state.govUniformId];
+          } else if (Array.isArray(VLCharacters.npcs)) {
+            const npc = VLCharacters.npcs.find((n) => n && (n === state || (Math.abs((n.x || 0) - (state?.x || -99999)) < 1 && Math.abs((n.y || 0) - (state?.y || -99999)) < 1)));
+            if (npc) resolvedApp = VLGovUniformsAndEpaulettes.getEntityAppearance(npc);
+          }
+
+          if (resolvedApp && resolvedApp.govStyle) {
             const fakeEntity = {
               dir: state.dir || 'down',
               isMoving: Boolean(state.isMoving),
@@ -968,7 +996,7 @@
               skinTone: state.skinTone || '#ecc2a1',
               isPlayer: Boolean(state.isPlayer),
             };
-            VLGovUniformsAndEpaulettes.drawHighDetailGovCharacter(ctx, fakeEntity, x, y, state.appearance);
+            VLGovUniformsAndEpaulettes.drawHighDetailGovCharacter(ctx, fakeEntity, x, y, resolvedApp);
             return;
           }
           origDrawFigure(ctx, state, x, y, ...rest);
@@ -1009,16 +1037,7 @@
       ctx.save();
       ctx.translate(sx, sy);
 
-      // 1. Контактная тень на земле
-      const shGrad = ctx.createRadialGradient(0, 1, 2, 0, 1, 14);
-      shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.52)');
-      shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = shGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, 1, 14, 4.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 2. Задний слой женских длинных волос (когда смотрит лицом или в профиль — волосы уходят назад за голову)
+      // 1. Задний слой женских длинных волос (когда смотрит лицом или в профиль — волосы уходят назад за голову)
       if (isFemale && dir !== 'up' && !isFsoFemale) {
         ctx.fillStyle = hairCol;
         if (dir === 'down') {
@@ -1035,7 +1054,7 @@
         }
       }
 
-      // 3. Ноги / Брюки / Юбка-карандаш / Обувь со светотенью
+      // 2. Ноги / Брюки / Юбка-карандаш / Обувь со светотенью
       if (dir === 'down' || dir === 'up') {
         const legW = isFemale ? 4.3 : 5.2;
         [-3.4, 3.4].forEach((lx, idx) => {
@@ -1125,7 +1144,7 @@
         }
       }
 
-      // 4. Задняя рука в профиль
+      // 3. Задняя рука в профиль
       if (dir === 'left' || dir === 'right') {
         const s = dir === 'right' ? 1 : -1;
         ctx.save();
@@ -1138,7 +1157,7 @@
         ctx.restore();
       }
 
-      // 5. Многослойный торс / пиджак / китель / бронежилет ФСО
+      // 4. Многослойный торс / пиджак / китель / бронежилет ФСО
       const torsoW = isFemale ? 13.6 : 15.6;
       const torsoH = isFemale ? 15.5 : 16.5;
       const torsoTop = -34.5 - bob;
@@ -1320,13 +1339,13 @@
         ctx.fill();
       }
 
-      // 6. Руки с манжетами (правая рука игрока поднимается с удостоверением во время показа документов)
+      // 5. Руки с манжетами (правая рука игрока поднимается с удостоверением во время показа документов)
       const isShowingDoc = Boolean(entity?.isPlayer && this.showingAnimTimer > 0);
       const armW = isFemale ? 3.5 : 4.2;
 
       if (dir === 'down' || dir === 'up') {
         [-torsoW * 0.5 - armW * 0.42, torsoW * 0.5 + armW * 0.42].forEach((ax, idx) => {
-          if (idx === 1 && isShowingDoc) return; // правая рука рисуется поднятой с книжкой ниже
+          if (idx === 1 && isShowingDoc) return;
           const armSwing = idx === 0 ? -swing * 0.4 : swing * 0.4;
           ctx.fillStyle = sleeveCol;
           ctx.beginPath();
@@ -1358,7 +1377,7 @@
         ctx.restore();
       }
 
-      // 7. Голова, лицо, головные уборы и женские волосы
+      // 6. Голова, лицо, головные уборы и женские волосы
       const headY = -41 - bob;
       ctx.fillStyle = skinShade;
       ctx.fillRect(-2.2, -36.5 - bob, 4.4, 2.8);
@@ -1518,7 +1537,7 @@
         }
       }
 
-      // 8. Анимация «Показ документов» (1-в-1 как на прикреплённом фото: поднятая рука с раскрытой книжкой удостоверения)
+      // 7. Анимация «Показ документов» (поднятая правая рука с раскрытой книжкой удостоверения)
       if (isShowingDoc) {
         const handX = dir === 'left' ? -13.5 : 13.5;
         const handY = -43 - bob;
@@ -1535,7 +1554,6 @@
         ctx.arc(handX, handY, 2, 0, Math.PI * 2);
         ctx.fill();
 
-        // Раскрытая бордовая корочка удостоверения с белыми страницами и красной полосой
         ctx.fillStyle = '#7f1d1d';
         ctx.fillRect(handX - 6, handY - 6.5, 12, 8);
         ctx.fillStyle = '#f8fafc';
@@ -1613,8 +1631,9 @@
 
     openGovBadge(holderEntity) {
       const ent = holderEntity || this.getPlayer();
+      const tName = this.getEntityName(ent);
       if (!ent || ent.factionId !== 'gov') {
-        if (window.VLChat) VLChat.addMessage('[Система] Не доступно', '#EF4444');
+        if (window.VLChat) VLChat.addMessage('[Система] У гражданина ' + tName + ' нет служебного удостоверения.', '#EF4444');
         return;
       }
 
@@ -1622,8 +1641,7 @@
       const book = document.getElementById('vl-gov-id-book');
       if (!overlay || !book) return;
 
-      const fullName = this.getEntityName(ent);
-      const parts = fullName.split(/\s+/);
+      const parts = tName.split(/\s+/);
       const firstName = parts[0] || 'Денис';
       const lastName = parts[1] || 'Вишневский';
       const rNum = Number(ent.factionRank) || 1;
@@ -1704,7 +1722,9 @@
         });
       });
 
-      this.triggerShowAnimation();
+      if (ent === this.getPlayer()) {
+        this.triggerShowAnimation();
+      }
     },
 
     closeGovBadge() {
@@ -1720,11 +1740,11 @@
       }, 260);
     },
 
-    // Анимация показа документов (поднятие руки с удостоверением без открытия разворота на свой экран)
     triggerShowAnimation() {
       this.showingAnimTimer = 3.2;
     },
 
+    // Добавляем «Посмотреть погоны», «Посмотреть удостоверение» и «Показать документы» в общее меню «Взаимодействие» (для всех!)
     hookDocumentsAndRadial() {
       const setup = () => {
         if (window.VLBus && !this._busBound) {
@@ -1744,18 +1764,17 @@
           });
         }
 
-        if (window.VLRadial && typeof VLRadial.getFactionInteractMenu === 'function' && !VLRadial.getFactionInteractMenu._badgeHooked) {
-          const origMenu = VLRadial.getFactionInteractMenu.bind(VLRadial);
-          VLRadial.getFactionInteractMenu = function (target) {
-            const menu = origMenu(target);
+        if (window.VLRadial && typeof VLRadial.getInteractMenu === 'function' && !VLRadial.getInteractMenu._commonGovHooked) {
+          const origInteract = VLRadial.getInteractMenu.bind(VLRadial);
+          VLRadial.getInteractMenu = function (target) {
+            const menu = origInteract(target);
             const p = VLGovUniformsAndEpaulettes.getPlayer();
             if (menu && Array.isArray(menu.items)) {
               const pName = VLGovUniformsAndEpaulettes.getEntityName(p);
               const tName = VLGovUniformsAndEpaulettes.getEntityName(target);
 
-              // Кнопка «Посмотреть погоны» — открывает крупный HD-просмотр погон выбранного человека
-              menu.items.unshift({
-                id: 'gov_inspect_epaulettes',
+              menu.items.push({
+                id: 'common_inspect_epaulettes',
                 label: 'Посмотреть погоны',
                 color: '#EAB308',
                 icon: 'epaulettes',
@@ -1765,10 +1784,20 @@
                 },
               });
 
-              // Кнопка «Показать документы» — запускает анимацию показа документов боту, сам игрок окно не открывает
+              menu.items.push({
+                id: 'common_inspect_badge',
+                label: 'Посмотреть удостоверение',
+                color: '#3B82F6',
+                icon: 'badge_id',
+                action: () => {
+                  VLGovUniformsAndEpaulettes.openGovBadge(target);
+                  this.clearTargetHighlight();
+                },
+              });
+
               if (p && p.factionId === 'gov') {
-                menu.items.unshift({
-                  id: 'gov_show_docs_anim',
+                menu.items.push({
+                  id: 'common_show_docs_anim',
                   label: 'Показать документы',
                   color: '#4F46E5',
                   icon: 'badge_id',
@@ -1784,7 +1813,7 @@
             }
             return menu;
           };
-          VLRadial.getFactionInteractMenu._badgeHooked = true;
+          VLRadial.getInteractMenu._commonGovHooked = true;
         } else if (!window.VLRadial) {
           setTimeout(setup, 60);
         }
