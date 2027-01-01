@@ -142,52 +142,52 @@
   function createBodyPaintGradient(ctx, topY, bottomY, baseHex) {
     const grad = ctx.createLinearGradient(0, topY, 0, bottomY);
     grad.addColorStop(0, baseHex);
-    grad.addColorStop(0.28, baseHex);
-    grad.addColorStop(0.46, 'rgba(255,255,255,0.18)');
-    grad.addColorStop(0.52, baseHex);
-    grad.addColorStop(0.88, baseHex);
-    grad.addColorStop(1, '#04060b');
+    grad.addColorStop(0.24, baseHex);
+    grad.addColorStop(0.45, 'rgba(255,255,255,0.22)');
+    grad.addColorStop(0.50, baseHex);
+    grad.addColorStop(0.84, baseHex);
+    grad.addColorStop(1, '#03050a');
     return grad;
   }
 
-  // Многослойное фотореалистичное колесо (шина, вентилируемый тормозной диск, суппорт, многоспицевый диск, колпачок)
+  // Фотореалистичные колёса с крупным ободом, тормозным диском, суппортом и детализированными спицами
   function drawGovAlloyWheel(ctx, wx, wy, radius, caliperColor, styleType) {
     ctx.save();
     ctx.translate(wx, wy);
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
     ctx.beginPath();
-    ctx.arc(0, 0, radius + 1.2, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius + 1.3, 0, Math.PI * 2);
     ctx.fill();
 
-    const tireGrad = ctx.createRadialGradient(0, 0, radius - 4, 0, 0, radius);
+    const tireGrad = ctx.createRadialGradient(0, 0, radius - 4.2, 0, 0, radius);
     tireGrad.addColorStop(0, '#1e293b');
     tireGrad.addColorStop(0.65, '#0f172a');
-    tireGrad.addColorStop(1, '#060911');
+    tireGrad.addColorStop(1, '#05080f');
     ctx.fillStyle = tireGrad;
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-    ctx.lineWidth = 0.85;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
     ctx.arc(0, 0, radius - 1.6, 0, Math.PI * 2);
     ctx.stroke();
 
-    const rimR = radius - 3.2;
+    const rimR = radius - 3.3;
     ctx.fillStyle = '#090d16';
     ctx.beginPath();
     ctx.arc(0, 0, rimR, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = styleType === 'black_sport' ? '#475569' : '#e2e8f0';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = styleType === 'black_sport' ? '#64748b' : '#f1f5f9';
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(0, 0, rimR, 0, Math.PI * 2);
     ctx.stroke();
 
-    const discR = rimR - 1.4;
+    const discR = rimR - 1.5;
     ctx.fillStyle = '#64748b';
     ctx.beginPath();
     ctx.arc(0, 0, discR, 0, Math.PI * 2);
@@ -196,14 +196,13 @@
     if (caliperColor) {
       ctx.fillStyle = caliperColor;
       ctx.beginPath();
-      ctx.roundRect(1.8, -5.0, 4.6, 6.8, 1.6);
+      ctx.roundRect(2.0, -5.5, 5.0, 7.5, 1.8);
       ctx.fill();
     }
 
     if (styleType === 'aurus_dish') {
-      // Фирменный сплошной полированный диск Aurus Senat с радиальными окнами по краю
       const dishGrad = ctx.createRadialGradient(-2, -2, 1, 0, 0, rimR);
-      dishGrad.addColorStop(0, '#f8fafc');
+      dishGrad.addColorStop(0, '#ffffff');
       dishGrad.addColorStop(0.55, '#cbd5e1');
       dishGrad.addColorStop(1, '#64748b');
       ctx.fillStyle = dishGrad;
@@ -211,69 +210,67 @@
       ctx.arc(0, 0, rimR - 0.5, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = '#0f172a';
-      for (let i = 0; i < 16; i++) {
-        const a = (i * Math.PI * 2) / 16;
+      ctx.fillStyle = '#090d16';
+      for (let i = 0; i < 18; i++) {
+        const a = (i * Math.PI * 2) / 18;
         ctx.beginPath();
         ctx.arc(Math.cos(a) * (rimR - 2.3), Math.sin(a) * (rimR - 2.3), 0.95, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (styleType === 'maybach_multi') {
-      // Многоспицевый диск Mercedes-Maybach
-      ctx.strokeStyle = '#f1f5f9';
-      ctx.lineWidth = 0.85;
-      for (let i = 0; i < 18; i++) {
-        const a = (i * Math.PI * 2) / 18;
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 0.9;
+      for (let i = 0; i < 20; i++) {
+        const a = (i * Math.PI * 2) / 20;
         ctx.beginPath();
         ctx.moveTo(Math.cos(a) * 2.5, Math.sin(a) * 2.5);
         ctx.lineTo(Math.cos(a) * (rimR - 0.4), Math.sin(a) * (rimR - 0.4));
         ctx.stroke();
       }
     } else {
-      const spokeCol = styleType === 'black_sport' ? '#94a3b8' : '#f1f5f9';
+      const spokeCol = styleType === 'black_sport' ? '#94a3b8' : '#f8fafc';
       ctx.strokeStyle = spokeCol;
-      ctx.lineWidth = 1.05;
+      ctx.lineWidth = 1.15;
       for (let i = 0; i < 10; i++) {
         const a = (i * Math.PI * 2) / 10;
         ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * 2.3, Math.sin(a) * 2.3);
-        ctx.lineTo(Math.cos(a + (i % 2 === 0 ? 0.08 : -0.08)) * (rimR - 0.4), Math.sin(a + (i % 2 === 0 ? 0.08 : -0.08)) * (rimR - 0.4));
+        ctx.moveTo(Math.cos(a) * 2.4, Math.sin(a) * 2.4);
+        ctx.lineTo(Math.cos(a + (i % 2 === 0 ? 0.09 : -0.09)) * (rimR - 0.4), Math.sin(a + (i % 2 === 0 ? 0.09 : -0.09)) * (rimR - 0.4));
         ctx.stroke();
       }
     }
 
     ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.arc(0, 0, 3.1, 0, Math.PI * 2);
+    ctx.arc(0, 0, 3.3, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#f8fafc';
     ctx.beginPath();
-    ctx.arc(0, 0, 1.3, 0, Math.PI * 2);
+    ctx.arc(0, 0, 1.4, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
   }
 
-  // Синий проблесковый маячок справа на крыше + синие стробоскобы в решётке радиатора (яркие ночью и при включении!)
+  // Синий проблесковый маячок справа на крыше + синие стробоскобы в решётке радиатора
   function drawGovBeaconAndStrobes(ctx, veh, beaconX, beaconY, grilleX, grilleY, noseX) {
     const t = performance.now() * 0.001;
     const isActive = veh.sirenOn !== false && (veh.engineOn || veh.sirenOn === true);
 
-    // 1. Синий проблесковый маячок справа на крыше (с креплением и прозрачным синим плафоном)
     ctx.save();
     ctx.fillStyle = '#090d16';
     ctx.beginPath();
-    ctx.roundRect(beaconX - 4.2, beaconY - 1.5, 8.4, 2.2, 1);
+    ctx.roundRect(beaconX - 4.4, beaconY - 1.5, 8.8, 2.2, 1);
     ctx.fill();
 
-    const domeGrad = ctx.createLinearGradient(beaconX, beaconY - 7.5, beaconX, beaconY - 1);
+    const domeGrad = ctx.createLinearGradient(beaconX, beaconY - 7.8, beaconX, beaconY - 1);
     domeGrad.addColorStop(0, isActive ? '#60a5fa' : '#1d4ed8');
     domeGrad.addColorStop(1, '#1e3a8a');
     ctx.fillStyle = domeGrad;
-    ctx.strokeStyle = 'rgba(191, 219, 254, 0.65)';
-    ctx.lineWidth = 0.8;
+    ctx.strokeStyle = 'rgba(191, 219, 254, 0.75)';
+    ctx.lineWidth = 0.85;
     ctx.beginPath();
-    ctx.roundRect(beaconX - 3.6, beaconY - 7.2, 7.2, 6.0, [3.2, 3.2, 0.8, 0.8]);
+    ctx.roundRect(beaconX - 3.8, beaconY - 7.5, 7.6, 6.2, [3.4, 3.4, 0.8, 0.8]);
     ctx.fill();
     ctx.stroke();
 
@@ -281,44 +278,42 @@
       const pulse = 0.55 + 0.45 * Math.sin(t * 11.5);
       const st = window.VLTime?.getState ? VLTime.getState() : null;
       const isNight = Boolean(st?.isNight);
-      const glowR = isNight ? 46 : 26;
+      const glowR = isNight ? 52 : 28;
 
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       const beaconGlow = ctx.createRadialGradient(beaconX, beaconY - 4.5, 1, beaconX, beaconY - 4.5, glowR);
-      beaconGlow.addColorStop(0, 'rgba(191, 219, 254, ' + (0.98 * pulse).toFixed(2) + ')');
-      beaconGlow.addColorStop(0.32, 'rgba(37, 99, 235, ' + (0.72 * pulse).toFixed(2) + ')');
-      beaconGlow.addColorStop(0.7, 'rgba(29, 78, 216, ' + (0.28 * pulse).toFixed(2) + ')');
+      beaconGlow.addColorStop(0, 'rgba(219, 234, 254, ' + (0.98 * pulse).toFixed(2) + ')');
+      beaconGlow.addColorStop(0.32, 'rgba(37, 99, 235, ' + (0.76 * pulse).toFixed(2) + ')');
+      beaconGlow.addColorStop(0.72, 'rgba(29, 78, 216, ' + (0.30 * pulse).toFixed(2) + ')');
       beaconGlow.addColorStop(1, 'rgba(29, 78, 216, 0)');
       ctx.fillStyle = beaconGlow;
       ctx.beginPath();
       ctx.arc(beaconX, beaconY - 4.5, glowR, 0, Math.PI * 2);
       ctx.fill();
 
-      // 2. Двойные синие стробоскобы в решётке радиатора (переменная вспышка + синий луч вперёд)
       const strobePhase = Math.floor(t * 14) % 4;
       const strobeOn = strobePhase === 0 || strobePhase === 2;
       if (strobeOn) {
-        const sGlow = ctx.createRadialGradient(grilleX, grilleY, 1, grilleX, grilleY, isNight ? 28 : 16);
+        const sGlow = ctx.createRadialGradient(grilleX, grilleY, 1, grilleX, grilleY, isNight ? 32 : 18);
         sGlow.addColorStop(0, 'rgba(224, 242, 254, 1)');
-        sGlow.addColorStop(0.45, 'rgba(59, 130, 246, 0.85)');
+        sGlow.addColorStop(0.45, 'rgba(59, 130, 246, 0.88)');
         sGlow.addColorStop(1, 'rgba(37, 99, 235, 0)');
         ctx.fillStyle = sGlow;
         ctx.beginPath();
-        ctx.arc(grilleX, grilleY, isNight ? 28 : 16, 0, Math.PI * 2);
+        ctx.arc(grilleX, grilleY, isNight ? 32 : 18, 0, Math.PI * 2);
         ctx.fill();
 
-        // Яркий синий луч стробоскопа вперёд по дороге
-        const beamLen = isNight ? 165 : 85;
+        const beamLen = isNight ? 185 : 95;
         const beam = ctx.createLinearGradient(noseX, grilleY, noseX + beamLen, grilleY);
-        beam.addColorStop(0, isNight ? 'rgba(59, 130, 246, 0.72)' : 'rgba(59, 130, 246, 0.35)');
-        beam.addColorStop(0.55, isNight ? 'rgba(37, 99, 235, 0.28)' : 'rgba(37, 99, 235, 0.10)');
+        beam.addColorStop(0, isNight ? 'rgba(59, 130, 246, 0.78)' : 'rgba(59, 130, 246, 0.38)');
+        beam.addColorStop(0.55, isNight ? 'rgba(37, 99, 235, 0.32)' : 'rgba(37, 99, 235, 0.12)');
         beam.addColorStop(1, 'rgba(37, 99, 235, 0)');
         ctx.fillStyle = beam;
         ctx.beginPath();
         ctx.moveTo(noseX, grilleY - 4);
-        ctx.lineTo(noseX + beamLen, grilleY - 24);
-        ctx.lineTo(noseX + beamLen, grilleY + 18);
+        ctx.lineTo(noseX + beamLen, grilleY - 26);
+        ctx.lineTo(noseX + beamLen, grilleY + 20);
         ctx.lineTo(noseX, grilleY + 4);
         ctx.closePath();
         ctx.fill();
@@ -326,6 +321,17 @@
       ctx.restore();
     }
     ctx.restore();
+  }
+
+  // Глухая чёрная VIP-тонировка с глянцевым бликом неба (персонажа внутри не видно!)
+  function fillVipTintGlass(ctx, x1, y1, x2, y2) {
+    const tint = ctx.createLinearGradient(x1, y1, x2, y2);
+    tint.addColorStop(0, '#04060c');
+    tint.addColorStop(0.42, '#0a0f1d');
+    tint.addColorStop(0.52, '#18243d');
+    tint.addColorStop(0.62, '#060912');
+    tint.addColorStop(1, '#03050a');
+    ctx.fillStyle = tint;
   }
 
   const GOV_FLEET_SPECS = [
@@ -339,12 +345,14 @@
   const VLGovFleet = {
     parkOpen: false,
     selectedParkModelId: 'aurus_senat',
-    parkMarker: { x: -4061, y: -155 },
+    // Координаты родной красной метки АВТОПАРК перед входом в Правительство РФ
+    parkMarker: { x: -3952, y: -222 },
 
     init() {
       injectGovFleetStyles();
       this.registerAll5Models();
       this.createParkAndPlateModals();
+      this.hookHidePlayerAndBotsInCar();
       this.hookGovFactionAndGarage();
       this.hookWorldMarkerAndCommands();
       this.bindEvents();
@@ -354,6 +362,34 @@
       return window.VLCore?.player || window.VLCharacters?.player || null;
     },
 
+    // 100% скрытие игрока и ботов (вместе с их никнеймом и HP), когда они сидят в любой машине
+    hookHidePlayerAndBotsInCar() {
+      const patch = () => {
+        if (!window.VLCharacterRenderer || typeof VLCharacterRenderer.drawEntity !== 'function') {
+          setTimeout(patch, 40);
+          return;
+        }
+        if (VLCharacterRenderer.drawEntity._fleetHideHooked) return;
+
+        const origDraw = VLCharacterRenderer.drawEntity.bind(VLCharacterRenderer);
+        VLCharacterRenderer.drawEntity = function (ctx, entity, sx, sy) {
+          const p = VLGovFleet.getPlayer();
+          if (entity && (entity === p || entity.isPlayer) && window.VLVehicleManager?.currentVehicle) {
+            return;
+          }
+          if (entity && Array.isArray(window.VLVehicleManager?.spawnedVehicles)) {
+            const insideAny = VLVehicleManager.spawnedVehicles.some(
+              (v) => Array.isArray(v.occupants) && v.occupants.includes(entity)
+            );
+            if (insideAny) return;
+          }
+          return origDraw(ctx, entity, sx, sy);
+        };
+        VLCharacterRenderer.drawEntity._fleetHideHooked = true;
+      };
+      patch();
+    },
+
     registerAll5Models() {
       const reg = () => {
         if (!window.VLVehicleManager || typeof VLVehicleManager.registerCarModel !== 'function') {
@@ -361,206 +397,183 @@
           return;
         }
 
-        // 1. AURUS SENAT LIMOUSINE (удлинённый представительский лимузин)
+        // 1. AURUS SENAT LIMOUSINE (фотореалистичный бронированный лимузин)
         VLVehicleManager.registerCarModel({
           id: 'aurus_senat',
           name: 'Aurus Senat Limousine',
           category: 'government',
           plateType: 'white',
           govPrice: 48000000,
-          defaultColor: '#0c0e14',
-          width: 194,
-          height: 56,
+          defaultColor: '#0b0d13',
+          width: 204,
+          height: 58,
           seatRows: [2, 2],
           seatNames: ['Водитель', 'Охрана (переднее)', 'Пассажир VIP (лев.)', 'Пассажир VIP (прав.)'],
           windowCabin: { offsetX: -12, offsetY: -26, width: 102, height: 14 },
-          renderCar(ctx, sx, sy, veh, drawOccupantsFn) {
+          renderCar(ctx, sx, sy, veh) {
             const isLeft = veh.dir === 'left';
-            const bodyColor = veh.color || '#0c0e14';
+            const bodyColor = veh.color || '#0b0d13';
 
             ctx.save();
             ctx.translate(sx, sy);
             if (isLeft) ctx.scale(-1, 1);
 
-            const shadowGrad = ctx.createRadialGradient(0, 13, 18, 0, 13, 98);
-            shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.68)');
-            shadowGrad.addColorStop(0.72, 'rgba(0, 0, 0, 0.34)');
+            const shadowGrad = ctx.createRadialGradient(0, 14, 20, 0, 14, 102);
+            shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+            shadowGrad.addColorStop(0.75, 'rgba(0, 0, 0, 0.35)');
             shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = shadowGrad;
             ctx.beginPath();
-            ctx.ellipse(0, 13, 98, 12.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 14, 102, 13, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Длинный бронированный кузов Aurus Senat Limousine со вставкой по центру
+            // Плавный представительский кузов Aurus Senat Limousine с длинным капотом и удлинённой базой
             ctx.fillStyle = bodyColor;
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-            ctx.lineWidth = 1.25;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+            ctx.lineWidth = 1.3;
             ctx.beginPath();
-            ctx.moveTo(-92, -3);
-            ctx.lineTo(-93, -15);
-            ctx.quadraticCurveTo(-89, -21, -78, -22.5);
-            ctx.lineTo(-56, -37.5);
-            ctx.quadraticCurveTo(-52, -39.5, -46, -39.5);
-            ctx.lineTo(18, -39.5);
-            ctx.quadraticCurveTo(23, -39.5, 27, -37);
-            ctx.lineTo(46, -22.5);
-            ctx.lineTo(88, -20.5);
-            ctx.quadraticCurveTo(94, -19.5, 95.5, -13);
-            ctx.lineTo(96.5, -3.5);
-            ctx.quadraticCurveTo(96.5, -2, 92, -2);
+            ctx.moveTo(-96, -3);
+            ctx.bezierCurveTo(-98, -14, -95, -21, -82, -23);
+            ctx.lineTo(-59, -38.5);
+            ctx.bezierCurveTo(-55, -41, -48, -41, -40, -41);
+            ctx.lineTo(18, -41);
+            ctx.bezierCurveTo(25, -41, 31, -39, 36, -35);
+            ctx.lineTo(50, -23.5);
+            ctx.lineTo(92, -21.5);
+            ctx.bezierCurveTo(98, -20.5, 100, -14, 100.5, -3.5);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
             ctx.save();
             ctx.clip();
-            ctx.fillStyle = createBodyPaintGradient(ctx, -39, -2, bodyColor);
-            ctx.fillRect(-96, -41, 194, 41);
+            ctx.fillStyle = createBodyPaintGradient(ctx, -41, -3, bodyColor);
+            ctx.fillRect(-100, -43, 204, 43);
             ctx.restore();
 
-            // Салон и пассажиры
-            ctx.fillStyle = '#090d16';
+            // Глухая чёрная VIP-тонировка окон с хромированной окантовкой
+            fillVipTintGlass(ctx, -72, -38, 42, -23);
+            ctx.strokeStyle = '#f8fafc';
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(-69, -22.5);
-            ctx.lineTo(-51, -36.5);
-            ctx.lineTo(20, -36.5);
-            ctx.lineTo(39, -22.5);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.save();
-            if (isLeft) ctx.scale(-1, 1);
-            drawOccupantsFn(ctx, 0, 0, veh);
-            ctx.restore();
-
-            // Остекление с хромированной окантовкой и широкой центральной бронированной вставкой B-pillar
-            const glassGrad = ctx.createLinearGradient(-66, -36, 36, -22);
-            glassGrad.addColorStop(0, 'rgba(148, 197, 235, 0.22)');
-            glassGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.14)');
-            glassGrad.addColorStop(1, 'rgba(148, 197, 235, 0.08)');
-            ctx.fillStyle = glassGrad;
-            ctx.strokeStyle = '#f1f5f9';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(-69, -22.5);
-            ctx.lineTo(-51, -36.5);
-            ctx.lineTo(20, -36.5);
-            ctx.lineTo(39, -22.5);
+            ctx.moveTo(-73, -23);
+            ctx.lineTo(-54, -37.8);
+            ctx.lineTo(21, -37.8);
+            ctx.lineTo(42, -23);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            // Центральная вставка лимузина Aurus с гербовым шильдиком
+            // Бронированная центральная вставка лимузина с гербом РФ и стойки дверей
             ctx.fillStyle = bodyColor;
-            ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 1.1;
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.lineWidth = 1.2;
             ctx.beginPath();
-            ctx.roundRect(-24, -37.2, 16, 15.2, 1.5);
+            ctx.roundRect(-25, -38.5, 17, 16, 1.5);
             ctx.fill();
             ctx.stroke();
 
             ctx.fillStyle = '#facc15';
             ctx.beginPath();
-            ctx.arc(-16, -29.5, 2.1, 0, Math.PI * 2);
+            ctx.arc(-16.5, -30.5, 2.3, 0, Math.PI * 2);
             ctx.fill();
 
-            // Хромированный поясной молдинг и нижний хром-молдинг порога во всю длину
+            ctx.fillStyle = '#07090e';
+            ctx.fillRect(4, -38.2, 4.5, 15.5);
+
+            // Двойной хромированный молдинг по борту и порогу
             ctx.strokeStyle = '#f8fafc';
             ctx.lineWidth = 1.4;
             ctx.beginPath();
-            ctx.moveTo(-88, -19.5);
-            ctx.lineTo(86, -18.5);
-            ctx.moveTo(-48, -3.2);
-            ctx.lineTo(48, -3.2);
+            ctx.moveTo(-91, -19.5);
+            ctx.lineTo(90, -18.5);
+            ctx.moveTo(-54, -3.2);
+            ctx.lineTo(54, -3.2);
             ctx.stroke();
 
-            // Дверные ручки
-            ctx.fillStyle = '#f1f5f9';
+            // Хромированные ручки дверей и зеркало с повторителем
+            ctx.fillStyle = '#f8fafc';
             ctx.beginPath();
-            ctx.roundRect(-38, -16, 7.5, 2.2, 1);
-            ctx.roundRect(4, -16, 7.5, 2.2, 1);
+            ctx.roundRect(-41, -16.5, 7.5, 2.2, 1);
+            ctx.roundRect(6, -16.5, 7.5, 2.2, 1);
             ctx.fill();
 
-            // Зеркало заднего вида с хромированной накладкой
             ctx.fillStyle = '#e2e8f0';
             ctx.beginPath();
-            ctx.roundRect(28, -25.5, 10, 5.5, 2.5);
+            ctx.roundRect(31, -26.5, 10.5, 5.8, 2.6);
             ctx.fill();
 
-            // Массивная вертикальная хромированная решётка радиатора Aurus Senat
+            // Монументальная вертикальная хромированная решётка радиатора Aurus Senat
             ctx.fillStyle = '#090d16';
-            ctx.strokeStyle = '#f8fafc';
+            ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.roundRect(86, -18.5, 9.5, 12.5, 2);
+            ctx.roundRect(90, -19.5, 9.8, 13.5, 2);
             ctx.fill();
             ctx.stroke();
 
             ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 0.85;
-            for (let gx = 88; gx <= 93.5; gx += 1.8) {
+            ctx.lineWidth = 0.9;
+            for (let gx = 92; gx <= 97.8; gx += 1.8) {
               ctx.beginPath();
-              ctx.moveTo(gx, -18);
+              ctx.moveTo(gx, -19);
               ctx.lineTo(gx, -6.5);
               ctx.stroke();
             }
 
-            // Прямоугольная светодиодная фара Aurus с LED-окантовкой
+            // Матричная LED-фара Aurus с ходовым огнём
             ctx.fillStyle = veh.engineOn ? '#fef9c3' : '#cbd5e1';
             ctx.strokeStyle = '#f8fafc';
             ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.roundRect(72, -18.2, 13.5, 5.2, 1.5);
+            ctx.roundRect(75, -19, 14.5, 5.4, 1.5);
             ctx.fill();
             ctx.stroke();
 
-            // Хромированная окантовка нижнего воздухозаборника бампера
             ctx.fillStyle = '#090d16';
             ctx.strokeStyle = '#cbd5e1';
             ctx.lineWidth = 1.1;
             ctx.beginPath();
-            ctx.roundRect(74, -6.8, 20, 4.2, 1.5);
+            ctx.roundRect(77, -7, 21, 4.4, 1.5);
             ctx.fill();
             ctx.stroke();
 
             if (veh.engineOn) {
-              const beam = ctx.createLinearGradient(96, -14, 210, -8);
+              const beam = ctx.createLinearGradient(100, -14, 215, -8);
               beam.addColorStop(0, 'rgba(254, 249, 195, 0.48)');
               beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
               ctx.fillStyle = beam;
               ctx.beginPath();
-              ctx.moveTo(96, -17);
-              ctx.lineTo(210, -23);
-              ctx.lineTo(210, 7);
-              ctx.lineTo(96, -7);
+              ctx.moveTo(100, -18);
+              ctx.lineTo(215, -24);
+              ctx.lineTo(215, 7);
+              ctx.lineTo(100, -7);
               ctx.closePath();
               ctx.fill();
             }
 
-            // Задний светодиодный фонарь Aurus
             ctx.fillStyle = veh.engineOn ? '#ef4444' : '#991b1b';
             ctx.beginPath();
-            ctx.roundRect(-92.5, -18.5, 11, 5.2, 1.5);
+            ctx.roundRect(-96, -19, 12, 5.5, 1.5);
             ctx.fill();
 
-            // Колёсные арки и фирменные сплошные диски Aurus
-            ctx.fillStyle = '#090d16';
+            // Крупные 20" полированные диски Aurus Senat
+            ctx.fillStyle = '#07090e';
             ctx.beginPath();
-            ctx.arc(-66, 2.5, 16.5, Math.PI, 0);
-            ctx.arc(66, 2.5, 16.5, Math.PI, 0);
+            ctx.arc(-69, 2.5, 17.5, Math.PI, 0);
+            ctx.arc(69, 2.5, 17.5, Math.PI, 0);
             ctx.fill();
 
-            drawGovAlloyWheel(ctx, -66, 2.5, 13.8, '#1e293b', 'aurus_dish');
-            drawGovAlloyWheel(ctx, 66, 2.5, 13.8, '#1e293b', 'aurus_dish');
+            drawGovAlloyWheel(ctx, -69, 2.5, 14.8, '#1e293b', 'aurus_dish');
+            drawGovAlloyWheel(ctx, 69, 2.5, 14.8, '#1e293b', 'aurus_dish');
 
-            // Синий проблесковый маячок справа на крыше + синие стробоскобы в решётке
-            drawGovBeaconAndStrobes(ctx, veh, 10, -39.5, 92, -13, 96);
+            drawGovBeaconAndStrobes(ctx, veh, 10, -41, 96, -13.5, 100);
 
             ctx.restore();
           },
         });
 
-        // 2. MERCEDES-MAYBACH S680
+        // 2. MERCEDES-MAYBACH S680 (обтекаемый представительский седан с хромом и глухой тонировкой)
         VLVehicleManager.registerCarModel({
           id: 'maybach_s680',
           name: 'Mercedes-Maybach S680',
@@ -568,12 +581,12 @@
           plateType: 'white',
           govPrice: 34500000,
           defaultColor: '#090b10',
-          width: 168,
-          height: 55,
+          width: 174,
+          height: 56,
           seatRows: [2, 2],
           seatNames: ['Водитель', 'Передний пассажир', 'Задний левый VIP', 'Задний правый VIP'],
           windowCabin: { offsetX: -12, offsetY: -26, width: 84, height: 14 },
-          renderCar(ctx, sx, sy, veh, drawOccupantsFn) {
+          renderCar(ctx, sx, sy, veh) {
             const isLeft = veh.dir === 'left';
             const bodyColor = veh.color || '#090b10';
 
@@ -581,170 +594,144 @@
             ctx.translate(sx, sy);
             if (isLeft) ctx.scale(-1, 1);
 
-            const shadowGrad = ctx.createRadialGradient(0, 13, 16, 0, 13, 84);
-            shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
-            shadowGrad.addColorStop(0.7, 'rgba(0, 0, 0, 0.32)');
+            const shadowGrad = ctx.createRadialGradient(0, 14, 18, 0, 14, 88);
+            shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.70)');
+            shadowGrad.addColorStop(0.72, 'rgba(0, 0, 0, 0.34)');
             shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = shadowGrad;
             ctx.beginPath();
-            ctx.ellipse(0, 13, 84, 12, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 14, 88, 12.5, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Плавный представительский силуэт Mercedes-Maybach S-Class
+            // Плавный арочный силуэт Mercedes-Maybach S680 (кривые Безье)
             ctx.fillStyle = bodyColor;
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
-            ctx.lineWidth = 1.25;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.lineWidth = 1.3;
             ctx.beginPath();
-            ctx.moveTo(-78, -3);
-            ctx.lineTo(-79, -14);
-            ctx.quadraticCurveTo(-76, -20.5, -66, -22.5);
-            ctx.lineTo(-47, -37);
-            ctx.quadraticCurveTo(-42, -39, -35, -39);
-            ctx.lineTo(14, -39);
-            ctx.quadraticCurveTo(20, -39, 25, -36);
-            ctx.lineTo(43, -22);
-            ctx.lineTo(75, -19.5);
-            ctx.quadraticCurveTo(81, -18, 82.5, -12);
-            ctx.lineTo(83.5, -3.5);
-            ctx.quadraticCurveTo(83.5, -2, 79, -2);
+            ctx.moveTo(-81, -3);
+            ctx.bezierCurveTo(-83, -13, -79, -20, -68, -22.5);
+            ctx.bezierCurveTo(-58, -32, -50, -39, -36, -39.5);
+            ctx.lineTo(12, -39.5);
+            ctx.bezierCurveTo(22, -39.5, 32, -32, 44, -22.5);
+            ctx.bezierCurveTo(64, -21, 79, -19.5, 84, -14);
+            ctx.lineTo(86, -3.5);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
             ctx.save();
             ctx.clip();
-            ctx.fillStyle = createBodyPaintGradient(ctx, -39, -2, bodyColor);
-            ctx.fillRect(-82, -40, 168, 40);
+            ctx.fillStyle = createBodyPaintGradient(ctx, -39.5, -3, bodyColor);
+            ctx.fillRect(-85, -41, 174, 41);
             ctx.restore();
 
-            ctx.fillStyle = '#090d16';
+            // Арочное остекление Maybach с глухой тонировкой и хромированной рамкой
+            fillVipTintGlass(ctx, -62, -37, 38, -22);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(-60, -22);
-            ctx.lineTo(-43, -36);
-            ctx.lineTo(17, -36);
-            ctx.lineTo(35, -22);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.save();
-            if (isLeft) ctx.scale(-1, 1);
-            drawOccupantsFn(ctx, 0, 0, veh);
-            ctx.restore();
-
-            // Остекление с фирменной хромированной стойкой C Maybach
-            const glassGrad = ctx.createLinearGradient(-58, -36, 33, -22);
-            glassGrad.addColorStop(0, 'rgba(148, 197, 235, 0.22)');
-            glassGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.14)');
-            glassGrad.addColorStop(1, 'rgba(148, 197, 235, 0.08)');
-            ctx.fillStyle = glassGrad;
-            ctx.strokeStyle = '#f8fafc';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(-60, -22);
-            ctx.lineTo(-43, -36);
-            ctx.lineTo(17, -36);
-            ctx.lineTo(35, -22);
+            ctx.moveTo(-62, -22.5);
+            ctx.bezierCurveTo(-53, -32, -45, -36.8, -34, -36.8);
+            ctx.lineTo(13, -36.8);
+            ctx.bezierCurveTo(22, -36.8, 30, -31, 38, -22.5);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            // Широкая хромированная центральная стойка B-pillar и логотип Maybach на задней стойке
-            ctx.fillStyle = '#e2e8f0';
-            ctx.fillRect(-13, -36.5, 5.5, 15);
-            ctx.fillStyle = '#f8fafc';
+            // Фирменная хромированная средняя стойка Maybach и эмблема на задней стойке
+            ctx.fillStyle = '#f1f5f9';
+            ctx.fillRect(-13, -37.2, 6.2, 15.2);
             ctx.beginPath();
-            ctx.arc(-53, -28.5, 2.2, 0, Math.PI * 2);
+            ctx.arc(-54, -28.5, 2.3, 0, Math.PI * 2);
             ctx.fill();
 
-            // Хромированный молдинг порога и поясной линии
-            ctx.strokeStyle = '#f1f5f9';
-            ctx.lineWidth = 1.3;
-            ctx.beginPath();
-            ctx.moveTo(-36, -3.2);
-            ctx.lineTo(36, -3.2);
-            ctx.stroke();
-
-            // Выдвижные ручки дверей Maybach
-            ctx.fillStyle = '#f8fafc';
-            ctx.beginPath();
-            ctx.roundRect(-28, -16, 6.5, 1.8, 0.9);
-            ctx.roundRect(1, -16, 6.5, 1.8, 0.9);
-            ctx.fill();
-
-            // Решётка радиатора Maybach с частыми вертикальными планками и трёхлучевая звезда на капоте
-            ctx.fillStyle = '#090d16';
+            // Хромированный молдинг порога и дверные ручки
             ctx.strokeStyle = '#f8fafc';
             ctx.lineWidth = 1.4;
             ctx.beginPath();
-            ctx.roundRect(74, -17.5, 8.5, 10.5, 2.5);
+            ctx.moveTo(-38, -3.2);
+            ctx.lineTo(38, -3.2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.roundRect(-29, -16.5, 6.8, 1.9, 0.9);
+            ctx.roundRect(2, -16.5, 6.8, 1.9, 0.9);
+            ctx.fill();
+
+            // Решётка радиатора Maybach + звезда на капоте + хромированная сетка в бампере
+            ctx.fillStyle = '#090d16';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.roundRect(76, -18.2, 8.8, 11.2, 2.5);
             ctx.fill();
             ctx.stroke();
 
             ctx.strokeStyle = '#e2e8f0';
-            ctx.lineWidth = 0.75;
-            for (let gx = 75.8; gx <= 81; gx += 1.4) {
+            ctx.lineWidth = 0.8;
+            for (let gx = 77.8; gx <= 83.2; gx += 1.4) {
               ctx.beginPath();
-              ctx.moveTo(gx, -17);
+              ctx.moveTo(gx, -17.6);
               ctx.lineTo(gx, -7.5);
               ctx.stroke();
             }
 
-            // Прицел-звезда Mercedes на капоте
+            // Прицел Mercedes на капоте
             ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1;
+            ctx.lineWidth = 1.1;
             ctx.beginPath();
-            ctx.moveTo(77, -19.5);
-            ctx.lineTo(77, -23.2);
+            ctx.moveTo(79, -20);
+            ctx.lineTo(79, -24);
             ctx.stroke();
             ctx.beginPath();
-            ctx.arc(77, -24.5, 1.6, 0, Math.PI * 2);
+            ctx.arc(79, -25.4, 1.7, 0, Math.PI * 2);
             ctx.stroke();
 
-            // Хищная фара Digital Light + хромированная сетка в бампере Maybach
+            // Фара Digital Light и хромированная накладка бампера Maybach
             ctx.fillStyle = veh.engineOn ? '#e0f2fe' : '#cbd5e1';
             ctx.beginPath();
-            ctx.moveTo(58, -17.5);
-            ctx.lineTo(73, -16.8);
-            ctx.lineTo(72, -13.5);
-            ctx.lineTo(57, -14.8);
+            ctx.moveTo(59, -18.2);
+            ctx.lineTo(75, -17.4);
+            ctx.lineTo(74, -14);
+            ctx.lineTo(58, -15.2);
             ctx.closePath();
             ctx.fill();
 
-            ctx.fillStyle = '#cbd5e1';
+            ctx.fillStyle = '#e2e8f0';
             ctx.beginPath();
-            ctx.roundRect(62, -6.5, 18, 4.0, 1.5);
+            ctx.roundRect(63, -6.8, 20, 4.2, 1.5);
             ctx.fill();
 
             if (veh.engineOn) {
-              const beam = ctx.createLinearGradient(83, -13, 192, -8);
+              const beam = ctx.createLinearGradient(86, -13, 196, -8);
               beam.addColorStop(0, 'rgba(224, 242, 254, 0.46)');
               beam.addColorStop(1, 'rgba(224, 242, 254, 0)');
               ctx.fillStyle = beam;
               ctx.beginPath();
-              ctx.moveTo(83, -16);
-              ctx.lineTo(192, -21);
-              ctx.lineTo(192, 6);
-              ctx.lineTo(83, -7);
+              ctx.moveTo(86, -16);
+              ctx.lineTo(196, -21);
+              ctx.lineTo(196, 6);
+              ctx.lineTo(86, -7);
               ctx.closePath();
               ctx.fill();
             }
 
-            // Задний треугольный фонарь S-Class
             ctx.fillStyle = veh.engineOn ? '#ef4444' : '#991b1b';
             ctx.beginPath();
-            ctx.roundRect(-78.5, -18.5, 12, 4.5, 1.5);
+            ctx.roundRect(-81.5, -18.8, 13, 4.6, 1.5);
             ctx.fill();
 
-            ctx.fillStyle = '#090d16';
+            ctx.fillStyle = '#07090e';
             ctx.beginPath();
-            ctx.arc(-52, 2.5, 15.8, Math.PI, 0);
-            ctx.arc(52, 2.5, 15.8, Math.PI, 0);
+            ctx.arc(-54, 2.5, 16.8, Math.PI, 0);
+            ctx.arc(54, 2.5, 16.8, Math.PI, 0);
             ctx.fill();
 
-            drawGovAlloyWheel(ctx, -52, 2.5, 13.2, '#334155', 'maybach_multi');
-            drawGovAlloyWheel(ctx, 52, 2.5, 13.2, '#334155', 'maybach_multi');
+            drawGovAlloyWheel(ctx, -54, 2.5, 14.2, '#334155', 'maybach_multi');
+            drawGovAlloyWheel(ctx, 54, 2.5, 14.2, '#334155', 'maybach_multi');
 
-            drawGovBeaconAndStrobes(ctx, veh, 8, -39, 79, -12.5, 83);
+            drawGovBeaconAndStrobes(ctx, veh, 8, -39.5, 81, -13, 86);
 
             ctx.restore();
           },
@@ -757,12 +744,12 @@
           plateType: 'white',
           govPrice: 24500000,
           defaultColor: '#090b10',
-          width: 174,
-          height: 64,
+          width: 178,
+          height: 66,
           seatRows: [2, 2, 2],
           seatNames: ['Водитель', 'Передний пассажир', '2-й ряд (лев.)', '2-й ряд (прав.)', '3-й ряд (лев.)', '3-й ряд (прав.)'],
           windowCabin: { offsetX: -18, offsetY: -31, width: 92, height: 17 },
-          renderCar(ctx, sx, sy, veh, drawOccupantsFn) {
+          renderCar(ctx, sx, sy, veh) {
             const isLeft = veh.dir === 'left';
             const bodyColor = veh.color || '#090b10';
 
@@ -770,139 +757,123 @@
             ctx.translate(sx, sy);
             if (isLeft) ctx.scale(-1, 1);
 
-            const shadowGrad = ctx.createRadialGradient(0, 13, 18, 0, 13, 88);
-            shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.68)');
-            shadowGrad.addColorStop(0.7, 'rgba(0, 0, 0, 0.34)');
+            const shadowGrad = ctx.createRadialGradient(0, 14, 18, 0, 14, 90);
+            shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+            shadowGrad.addColorStop(0.72, 'rgba(0, 0, 0, 0.35)');
             shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = shadowGrad;
             ctx.beginPath();
-            ctx.ellipse(0, 13, 88, 12.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 14, 90, 13, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Монументальный длинный кузов Cadillac Escalade V
+            // Монументальный длинный кузов Cadillac Escalade V с чёткой плечевой линией и спойлером крыши
             ctx.fillStyle = bodyColor;
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-            ctx.lineWidth = 1.25;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.lineWidth = 1.3;
             ctx.beginPath();
-            ctx.moveTo(-81, -3);
-            ctx.lineTo(-82, -23);
-            ctx.lineTo(-77, -43.5);
-            ctx.quadraticCurveTo(-75, -45.5, -71, -45.5);
-            ctx.lineTo(24, -45.5);
-            ctx.quadraticCurveTo(28, -45.5, 31, -42.5);
-            ctx.lineTo(43, -23.5);
-            ctx.lineTo(80, -22);
-            ctx.quadraticCurveTo(85, -21, 86, -14);
-            ctx.lineTo(86.5, -3);
+            ctx.moveTo(-83, -3);
+            ctx.lineTo(-84, -23.5);
+            ctx.lineTo(-79, -44.5);
+            ctx.quadraticCurveTo(-77, -46.5, -72, -46.5);
+            ctx.lineTo(24, -46.5);
+            ctx.bezierCurveTo(29, -46.5, 33, -44, 36, -40);
+            ctx.lineTo(45, -24);
+            ctx.lineTo(82, -22.5);
+            ctx.bezierCurveTo(87, -21.5, 88.5, -15, 89, -3);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
             ctx.save();
             ctx.clip();
-            ctx.fillStyle = createBodyPaintGradient(ctx, -45, -3, bodyColor);
-            ctx.fillRect(-85, -47, 174, 46);
+            ctx.fillStyle = createBodyPaintGradient(ctx, -46.5, -3, bodyColor);
+            ctx.fillRect(-87, -48, 178, 47);
             ctx.restore();
 
-            // Чёрные рейлинги на крыше и спойлер
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 1.5;
+            // Чёрные рейлинги V-Series на крыше
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.moveTo(-70, -46.8);
-            ctx.lineTo(20, -46.8);
+            ctx.moveTo(-72, -47.8);
+            ctx.lineTo(20, -47.8);
             ctx.stroke();
 
-            ctx.fillStyle = '#090d16';
-            ctx.beginPath();
-            ctx.roundRect(-74, -42, 108, 18.5, 2.5);
-            ctx.fill();
-
-            ctx.save();
-            if (isLeft) ctx.scale(-1, 1);
-            drawOccupantsFn(ctx, 0, 0, veh);
-            ctx.restore();
-
-            const glassGrad = ctx.createLinearGradient(-72, -42, 32, -23);
-            glassGrad.addColorStop(0, 'rgba(148, 197, 235, 0.2)');
-            glassGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.12)');
-            glassGrad.addColorStop(1, 'rgba(148, 197, 235, 0.08)');
-            ctx.fillStyle = glassGrad;
-            ctx.strokeStyle = '#1e293b';
+            // Глухая чёрная VIP-тонировка окон Escalade
+            fillVipTintGlass(ctx, -74, -43, 35, -23);
+            ctx.strokeStyle = '#334155';
             ctx.lineWidth = 1.4;
             ctx.beginPath();
-            ctx.roundRect(-74, -42, 108, 18.5, 2.5);
+            ctx.roundRect(-75, -43, 111, 19, 2.5);
             ctx.fill();
             ctx.stroke();
 
-            // Стойки кузова Escalade (B, C, D)
-            ctx.fillStyle = '#07090e';
-            ctx.fillRect(-44, -42.5, 4.5, 19.5);
-            ctx.fillRect(-10, -42.5, 5.2, 19.5);
+            // Глянцевые стойки кузова Escalade (B, C, D)
+            ctx.fillStyle = '#06080d';
+            ctx.fillRect(-45, -43.5, 4.8, 20);
+            ctx.fillRect(-10, -43.5, 5.5, 20);
 
-            // Выдвижная подножка порога и дверные ручки
+            // Подножка порога и дверные ручки
             ctx.fillStyle = '#1e293b';
-            ctx.fillRect(-42, -2.5, 84, 3.2);
+            ctx.fillRect(-43, -2.5, 86, 3.4);
 
-            ctx.fillStyle = '#475569';
+            ctx.fillStyle = '#64748b';
             ctx.beginPath();
-            ctx.roundRect(-34, -17.5, 7, 2.2, 1);
-            ctx.roundRect(-2, -17.5, 7, 2.2, 1);
+            ctx.roundRect(-35, -18, 7.2, 2.3, 1);
+            ctx.roundRect(-2, -18, 7.2, 2.3, 1);
             ctx.fill();
 
-            // Фирменная вертикальная светодиодная полоса ДХО Cadillac + горизонтальная фара + чёрная сетчатая решётка V-Series
-            ctx.fillStyle = '#07090e';
-            ctx.strokeStyle = '#334155';
+            // Ячеистая решётка V-Series + цветной герб Cadillac + вертикальные светодиодные клыки ДХО
+            ctx.fillStyle = '#06080d';
+            ctx.strokeStyle = '#475569';
             ctx.lineWidth = 1.2;
             ctx.beginPath();
-            ctx.roundRect(75, -20.5, 10.5, 13.5, 2);
+            ctx.roundRect(77, -21, 11, 14, 2);
             ctx.fill();
             ctx.stroke();
 
-            // Герб Cadillac на решётке
             ctx.fillStyle = '#eab308';
-            ctx.fillRect(79.5, -15.5, 3.2, 3.5);
+            ctx.fillRect(81.5, -16, 3.4, 3.8);
             ctx.fillStyle = '#dc2626';
-            ctx.fillRect(80.2, -14.8, 1.8, 2.0);
+            ctx.fillRect(82.2, -15.2, 2.0, 2.2);
 
-            // Горизонтальная узкая LED-фара и длинный вертикальный клык ДХО
-            ctx.fillStyle = veh.engineOn ? '#f8fafc' : '#94a3b8';
-            ctx.fillRect(62, -20.2, 12.5, 2.8);
-            ctx.fillRect(71.5, -17.5, 2.4, 12.5);
+            ctx.fillStyle = veh.engineOn ? '#ffffff' : '#cbd5e1';
+            ctx.fillRect(63, -20.8, 13.5, 3.0);
+            ctx.fillRect(73.2, -18, 2.6, 13.2);
 
             if (veh.engineOn) {
-              const beam = ctx.createLinearGradient(86, -15, 196, -9);
-              beam.addColorStop(0, 'rgba(248, 250, 252, 0.46)');
+              const beam = ctx.createLinearGradient(89, -15, 200, -9);
+              beam.addColorStop(0, 'rgba(248, 250, 252, 0.48)');
               beam.addColorStop(1, 'rgba(248, 250, 252, 0)');
               ctx.fillStyle = beam;
               ctx.beginPath();
-              ctx.moveTo(86, -19);
-              ctx.lineTo(196, -24);
-              ctx.lineTo(196, 8);
-              ctx.lineTo(86, -7);
+              ctx.moveTo(89, -19);
+              ctx.lineTo(200, -25);
+              ctx.lineTo(200, 8);
+              ctx.lineTo(89, -7);
               ctx.closePath();
               ctx.fill();
             }
 
-            // Длинный вертикальный задний фонарь Cadillac от крыши до бампера
             ctx.fillStyle = veh.engineOn ? '#ef4444' : '#991b1b';
-            ctx.fillRect(-81.8, -42, 3.2, 28);
+            ctx.fillRect(-83.8, -43, 3.4, 29);
 
-            ctx.fillStyle = '#090d16';
+            // Крупные 22" чёрные диски Escalade V
+            ctx.fillStyle = '#07090e';
             ctx.beginPath();
-            ctx.arc(-55, 2.5, 17, Math.PI, 0);
-            ctx.arc(55, 2.5, 17, Math.PI, 0);
+            ctx.arc(-56, 2.5, 18.2, Math.PI, 0);
+            ctx.arc(56, 2.5, 18.2, Math.PI, 0);
             ctx.fill();
 
-            drawGovAlloyWheel(ctx, -55, 2.5, 14.2, '#dc2626', 'black_sport');
-            drawGovAlloyWheel(ctx, 55, 2.5, 14.2, '#dc2626', 'black_sport');
+            drawGovAlloyWheel(ctx, -56, 2.5, 15.2, '#dc2626', 'black_sport');
+            drawGovAlloyWheel(ctx, 56, 2.5, 15.2, '#dc2626', 'black_sport');
 
-            drawGovBeaconAndStrobes(ctx, veh, 14, -45.5, 81, -14, 86);
+            drawGovBeaconAndStrobes(ctx, veh, 14, -46.5, 83, -14.5, 89);
 
             ctx.restore();
           },
         });
 
-        // 4. TOYOTA LAND CRUISER 300 (массивный внедорожник с широкой хромированной решёткой)
+        // 4. TOYOTA LAND CRUISER 300 (рельефный внедорожник с широкими хромированными ламелями и крупными дисками)
         VLVehicleManager.registerCarModel({
           id: 'lc300',
           name: 'Toyota Land Cruiser 300',
@@ -910,12 +881,12 @@
           plateType: 'white',
           govPrice: 16800000,
           defaultColor: '#0b0e14',
-          width: 162,
-          height: 62,
+          width: 168,
+          height: 64,
           seatRows: [2, 2],
           seatNames: ['Водитель', 'Передний пассажир', 'Задний левый', 'Задний правый'],
           windowCabin: { offsetX: -16, offsetY: -30, width: 82, height: 16 },
-          renderCar(ctx, sx, sy, veh, drawOccupantsFn) {
+          renderCar(ctx, sx, sy, veh) {
             const isLeft = veh.dir === 'left';
             const bodyColor = veh.color || '#0b0e14';
 
@@ -923,144 +894,127 @@
             ctx.translate(sx, sy);
             if (isLeft) ctx.scale(-1, 1);
 
-            const shadowGrad = ctx.createRadialGradient(0, 13, 16, 0, 13, 82);
-            shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
-            shadowGrad.addColorStop(0.7, 'rgba(0, 0, 0, 0.32)');
+            const shadowGrad = ctx.createRadialGradient(0, 14, 18, 0, 14, 85);
+            shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.70)');
+            shadowGrad.addColorStop(0.72, 'rgba(0, 0, 0, 0.34)');
             shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = shadowGrad;
             ctx.beginPath();
-            ctx.ellipse(0, 13, 82, 12.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 14, 85, 13, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Мускулистый силуэт Land Cruiser 300
+            // Плавный мускулистый кузов Toyota Land Cruiser 300 с выштамповкой на капоте и квадратными арками
             ctx.fillStyle = bodyColor;
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-            ctx.lineWidth = 1.25;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.lineWidth = 1.3;
             ctx.beginPath();
-            ctx.moveTo(-74, -3);
-            ctx.lineTo(-75, -21);
-            ctx.lineTo(-66, -42);
-            ctx.quadraticCurveTo(-63, -44, -58, -44);
-            ctx.lineTo(18, -44);
-            ctx.quadraticCurveTo(22, -44, 26, -41);
-            ctx.lineTo(40, -23);
-            ctx.lineTo(75, -21.5);
-            ctx.quadraticCurveTo(79.5, -20.5, 80.5, -13);
-            ctx.lineTo(81, -3);
+            ctx.moveTo(-76, -3);
+            ctx.lineTo(-77, -21.5);
+            ctx.bezierCurveTo(-74, -30, -69, -39, -63, -43.5);
+            ctx.quadraticCurveTo(-60, -45, -54, -45);
+            ctx.lineTo(18, -45);
+            ctx.bezierCurveTo(23, -45, 27, -42, 31, -37);
+            ctx.lineTo(42, -23.5);
+            ctx.lineTo(77, -21.8);
+            ctx.bezierCurveTo(82, -20.8, 83, -14, 83.5, -3);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
             ctx.save();
             ctx.clip();
-            ctx.fillStyle = createBodyPaintGradient(ctx, -44, -3, bodyColor);
-            ctx.fillRect(-78, -45, 162, 44);
+            ctx.fillStyle = createBodyPaintGradient(ctx, -45, -3, bodyColor);
+            ctx.fillRect(-80, -46, 168, 45);
             ctx.restore();
 
             // Серебристые рейлинги на крыше LC300
-            ctx.strokeStyle = '#cbd5e1';
+            ctx.strokeStyle = '#e2e8f0';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
-            ctx.moveTo(-60, -45.5);
-            ctx.lineTo(16, -45.5);
+            ctx.moveTo(-61, -46.5);
+            ctx.lineTo(16, -46.5);
             ctx.stroke();
 
-            ctx.fillStyle = '#090d16';
+            // Глухая чёрная тонировка с хромированной окантовкой окна LC300
+            fillVipTintGlass(ctx, -66, -41, 35, -23);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1.4;
             ctx.beginPath();
-            ctx.moveTo(-65, -22.5);
-            ctx.lineTo(-57, -40.5);
-            ctx.lineTo(20, -40.5);
-            ctx.lineTo(34, -22.5);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.save();
-            if (isLeft) ctx.scale(-1, 1);
-            drawOccupantsFn(ctx, 0, 0, veh);
-            ctx.restore();
-
-            const glassGrad = ctx.createLinearGradient(-63, -40, 32, -22);
-            glassGrad.addColorStop(0, 'rgba(148, 197, 235, 0.2)');
-            glassGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.12)');
-            glassGrad.addColorStop(1, 'rgba(148, 197, 235, 0.08)');
-            ctx.fillStyle = glassGrad;
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 1.3;
-            ctx.beginPath();
-            ctx.moveTo(-65, -22.5);
-            ctx.lineTo(-57, -40.5);
-            ctx.lineTo(20, -40.5);
-            ctx.lineTo(34, -22.5);
+            ctx.moveTo(-67, -23);
+            ctx.lineTo(-58, -41.5);
+            ctx.lineTo(20, -41.5);
+            ctx.lineTo(35, -23);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#090d16';
-            ctx.fillRect(-35, -41, 4, 19);
-            ctx.fillRect(-6, -41, 4.8, 19);
+            ctx.fillStyle = '#07090e';
+            ctx.fillRect(-36, -42, 4.2, 19.5);
+            ctx.fillRect(-6, -42, 5.0, 19.5);
 
             // Подножка порога и дверные ручки
             ctx.fillStyle = '#334155';
-            ctx.fillRect(-36, -2.5, 72, 3.5);
-            ctx.fillStyle = '#e2e8f0';
+            ctx.fillRect(-38, -2.5, 76, 3.6);
+            ctx.fillStyle = '#f1f5f9';
             ctx.beginPath();
-            ctx.roundRect(-29, -17, 6.8, 2.1, 1);
-            ctx.roundRect(1, -17, 6.8, 2.1, 1);
+            ctx.roundRect(-30, -17.5, 7.0, 2.2, 1);
+            ctx.roundRect(1, -17.5, 7.0, 2.2, 1);
             ctx.fill();
 
-            // Широкая решётка радиатора LC300 с 4 горизонтальными хромированными брусьями и эмблемой Toyota
+            // Широкая хромированная решётка радиатора LC300 с 4 массивными горизонтальными ламелями
             ctx.fillStyle = '#090d16';
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = '#f1f5f9';
+            ctx.lineWidth = 1.3;
             ctx.beginPath();
-            ctx.roundRect(68, -19.5, 11.5, 13, 2);
+            ctx.roundRect(69, -20.2, 12.5, 13.8, 2);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#e2e8f0';
-            for (let gy = -17.5; gy <= -8.5; gy += 2.8) {
-              ctx.fillRect(69, gy, 9.5, 1.5);
+            ctx.fillStyle = '#f8fafc';
+            for (let gy = -18.2; gy <= -8.5; gy += 2.9) {
+              ctx.fillRect(70, gy, 10.5, 1.6);
             }
 
-            // Двухэтажная светодиодная фара LC300 с L-образным ДХО
+            // Трёхлинзовая LED-фара LC300
             ctx.fillStyle = veh.engineOn ? '#fef9c3' : '#cbd5e1';
-            ctx.fillRect(54, -19.5, 13.5, 4.2);
+            ctx.fillRect(54, -20.2, 14.5, 4.4);
 
             if (veh.engineOn) {
-              const beam = ctx.createLinearGradient(81, -15, 188, -9);
-              beam.addColorStop(0, 'rgba(254, 249, 195, 0.45)');
+              const beam = ctx.createLinearGradient(83, -15, 194, -9);
+              beam.addColorStop(0, 'rgba(254, 249, 195, 0.46)');
               beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
               ctx.fillStyle = beam;
               ctx.beginPath();
-              ctx.moveTo(81, -18);
-              ctx.lineTo(188, -23);
-              ctx.lineTo(188, 7);
-              ctx.lineTo(81, -7);
+              ctx.moveTo(83, -18);
+              ctx.lineTo(194, -24);
+              ctx.lineTo(194, 7);
+              ctx.lineTo(83, -7);
               ctx.closePath();
               ctx.fill();
             }
 
             ctx.fillStyle = veh.engineOn ? '#ef4444' : '#991b1b';
             ctx.beginPath();
-            ctx.roundRect(-74.5, -20.5, 11, 5.2, 1.5);
+            ctx.roundRect(-76.8, -21, 12, 5.4, 1.5);
             ctx.fill();
 
-            ctx.fillStyle = '#090d16';
+            // Крупные 20" многоспицевые диски LC300
+            ctx.fillStyle = '#07090e';
             ctx.beginPath();
-            ctx.arc(-49, 2.5, 16.5, Math.PI, 0);
-            ctx.arc(49, 2.5, 16.5, Math.PI, 0);
+            ctx.arc(-50, 2.5, 17.8, Math.PI, 0);
+            ctx.arc(50, 2.5, 17.8, Math.PI, 0);
             ctx.fill();
 
-            drawGovAlloyWheel(ctx, -49, 2.5, 13.8, '#475569', 'maybach_multi');
-            drawGovAlloyWheel(ctx, 49, 2.5, 13.8, '#475569', 'maybach_multi');
+            drawGovAlloyWheel(ctx, -50, 2.5, 15.0, '#475569', 'maybach_multi');
+            drawGovAlloyWheel(ctx, 50, 2.5, 15.0, '#475569', 'maybach_multi');
 
-            drawGovBeaconAndStrobes(ctx, veh, 10, -44, 75, -13, 81);
+            drawGovBeaconAndStrobes(ctx, veh, 10, -45, 76, -13.5, 83);
 
             ctx.restore();
           },
         });
 
-        // 5. BMW 8 SERIES GRAN COUPE (G16) (низкий спортивный 4-дверный фастбэк)
+        // 5. BMW 8 SERIES GRAN COUPE (G16) (обтекаемое спортивное 4-дверное купе с плавной крышей)
         VLVehicleManager.registerCarModel({
           id: 'bmw_8gc',
           name: 'BMW 8 Series Gran Coupe',
@@ -1068,12 +1022,12 @@
           plateType: 'white',
           govPrice: 15900000,
           defaultColor: '#090b10',
-          width: 164,
-          height: 50,
+          width: 170,
+          height: 52,
           seatRows: [2, 2],
           seatNames: ['Водитель', 'Передний пассажир', 'Задний левый', 'Задний правый'],
           windowCabin: { offsetX: -12, offsetY: -24, width: 78, height: 13 },
-          renderCar(ctx, sx, sy, veh, drawOccupantsFn) {
+          renderCar(ctx, sx, sy, veh) {
             const isLeft = veh.dir === 'left';
             const bodyColor = veh.color || '#090b10';
 
@@ -1081,133 +1035,113 @@
             ctx.translate(sx, sy);
             if (isLeft) ctx.scale(-1, 1);
 
-            const shadowGrad = ctx.createRadialGradient(0, 13, 16, 0, 13, 82);
-            shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.65)');
-            shadowGrad.addColorStop(0.7, 'rgba(0, 0, 0, 0.32)');
+            const shadowGrad = ctx.createRadialGradient(0, 14, 18, 0, 14, 86);
+            shadowGrad.addColorStop(0, 'rgba(0, 0, 0, 0.70)');
+            shadowGrad.addColorStop(0.72, 'rgba(0, 0, 0, 0.34)');
             shadowGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
             ctx.fillStyle = shadowGrad;
             ctx.beginPath();
-            ctx.ellipse(0, 13, 82, 11.5, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 14, 86, 12, 0, 0, Math.PI * 2);
             ctx.fill();
 
-            // Стремительный низкий силуэт BMW 8 Series Gran Coupe
+            // Плавный купеобразный силуэт BMW 8 Series Gran Coupe (кривые Безье)
             ctx.fillStyle = bodyColor;
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-            ctx.lineWidth = 1.25;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+            ctx.lineWidth = 1.3;
             ctx.beginPath();
-            ctx.moveTo(-76, -3);
-            ctx.lineTo(-77, -14);
-            ctx.quadraticCurveTo(-72, -19.5, -62, -21);
-            ctx.lineTo(-42, -34.5);
-            ctx.quadraticCurveTo(-36, -36.5, -28, -36.5);
-            ctx.lineTo(12, -36.5);
-            ctx.quadraticCurveTo(18, -36.5, 24, -33.5);
-            ctx.lineTo(42, -20.5);
-            ctx.lineTo(75, -17.5);
-            ctx.quadraticCurveTo(80.5, -16, 81.5, -10);
-            ctx.lineTo(82, -3);
+            ctx.moveTo(-78, -3);
+            ctx.bezierCurveTo(-80, -12, -76, -18, -64, -20.5);
+            ctx.bezierCurveTo(-50, -30, -38, -36.5, -22, -37);
+            ctx.lineTo(10, -37);
+            ctx.bezierCurveTo(22, -37, 33, -30, 46, -20.5);
+            ctx.bezierCurveTo(66, -19, 80, -16.5, 84, -10);
+            ctx.lineTo(85, -3);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
             ctx.save();
             ctx.clip();
-            ctx.fillStyle = createBodyPaintGradient(ctx, -36, -3, bodyColor);
-            ctx.fillRect(-80, -38, 164, 37);
+            ctx.fillStyle = createBodyPaintGradient(ctx, -37, -3, bodyColor);
+            ctx.fillRect(-82, -39, 170, 38);
             ctx.restore();
 
-            ctx.fillStyle = '#090d16';
-            ctx.beginPath();
-            ctx.moveTo(-56, -20.5);
-            ctx.lineTo(-37, -33.8);
-            ctx.lineTo(15, -33.8);
-            ctx.lineTo(34, -20.5);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.save();
-            if (isLeft) ctx.scale(-1, 1);
-            drawOccupantsFn(ctx, 0, 0, veh);
-            ctx.restore();
-
-            const glassGrad = ctx.createLinearGradient(-54, -33, 32, -20);
-            glassGrad.addColorStop(0, 'rgba(148, 197, 235, 0.2)');
-            glassGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.12)');
-            glassGrad.addColorStop(1, 'rgba(148, 197, 235, 0.08)');
-            ctx.fillStyle = glassGrad;
+            // Остекление с изгибом Хофмайстера и глухой чёрной тонировкой
+            fillVipTintGlass(ctx, -58, -34, 38, -20);
             ctx.strokeStyle = '#334155';
             ctx.lineWidth = 1.3;
             ctx.beginPath();
-            ctx.moveTo(-56, -20.5);
-            ctx.lineTo(-37, -33.8);
-            ctx.lineTo(15, -33.8);
-            ctx.lineTo(34, -20.5);
+            ctx.moveTo(-58, -20.5);
+            ctx.bezierCurveTo(-45, -30, -35, -34.2, -20, -34.2);
+            ctx.lineTo(12, -34.2);
+            ctx.bezierCurveTo(22, -34.2, 31, -29, 39, -20.5);
             ctx.closePath();
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = '#07090e';
-            ctx.fillRect(-11, -34.2, 4.2, 14);
+            ctx.fillStyle = '#06080d';
+            ctx.fillRect(-10, -34.5, 4.4, 14.5);
 
-            // Воздуховод Air Breather за передней аркой и дверные ручки
+            // Воздуховод Air Breather и дверные ручки
             ctx.fillStyle = '#1e293b';
-            ctx.fillRect(31, -14.5, 4.5, 8);
-            ctx.fillStyle = '#475569';
+            ctx.fillRect(32, -15, 4.8, 8.5);
+            ctx.fillStyle = '#64748b';
             ctx.beginPath();
-            ctx.roundRect(-26, -15, 6.2, 1.8, 0.9);
-            ctx.roundRect(1, -15, 6.2, 1.8, 0.9);
+            ctx.roundRect(-27, -15.5, 6.5, 1.9, 0.9);
+            ctx.roundRect(1, -15.5, 6.5, 1.9, 0.9);
             ctx.fill();
 
             // Чёрные глянцевые "ноздри" M-Performance + хищные фары Laserlight
             ctx.fillStyle = '#05070b';
-            ctx.strokeStyle = '#475569';
-            ctx.lineWidth = 1.1;
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 1.2;
             ctx.beginPath();
-            ctx.roundRect(72, -15.2, 8.5, 7.8, 2);
+            ctx.roundRect(74, -15.8, 9.2, 8.2, 2);
             ctx.fill();
             ctx.stroke();
 
-            ctx.fillStyle = veh.engineOn ? '#e0f2fe' : '#94a3b8';
+            ctx.fillStyle = veh.engineOn ? '#e0f2fe' : '#cbd5e1';
             ctx.beginPath();
-            ctx.moveTo(55, -16.2);
-            ctx.lineTo(71, -14.8);
-            ctx.lineTo(70, -12.2);
-            ctx.lineTo(54, -13.8);
+            ctx.moveTo(56, -16.8);
+            ctx.lineTo(73, -15.2);
+            ctx.lineTo(72, -12.5);
+            ctx.lineTo(55, -14.2);
             ctx.closePath();
             ctx.fill();
 
             ctx.fillStyle = '#38bdf8';
-            ctx.fillRect(61, -14.8, 4, 1.2);
+            ctx.fillRect(62, -15.2, 4.2, 1.3);
 
             if (veh.engineOn) {
-              const beam = ctx.createLinearGradient(82, -12, 190, -7);
-              beam.addColorStop(0, 'rgba(224, 242, 254, 0.45)');
+              const beam = ctx.createLinearGradient(85, -12, 196, -7);
+              beam.addColorStop(0, 'rgba(224, 242, 254, 0.46)');
               beam.addColorStop(1, 'rgba(224, 242, 254, 0)');
               ctx.fillStyle = beam;
               ctx.beginPath();
-              ctx.moveTo(82, -14);
-              ctx.lineTo(190, -19);
-              ctx.lineTo(190, 5);
-              ctx.lineTo(82, -6);
+              ctx.moveTo(85, -14);
+              ctx.lineTo(196, -19);
+              ctx.lineTo(196, 5);
+              ctx.lineTo(85, -6);
               ctx.closePath();
               ctx.fill();
             }
 
             ctx.fillStyle = veh.engineOn ? '#ef4444' : '#991b1b';
             ctx.beginPath();
-            ctx.roundRect(-76.5, -17.5, 13, 3.8, 1.4);
+            ctx.roundRect(-78.5, -18, 14, 4.0, 1.4);
             ctx.fill();
 
-            ctx.fillStyle = '#090d16';
+            // Крупные 20" чёрные спортивные диски BMW M-Sport
+            ctx.fillStyle = '#07090e';
             ctx.beginPath();
-            ctx.arc(-50, 2.5, 15.2, Math.PI, 0);
-            ctx.arc(50, 2.5, 15.2, Math.PI, 0);
+            ctx.arc(-52, 2.5, 16.5, Math.PI, 0);
+            ctx.arc(52, 2.5, 16.5, Math.PI, 0);
             ctx.fill();
 
-            drawGovAlloyWheel(ctx, -50, 2.5, 12.8, '#2563eb', 'black_sport');
-            drawGovAlloyWheel(ctx, 50, 2.5, 12.8, '#2563eb', 'black_sport');
+            drawGovAlloyWheel(ctx, -52, 2.5, 13.8, '#2563eb', 'black_sport');
+            drawGovAlloyWheel(ctx, 52, 2.5, 13.8, '#2563eb', 'black_sport');
 
-            drawGovBeaconAndStrobes(ctx, veh, 8, -36.5, 77, -11.5, 82);
+            drawGovBeaconAndStrobes(ctx, veh, 8, -37, 79, -12, 85);
 
             ctx.restore();
           },
@@ -1217,7 +1151,7 @@
     },
 
     // =========================================================================
-    // МЕТКА АВТОПАРКА ПРАВИТЕЛЬСТВА И ОКНО СПАВНА С СЕРИЕЙ АМР | 125
+    // ПРИВЯЗКА К РОДНОЙ МЕТКЕ «АВТОПАРК» У ПРАВИТЕЛЬСТВА + ОКНО СПАВНА АМР | 125
     // =========================================================================
     createParkAndPlateModals() {
       const modalLayer = document.getElementById('modal-layer');
@@ -1335,8 +1269,8 @@
 
         const amrPlate = generateGovAmrPlate();
         const uid = 'gov_' + chosenItem.id + '_' + Date.now();
-        const spawnX = (p.x || this.parkMarker.x) + 85;
-        const spawnY = Math.min(210, (p.y || this.parkMarker.y) + 55);
+        const spawnX = (p.x || this.parkMarker.x) + 40;
+        const spawnY = Math.min(200, (p.y || this.parkMarker.y) + 120);
 
         const spawned = VLVehicleManager.spawnVehicleInWorld(
           {
@@ -1362,9 +1296,6 @@
       };
     },
 
-    // =========================================================================
-    // РЕГИСТРАЦИЯ В МЕНЮ ЛИДЕРА + КНОПКА «СМЕНИТЬ НОМЕРА» В «МОЙ ГАРАЖ»
-    // =========================================================================
     hookGovFactionAndGarage() {
       const attach = () => {
         if (!window.VLGovFaction || !window.VLVehicleManager) {
@@ -1376,7 +1307,6 @@
           VLGovFaction.registerFleetCar({ id: car.id, name: car.name, minRank: car.minRank });
         });
 
-        // Добавляем кнопку «Сменить номера» в окно «Мой гараж»
         if (!VLVehicleManager.renderGarageContent._plateSwapHooked) {
           const origRenderGarage = VLVehicleManager.renderGarageContent.bind(VLVehicleManager);
           VLVehicleManager.renderGarageContent = function (modal) {
@@ -1459,11 +1389,9 @@
             fg: '#090d16',
           };
 
-          // Убираем выбранный номер из инвентаря
           const invIdx = p.inventory.indexOf(chosenItem);
           if (invIdx !== -1) p.inventory.splice(invIdx, 1);
 
-          // Старый номер авто переносим в инвентарь
           if (car.plate && car.plate.fullText) {
             p.inventory.push({
               uid: 'plt_' + Date.now() + '_' + Math.floor(Math.random() * 999),
@@ -1476,7 +1404,6 @@
             });
           }
 
-          // Устанавливаем новый номер на авто в гараже и на карте
           car.plate = JSON.parse(JSON.stringify(newPlate));
           const spawned = VLVehicleManager.spawnedVehicles.find((sv) => sv.uid === car.uid);
           if (spawned) spawned.plate = JSON.parse(JSON.stringify(newPlate));
@@ -1490,10 +1417,24 @@
       });
     },
 
-    // =========================================================================
-    // МЕТКА АВТОПАРКА НА КАРТЕ + КЛАВИША J (СТРОБЫ/МАЯЧОК) + КОМАНДЫ
-    // =========================================================================
     hookWorldMarkerAndCommands() {
+      const isNearNativeGovParkMarker = (px, py) => {
+        // Проверяем все зарегистрированные метки/объекты в мире с текстом «АВТОПАРК» рядом с Правительством
+        const objs = window.VLDepthWorld?.objects || window.VLWorld?.markers || [];
+        if (Array.isArray(objs)) {
+          for (let i = 0; i < objs.length; i++) {
+            const o = objs[i];
+            if (!o) continue;
+            const lbl = String(o.label || o.interactLabel || o.title || o.id || '').toUpperCase();
+            if (lbl.includes('АВТОПАРК') && Math.hypot((o.x || 0) - px, (o.y || 0) - py) <= 90) {
+              return true;
+            }
+          }
+        }
+        // Зона перед входом в Правительство РФ на Кремлёвской набережной (X: -4120 .. -3850, Y: -290 .. -150)
+        return px >= -4120 && px <= -3850 && py >= -290 && py <= -150;
+      };
+
       const bind = () => {
         if (!window.VLBus) {
           setTimeout(bind, 60);
@@ -1502,51 +1443,32 @@
         if (this._markerBound) return;
         this._markerBound = true;
 
-        VLBus.on('world:rendered', ({ ctx, width, height, camX, camY, anchorScreenY }) => {
-          if (!ctx) return;
-          const p = this.getPlayer();
-          if (!p || p.factionId !== 'gov') return;
-
-          const cx = Number.isFinite(camX) ? camX : (p.x || 0);
-          const cy = Number.isFinite(camY) ? camY : (p.y || 0);
-          const aY = Number.isFinite(anchorScreenY) ? anchorScreenY : Math.round(height * 0.56);
-
-          const sx = Math.round(width * 0.5 + (this.parkMarker.x - cx));
-          const sy = Math.round(aY + (this.parkMarker.y - cy));
-          if (sx < -120 || sx > width + 120 || sy < -120 || sy > height + 120) return;
-
-          const pulse = 0.72 + 0.28 * Math.sin(performance.now() * 0.005);
-          ctx.save();
-          ctx.strokeStyle = 'rgba(59, 130, 246, ' + pulse.toFixed(2) + ')';
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.ellipse(sx, sy, 28, 12, 0, 0, Math.PI * 2);
-          ctx.stroke();
-
-          ctx.fillStyle = 'rgba(37, 99, 235, 0.22)';
-          ctx.beginPath();
-          ctx.ellipse(sx, sy, 25, 10.5, 0, 0, Math.PI * 2);
-          ctx.fill();
-
-          ctx.font = '800 10.5px Montserrat, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
-          ctx.fillText('Автопарк Правительства [E]', sx + 1, sy - 17);
-          ctx.fillStyle = '#93c5fd';
-          ctx.fillText('Автопарк Правительства [E]', sx, sy - 18);
-          ctx.restore();
-        });
-
         VLBus.on('input:interact', () => {
           const p = this.getPlayer();
           if (!p || p.factionId !== 'gov' || VLVehicleManager.currentVehicle) return;
-          const dist = Math.hypot((p.x || 0) - this.parkMarker.x, (p.y || 0) - this.parkMarker.y);
-          if (dist <= 55) {
+          if (isNearNativeGovParkMarker(p.x || 0, p.y || 0)) {
             this.openGovParkModal();
           }
         });
       };
       bind();
+
+      // Дополнительно перехватываем клавишу E (и русскую У) прямо на красной метке АВТОПАРК
+      window.addEventListener('keydown', (e) => {
+        const el = document.activeElement;
+        const isTyping = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+        if (isTyping || this.parkOpen || window.VLVehicleManager?.currentVehicle) return;
+
+        const k = (e.key || '').toLowerCase();
+        if (e.code === 'KeyE' || k === 'у') {
+          const p = this.getPlayer();
+          if (p && p.factionId === 'gov' && isNearNativeGovParkMarker(p.x || 0, p.y || 0)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            this.openGovParkModal();
+          }
+        }
+      }, true);
 
       const regCmds = () => {
         if (!window.VLCommands || typeof VLCommands.register !== 'function') {
@@ -1599,7 +1521,6 @@
           }
         }
 
-        // Клавиша J — вкл/выкл проблесковый маячок и синие стробоскобы на авто Правительства
         if (e.code === 'KeyJ' && window.VLVehicleManager?.currentVehicle) {
           const v = VLVehicleManager.currentVehicle;
           if (v.category === 'government') {
