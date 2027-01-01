@@ -36,7 +36,7 @@
         name: 'Кремль (Правительство)',
         xStart: -4560,
         xEnd: -1340,
-        walkMinY: -220,
+        walkMinY: -310,
         walkMaxY: 392,
         roadMinY: -150,
         roadMaxY: 312,
@@ -55,6 +55,56 @@
 
       this.patchWorldBoundsForPedestrian();
       this.patchCarDrivingSmoothAndReliable();
+      this.patchTraffic1035PullOver();
+    },
+
+    // Жёстко удерживаем остановленные по 10-35 машины у обочины до фразы "Продолжайте движение. Всего доброго"
+    patchTraffic1035PullOver() {
+      const apply = () => {
+        if (!window.VLKremlinTraffic || typeof VLKremlinTraffic.stepSimulation !== 'function') {
+          setTimeout(apply, 50);
+          return;
+        }
+        if (VLKremlinTraffic.stepSimulation._pullOverPatched) return;
+
+        const origStep = VLKremlinTraffic.stepSimulation.bind(VLKremlinTraffic);
+        VLKremlinTraffic.stepSimulation = function (step, xStart, xEnd, layout) {
+          // Сохраняем координаты и состояние остановленных по 10-35 машин ДО шага симуляции
+          const pulledCars = [];
+          (this.cars || []).forEach((car) => {
+            if (car && car.pulledOver) {
+              pulledCars.push({ car, prevX: car.x, prevY: car.y });
+            }
+          });
+
+          origStep(step, xStart, xEnd, layout);
+
+          // После шага симуляции не даём движку трафика сдвинуть остановленную по 10-35 машину вперёд
+          const roadTop = Number.isFinite(layout?.topSidewalkY2) ? layout.topSidewalkY2 : -150;
+          const roadBot = Number.isFinite(layout?.botSidewalkY1) ? layout.botSidewalkY1 : 312;
+
+          pulledCars.forEach(({ car, prevX, prevY }) => {
+            const targetY = Number.isFinite(car.pullOverTargetY) ? car.pullOverTargetY : (roadBot - 18);
+            const dy = targetY - prevY;
+            const sign = car.dir === 'right' ? 1 : -1;
+
+            if (Math.abs(dy) > 2) {
+              // Плавно съезжаем к обочине и сбрасываем скорость
+              car.y = prevY + Math.sign(dy) * Math.min(Math.abs(dy), 90 * step);
+              car.curSpeed = Math.max(25, (car.curSpeed || 80) * 0.90);
+              car.x = prevX + sign * car.curSpeed * step;
+            } else {
+              // Полная остановка у обочины
+              car.y = targetY;
+              car.x = prevX;
+              car.curSpeed = 0;
+            }
+          });
+        };
+
+        VLKremlinTraffic.stepSimulation._pullOverPatched = true;
+      };
+      apply();
     },
 
     patchWorldBoundsForPedestrian() {
@@ -111,7 +161,6 @@
           const movingX = Math.abs(nextX - veh.x) > 0.001;
           const movingY = Math.abs(nextY - veh.y) > 0.001;
 
-          // Границы дороги: разрешаем выезд обратно на дорогу, если авто оказалось на краю
           if (movingX) {
             if ((nextX - halfW < minX && nextX < veh.x) || (nextX + halfW > maxX && nextX > veh.x)) {
               hit = true;
@@ -123,7 +172,6 @@
             }
           }
 
-          // Проверка перекрытия с учётом направления: блокируем ТОЛЬКО сближение, но даём свободно уехать от застрявшей машины!
           const isApproachingBox = (ox, oy, boxHalfW, boxHalfH) => {
             const overlapNext = Math.abs(ox - nextX) < boxHalfW && Math.abs(oy - nextY) < boxHalfH;
             if (!overlapNext) return false;
@@ -153,7 +201,6 @@
               const tcHalfW = (tc.width || 135) * 0.41;
               if (isApproachingBox(tc.x || 0, tc.y || 0, halfW + tcHalfW, 20)) {
                 hit = true;
-                // Если трафик заехал в нас сзади/сбоку — побуждаем его сменить полосу, чтобы не блокировал дорогу
                 if (Number.isFinite(tc.lane) && Number.isFinite(tc.targetLane) && tc.targetLane === tc.lane) {
                   const isRight = tc.dir === 'right';
                   const minL = isRight ? 4 : 0;
