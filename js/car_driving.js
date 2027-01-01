@@ -7,7 +7,7 @@
     const style = document.createElement('style');
     style.id = 'vl-car-driving-styles';
     style.textContent = `
-      /* АНАЛОГОВЫЙ ПРИБОРНЫЙ ЩИТОК СПРАВА СНИЗУ (КАК НА ФОТО) */
+      /* АНАЛОГОВЫЙ ПРИБОРНЫЙ ЩИТОК СПРАВА СНИЗУ */
       .vl-dash-cluster {
         position: fixed;
         right: 18px;
@@ -77,7 +77,7 @@
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.92), inset 0 0 18px rgba(0, 0, 0, 0.95);
       }
 
-      /* БОРТОВОЙ КОМПЬЮТЕР АВТОМОБИЛЯ (КЛАВИША Ш — КАК НА ФОТО) */
+      /* БОРТОВОЙ КОМПЬЮТЕР АВТОМОБИЛЯ (КЛАВИША Ш) */
       .vl-carmenu-overlay {
         position: fixed;
         inset: 0;
@@ -141,7 +141,6 @@
         color: #f8fafc;
       }
 
-      /* Блок MP3-плеера */
       .vl-mp3-panel {
         background: #0d121c;
         border: 1px solid rgba(148, 163, 184, 0.22);
@@ -194,7 +193,6 @@
         cursor: pointer;
       }
 
-      /* Дефлекторы и аварийка посередине */
       .vl-vents-row {
         display: grid;
         grid-template-columns: 1fr 44px 1fr;
@@ -226,7 +224,6 @@
         box-shadow: 0 0 12px rgba(239, 68, 68, 0.8);
       }
 
-      /* Блок Климат-контроля с 2 неоновыми крутилками */
       .vl-climate-panel {
         background: #0d121c;
         border: 1px solid rgba(148, 163, 184, 0.22);
@@ -259,7 +256,6 @@
         text-align: center;
       }
 
-      /* Сетка кнопок управления внизу */
       .vl-cm-btns-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
@@ -293,7 +289,6 @@
         color: #fecaca;
       }
 
-      /* Бардачок */
       .vl-glovebox-overlay {
         position: fixed;
         inset: 0;
@@ -379,7 +374,6 @@
     } catch (e) {}
   }
 
-  // Плавные, сбалансированные настройки разгона и торможения
   const MODEL_HANDLING = {
     aurus_senat: { maxSpeed: 540, accel: 175, brake: 310, laneSpeed: 145, fuelRate: 0.012 },
     maybach_s680: { maxSpeed: 580, accel: 205, brake: 340, laneSpeed: 160, fuelRate: 0.011 },
@@ -532,7 +526,6 @@
 
         const k = (e.key || '').toLowerCase();
 
-        // Клавиша Ш (KeyI) — открыть/закрыть бортовой компьютер
         if (e.code === 'KeyI' || k === 'ш') {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -543,7 +536,6 @@
 
         if (vm.currentSeatIndex !== 0) return;
 
-        // Клавиша Р (KeyH) — мгновенный гудок sounds/horn.mp3 без задержки
         if ((e.code === 'KeyH' || k === 'р') && !e.repeat) {
           e.preventDefault();
           if (!this.hornAudio) this.preloadHorn();
@@ -553,7 +545,6 @@
           this.hornAudio.play().catch(() => {});
         }
 
-        // Клавиша X (KeyX) — аварийка
         if ((e.code === 'KeyX' || k === 'ч') && !e.repeat) {
           e.preventDefault();
           this.hazardOn = !this.hazardOn;
@@ -572,15 +563,14 @@
       });
     },
 
-    // Ц / Ы — Верх / Вниз по полосам; Ф / В — Влево / Вправо по дороге!
     getDrivingAxes() {
       let moveX = 0;
       let moveY = 0;
 
-      if (this.keys['KeyA'] || this.keys['ArrowLeft']) moveX -= 1;  // Ф — влево
-      if (this.keys['KeyD'] || this.keys['ArrowRight']) moveX += 1; // В — вправо
-      if (this.keys['KeyW'] || this.keys['ArrowUp']) moveY -= 1;    // Ц — вверх
-      if (this.keys['KeyS'] || this.keys['ArrowDown']) moveY += 1;  // Ы — вниз
+      if (this.keys['KeyA'] || this.keys['ArrowLeft']) moveX -= 1;
+      if (this.keys['KeyD'] || this.keys['ArrowRight']) moveX += 1;
+      if (this.keys['KeyW'] || this.keys['ArrowUp']) moveY -= 1;
+      if (this.keys['KeyS'] || this.keys['ArrowDown']) moveY += 1;
 
       if (window.VLInput?.joyVec) {
         const jx = Number(VLInput.joyVec.x) || 0;
@@ -635,66 +625,48 @@
       const minX = Number.isFinite(window.VLWorld?.minX) ? VLWorld.minX + 60 : -5900;
       const maxX = Number.isFinite(window.VLWorld?.maxX) ? VLWorld.maxX - 60 : 5900;
       const halfW = (veh.width || 145) * 0.44;
-      const halfH = 19;
+      const halfH = 16;
 
       let hit = false;
 
-      // 1. Границы карты и бордюры зданий (сверху тротуар со зданиями от -210 и выше)
-      if (nextX - halfW < minX || nextX + halfW > maxX || nextY - halfH < -208 || nextY + halfH > 238) {
+      // Границы дороги по X и по Y (тротуары со зданиями сверху и снизу)
+      if (nextX - halfW < minX || nextX + halfW > maxX || nextY - halfH < -215 || nextY + halfH > 240) {
         hit = true;
       }
 
-      // 2. Столкновение со статичными объектами/зданиями из VLDepthWorld
-      if (!hit && Array.isArray(window.VLDepthWorld?.objects)) {
-        const objs = VLDepthWorld.objects;
-        for (let i = 0; i < objs.length; i++) {
-          const o = objs[i];
-          if (!o || o.id === veh.uid || !o.solid) continue;
-          const t = String(o.type || '').toLowerCase();
-          if (t === 'car' || t.includes('traffic')) continue;
-          const c = o.collider || { offsetX: 0, offsetY: 0, halfW: (o.width || 40) * 0.4, halfH: (o.height || 30) * 0.3 };
-          const ox = (o.x || 0) + (c.offsetX || 0);
-          const oy = (o.y || 0) + (c.offsetY || 0);
-          if (Math.abs(ox - nextX) < halfW + (c.halfW || 20) && Math.abs(oy - nextY) < halfH + (c.halfH || 15)) {
-            hit = true;
-            break;
-          }
-        }
-      }
-
-      // 3. Столкновение с припаркованными машинами VLVehicleManager
+      // Столкновение только с другими припаркованными машинами VLVehicleManager
       if (!hit && Array.isArray(window.VLVehicleManager?.spawnedVehicles)) {
         const others = VLVehicleManager.spawnedVehicles;
         for (let i = 0; i < others.length; i++) {
           const o = others[i];
           if (!o || o.uid === veh.uid) continue;
           const oHalfW = (o.width || 145) * 0.44;
-          if (Math.abs(o.x - nextX) < halfW + oHalfW && Math.abs(o.y - nextY) < 26) {
+          if (Math.abs(o.x - nextX) < halfW + oHalfW && Math.abs(o.y - nextY) < 24) {
             hit = true;
             break;
           }
         }
       }
 
-      // 4. Столкновение с машинами трафика
+      // Столкновение с машинами трафика
       if (!hit) {
         const traffic = this.discoverTrafficCars();
         for (let i = 0; i < traffic.length; i++) {
           const tc = traffic[i];
+          if (!tc || tc === veh || tc.uid === veh.uid) continue;
           const tcHalfW = (tc.width || 135) * 0.43;
-          if (Math.abs((tc.x || 0) - nextX) < halfW + tcHalfW && Math.abs((tc.y || 0) - nextY) < 25) {
+          if (Math.abs((tc.x || 0) - nextX) < halfW + tcHalfW && Math.abs((tc.y || 0) - nextY) < 23) {
             hit = true;
             break;
           }
         }
       }
 
-      if (hit && impactSpeed > 75 && this.collisionCooldown <= 0) {
-        this.collisionCooldown = 0.55;
-        const dmg = Math.min(280, Math.round((impactSpeed - 65) * 0.42));
+      if (hit && impactSpeed > 85 && this.collisionCooldown <= 0) {
+        this.collisionCooldown = 0.6;
+        const dmg = Math.min(250, Math.round((impactSpeed - 75) * 0.38));
         if (dmg > 0) {
           veh.health = Math.max(0, (Number(veh.health) || 1000) - dmg);
-          // Добавляем видимую металлическую царапину на кузов авто
           if (!Array.isArray(veh.scratches)) veh.scratches = [];
           if (veh.scratches.length < 18) {
             veh.scratches.push({
@@ -707,7 +679,7 @@
           if (veh.health <= 100 && veh.engineOn) {
             veh.engineOn = false;
             if (window.VLChat) {
-              VLChat.addMessage('[Транспорт] Автомобиль критически повреждён (≤10%)! Двигатель заглох, требуется ремонт.', '#EF4444');
+              VLChat.addMessage('[Транспорт] Автомобиль критически повреждён (≤10%)! Двигатель заглох.', '#EF4444');
             }
           }
         }
@@ -730,7 +702,6 @@
           if (this.noEngineWarnCooldown > 0) this.noEngineWarnCooldown = Math.max(0, this.noEngineWarnCooldown - step);
           if (this.collisionCooldown > 0) this.collisionCooldown = Math.max(0, this.collisionCooldown - step);
 
-          // Обновляем частицы дыма выхлопа и дыма/искр ручного тормоза
           for (let i = this.exhaustParticles.length - 1; i >= 0; i--) {
             const pt = this.exhaustParticles[i];
             pt.x += pt.vx * step;
@@ -753,7 +724,6 @@
           const p = window.VLCore?.player;
           if (!vm) return;
 
-          // Дым из выхлопной трубы у всех заведённых машин на карте
           this.exhaustTimer += step;
           if (this.exhaustTimer >= 0.11) {
             this.exhaustTimer = 0;
@@ -783,7 +753,6 @@
           this.ensureCarProps(veh);
           cluster?.classList.add('visible');
 
-          // Влияние открытого окна и климата на температуру салона и тела
           const season = window.VLTime?.getState ? VLTime.getState().season : 'winter';
           const outsideTemp = season === 'summer' ? 28.5 : (season === 'winter' ? -13.5 : 14.5);
           veh.outsideTemp = outsideTemp;
@@ -826,7 +795,6 @@
             }
           }
 
-          // Нитро на Shift
           let usingNitro = false;
           if (isDriver && veh.engineOn && veh.hasNitro && nitroActive && veh.nitroCharge > 1 && moveX !== 0 && !veh.handbrakeLocked) {
             usingNitro = true;
@@ -845,7 +813,6 @@
               veh.braking = true;
               veh.vx *= Math.pow(0.04, step);
               veh.vy *= Math.pow(0.04, step);
-              // Частицы дыма и оранжевых искр при торможении на пробел
               if (Math.abs(veh.vx) > 65) {
                 const dirSign = veh.dir === 'left' ? -1 : 1;
                 const rearWheelX = veh.x - dirSign * 44;
@@ -871,7 +838,6 @@
                 }
               }
             } else {
-              // Ф / В — плавный разгон влево / вправо и торможение при смене направления
               if (moveX < 0) {
                 if (veh.vx > 35) {
                   veh.braking = true;
@@ -896,7 +862,6 @@
                 if (Math.abs(veh.vx) < 2) veh.vx = 0;
               }
 
-              // Ц / Ы — плавное перестроение вверх / вниз по полосам дороги
               if (moveY !== 0 && Math.abs(veh.vx) > 12) {
                 const targetVy = moveY * spec.laneSpeed;
                 veh.vy += (targetVy - veh.vy) * Math.min(1, step * 5.5);
@@ -917,7 +882,6 @@
             if (Math.abs(veh.vy) < 1) veh.vy = 0;
           }
 
-          // Применение движения с жёсткой проверкой коллизий по осям X и Y
           const totalSpd = Math.hypot(veh.vx, veh.vy);
           const nextX = veh.x + veh.vx * step;
           if (this.checkCollisionAndDamage(veh, nextX, veh.y, totalSpd)) {
@@ -946,7 +910,6 @@
           this.renderAnalogGauges(veh, spec);
         });
 
-        // Отрисовка частиц выхлопа, дыма/искр ручника, царапин на кузовах и света фар
         VLBus.on('world:rendered', ({ ctx, width, height, camX, camY, anchorScreenY }) => {
           if (!ctx) return;
           const vm = window.VLVehicleManager;
@@ -960,7 +923,6 @@
           const isNight = Boolean(st?.isNight);
           const blink = Math.floor(performance.now() / 360) % 2 === 0;
 
-          // 1. Частицы выхлопного дыма и дыма от шин
           ctx.save();
           this.exhaustParticles.forEach((pt) => {
             const sx = Math.round(width * 0.5 + (pt.x - cx));
@@ -988,14 +950,12 @@
           });
           ctx.restore();
 
-          // 2. Царапины на кузове и светотехника всех машин
           vm.spawnedVehicles.forEach((veh) => {
             this.ensureCarProps(veh);
             const sx = Math.round(width * 0.5 + (veh.x - cx));
             const sy = Math.round(aY + (veh.y - cy));
             if (sx < -320 || sx > width + 320) return;
 
-            // Видимые металлические царапины от столкновений
             if (Array.isArray(veh.scratches) && veh.scratches.length > 0) {
               ctx.save();
               ctx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
@@ -1099,9 +1059,6 @@
       bind();
     },
 
-    // =========================================================================
-    // ОТРИСОВКА АНАЛОГОВЫХ СТРЕЛОЧНЫХ ПРИБОРОВ (КАК НА ФОТО 2)
-    // =========================================================================
     renderAnalogGauges(veh, spec) {
       const doorEl = document.getElementById('vl-tt-door');
       const engEl = document.getElementById('vl-tt-eng');
@@ -1123,7 +1080,6 @@
         nitroEl.className = 'vl-tt-item ' + (veh.hasNitro ? 'blue' : '');
       }
 
-      // 1. Большой стрелочный спидометр 0..260 KM/H
       const spCv = document.getElementById('vl-cv-speed');
       if (spCv) {
         const ctx = spCv.getContext('2d');
@@ -1139,7 +1095,6 @@
         const endA = Math.PI * 2.22;
         const spanA = endA - startA;
 
-        // Голубая и красная дуга шкалы
         ctx.lineWidth = 5;
         ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
         ctx.beginPath();
@@ -1151,7 +1106,6 @@
         ctx.arc(cx, cy, R - 8, startA + spanA * 0.78, endA);
         ctx.stroke();
 
-        // Деления и цифры скорости (0..260)
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         for (let v = 0; v <= 260; v += 10) {
@@ -1179,7 +1133,6 @@
         const speedPx = Math.abs(veh.vx || 0);
         const kmh = Math.min(260, Math.round((speedPx / spec.maxSpeed) * 260));
 
-        // Цифровое окно скорости и пробега по центру спидометра
         ctx.font = '900 44px Montserrat, sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.fillText(String(kmh), cx, cy + 16);
@@ -1196,7 +1149,6 @@
         ctx.fillStyle = '#cbd5e1';
         ctx.fillText(String(Math.floor(veh.odometer || 0)).padStart(6, '0'), cx, cy + 65);
 
-        // Красная стрелка спидометра
         const needleA = startA + (kmh / 260) * spanA;
         ctx.save();
         ctx.translate(cx, cy);
@@ -1219,15 +1171,12 @@
         ctx.stroke();
       }
 
-      // 2. Мини-датчик ТОПЛИВО (E — F, зелёная полоска/дуга)
       const fuelPct = Math.max(0, Math.min(100, Math.round(Number.isFinite(veh.fuel) ? veh.fuel : 100)));
       this.drawMiniDial('vl-cv-fuel', 'ТОПЛИВО', 'E', 'F', fuelPct / 100, '#22c55e', fuelPct + '%');
-
-      // 3. Мини-датчик ДВИГАТЕЛЬ / ИСПРАВНОСТЬ (0% — 100%, белая дуга)
       this.drawMiniDial('vl-cv-hp', 'ДВИГАТЕЛЬ', '0%', '100%', hpPct / 100, '#f8fafc', hpPct + '%');
     },
 
-    drawMiniDial(canvasId, title, leftLbl, rightLbl, frac, accentColor, valText) {
+    drawMiniDial(canvasId, title, leftLbl, rightLbl, frac, accentColor) {
       const cv = document.getElementById(canvasId);
       if (!cv) return;
       const ctx = cv.getContext('2d');
@@ -1265,7 +1214,6 @@
       ctx.fillStyle = '#f8fafc';
       ctx.fillText(rightLbl, W - 28, cy + 16);
 
-      // Стрелка мини-датчика
       const a = startA + spanA * Math.max(0, Math.min(1, frac));
       ctx.save();
       ctx.translate(cx, cy);
@@ -1285,9 +1233,6 @@
       ctx.fill();
     },
 
-    // =========================================================================
-    // БОРТОВОЙ КОМПЬЮТЕР АВТОМОБИЛЯ (КЛАВИША Ш — 1-В-1 ПО ФОТО 1)
-    // =========================================================================
     openCarMenu() {
       const veh = window.VLVehicleManager?.currentVehicle;
       if (!veh) return;
@@ -1318,7 +1263,6 @@
         '</div>' +
 
         '<div class="vl-cm-body">' +
-          // 1. Блок MP3-плеера и температуры Улица / Салон
           '<div class="vl-mp3-panel">' +
             '<div style="display:flex; justify-content:space-between; align-items:center;">' +
               '<span style="font-size:12px; font-weight:800; color:#38bdf8;">♫ ' + curTrack.title + '</span>' +
@@ -1332,14 +1276,12 @@
             '</div>' +
           '</div>' +
 
-          // 2. Воздушные дефлекторы и кнопка аварийки посередине
           '<div class="vl-vents-row">' +
             '<div class="vl-vent-grille"></div>' +
             '<button type="button" class="vl-hazard-btn ' + (this.hazardOn ? 'active' : '') + '" id="vl-cm-hazard" title="Аварийная сигнализация [X]">⚠</button>' +
             '<div class="vl-vent-grille"></div>' +
           '</div>' +
 
-          // 3. Климат-контроль с 2 неоновыми крутилками (колёсико мыши с щелчком)
           '<div class="vl-climate-panel">' +
             '<div class="vl-neon-dial" id="vl-dial-temp" title="Крутите колёсико мыши или ЛКМ">' +
               '<div class="vl-neon-dial-inner">' +
@@ -1360,7 +1302,6 @@
             '</div>' +
           '</div>' +
 
-          // 4. Сетка кнопок управления внизу (включая Ручник, Бардачок, Окна, Двери, Свет, Двигатель и Тюнинг)
           '<div class="vl-cm-btns-grid">' +
             '<button type="button" class="vl-cm-tile-btn ' + (veh.locked ? 'warn' : 'on') + '" id="vl-cm-lock">' + (veh.locked ? '🔒 Двери закр.' : '🔓 Двери откр.') + '</button>' +
             '<button type="button" class="vl-cm-tile-btn ' + (veh.windowOpen ? 'on' : '') + '" id="vl-cm-win">🪟 Окна (' + (veh.windowOpen ? 'Откр' : 'Закр') + ')</button>' +
@@ -1445,7 +1386,6 @@
         this.renderCarMenu();
       };
 
-      // Крутилки климата (колёсико мыши или клик ЛКМ с характерным щелчком)
       const dialTemp = document.getElementById('vl-dial-temp');
       const stepTemp = (d) => {
         veh.acTemp = Math.max(16, Math.min(28, (veh.acTemp || 21) + d));
@@ -1466,7 +1406,6 @@
       dialFan.onclick = () => stepFan(1);
       dialFan.onwheel = (e) => { e.preventDefault(); stepFan(e.deltaY < 0 ? 1 : -1); };
 
-      // MP3-плеер
       const playCurrentTrack = () => {
         const tr = CAR_AUDIO_TRACKS[this.mp3TrackIdx];
         if (!tr) return;
