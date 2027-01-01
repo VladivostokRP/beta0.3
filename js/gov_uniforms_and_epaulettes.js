@@ -90,7 +90,6 @@
         background: rgba(22, 68, 48, 0.65);
       }
 
-      /* Строгий разворот государственного удостоверения РФ */
       .vl-gov-id-overlay {
         position: absolute;
         inset: 0;
@@ -379,7 +378,7 @@
       injectGovBadgeStyles();
       this.createBadgeModalDOM();
       this.registerAllPresets();
-      this.hookCharacterRenderer();
+      this.hookVLCharactersRenderer();
       this.hookDocumentsAndRadial();
       this.bindEvents();
     },
@@ -394,11 +393,42 @@
     },
 
     getEntityAppearance(ent) {
-      if (!ent) return GOV_UNIFORM_PRESETS.gov_m_black_redtie;
-      if (ent === this.getPlayer() && window.VLOutfits) {
-        return VLOutfits.resolvePlayerAppearance(ent);
+      if (!ent) return null;
+      if (ent.govUniformId && GOV_UNIFORM_PRESETS[ent.govUniformId]) {
+        return GOV_UNIFORM_PRESETS[ent.govUniformId];
       }
-      return ent.appearance || GOV_UNIFORM_PRESETS.gov_m_black_redtie;
+      if (ent.appearance && ent.appearance.govStyle) {
+        return ent.appearance;
+      }
+      return null;
+    },
+
+    applyUniformToEntity(target, presetId) {
+      const preset = GOV_UNIFORM_PRESETS[presetId];
+      if (!target || !preset) return;
+      const cloned = JSON.parse(JSON.stringify(preset));
+      target.govUniformId = presetId;
+      target.appearance = cloned;
+      if (target === this.getPlayer()) {
+        if (window.VLCharacters?.player) {
+          VLCharacters.player.govUniformId = presetId;
+          VLCharacters.player.appearance = JSON.parse(JSON.stringify(preset));
+        }
+        if (window.VLCore?.player) {
+          VLCore.player.govUniformId = presetId;
+          VLCore.player.appearance = JSON.parse(JSON.stringify(preset));
+        }
+      }
+    },
+
+    applyEpaulettesToEntity(target, epId) {
+      if (!target) return;
+      const val = (!epId || epId === 'none') ? null : epId;
+      target.factionEpaulettes = val;
+      if (target === this.getPlayer()) {
+        if (window.VLCharacters?.player) VLCharacters.player.factionEpaulettes = val;
+        if (window.VLCore?.player) VLCore.player.factionEpaulettes = val;
+      }
     },
 
     buildEpauletteHDCanvas(ep) {
@@ -599,7 +629,6 @@
         drawFacetedStar(x0 + 146, y0 + h * 0.50, rBig);
       } else if (ep.id === 'deistv_gos_sovetnik') {
         drawFacetedStar(x0 + 50, y0 + h * 0.50, rBig + 1);
-        // Чёткий рельефный шитый золотой двуглавый орёл
         const ex = x0 + 132;
         const ey = y0 + h * 0.50;
         ctx.save();
@@ -618,7 +647,6 @@
         ctx.strokeStyle = '#713f12';
         ctx.lineWidth = 1.4;
 
-        // Расправленные крылья с перьями
         ctx.beginPath();
         ctx.moveTo(0, -10);
         ctx.lineTo(14, -22);
@@ -640,14 +668,12 @@
         ctx.fill();
         ctx.stroke();
 
-        // Щит в центре груди
         ctx.fillStyle = '#dc2626';
         ctx.beginPath();
         ctx.roundRect(-5, -6, 10, 13, 2);
         ctx.fill();
         ctx.stroke();
 
-        // Две головы и три короны
         ctx.fillStyle = '#fef08a';
         ctx.beginPath();
         ctx.arc(-6.5, -15, 3.8, 0, Math.PI * 2);
@@ -704,12 +730,6 @@
 
     registerAllPresets() {
       const attach = () => {
-        if (window.VLOutfits && VLOutfits.presets) {
-          Object.entries(GOV_UNIFORM_PRESETS).forEach(([id, preset]) => {
-            VLOutfits.presets[id] = JSON.parse(JSON.stringify(preset));
-          });
-        }
-
         if (window.VLGovFaction) {
           Object.entries(GOV_UNIFORM_PRESETS).forEach(([id, preset]) => {
             VLGovFaction.registerUniform({ id, name: preset.name });
@@ -719,6 +739,20 @@
           GOV_EPAULETTES_CATALOG.forEach((ep) => {
             VLGovFaction.registerEpaulettes({ id: ep.id, name: ep.name });
           });
+
+          // Перехватываем смену ранга в планшете, чтобы сразу надевалась выбранная форма ранга
+          if (!VLGovFaction.applyRankToMember._govUniHook) {
+            const origApplyRank = VLGovFaction.applyRankToMember.bind(VLGovFaction);
+            VLGovFaction.applyRankToMember = function (member, newRank) {
+              origApplyRank(member, newRank);
+              const r = Math.max(1, Number(member?.factionRank) || 1);
+              const uniId = this.rankUniforms[r];
+              if (uniId && GOV_UNIFORM_PRESETS[uniId]) {
+                VLGovUniformsAndEpaulettes.applyUniformToEntity(member, uniId);
+              }
+            };
+            VLGovFaction.applyRankToMember._govUniHook = true;
+          }
 
           if (!VLGovFaction.openUniformPickerModal._picHook) {
             VLGovFaction.openUniformPickerModal = function (target) {
@@ -746,11 +780,7 @@
               document.querySelectorAll('[data-pick-uni]').forEach((card) => {
                 card.onclick = () => {
                   const key = card.dataset.pickUni;
-                  if (target === this.getPlayer() && window.VLOutfits) {
-                    VLOutfits.applyPresetToPlayer(key);
-                  } else if (window.VLOutfits && VLOutfits.presets[key]) {
-                    target.appearance = JSON.parse(JSON.stringify(VLOutfits.presets[key]));
-                  }
+                  VLGovUniformsAndEpaulettes.applyUniformToEntity(target, key);
                   if (window.VLChat) VLChat.addMessage('[Правительство] Форма сотрудника ' + tName + ' изменена.', '#38BDF8');
                   this.closeSubModal();
                 };
@@ -785,11 +815,10 @@
               document.querySelectorAll('[data-pick-ep]').forEach((b) => {
                 b.onclick = () => {
                   const chosen = b.dataset.pickEp;
+                  VLGovUniformsAndEpaulettes.applyEpaulettesToEntity(target, chosen);
                   if (chosen === 'none') {
-                    target.factionEpaulettes = null;
                     if (window.VLChat) VLChat.addMessage('[Правительство] Погоны с сотрудника ' + tName + ' сняты.', '#94A3B8');
                   } else {
-                    target.factionEpaulettes = chosen;
                     const epObj = GOV_EPAULETTES_CATALOG.find((x) => x.id === chosen);
                     if (window.VLChat) VLChat.addMessage('[Правительство] Сотруднику ' + tName + ' выданы погоны: ' + (epObj?.name || chosen) + '.', '#FACC15');
                   }
@@ -808,8 +837,10 @@
 
     // Отрисовка пары строгих чётких погон строго под капсулами статуса (ID, Правительство, 100)
     drawOverheadEpaulettes(ctx, screenX, screenY, entity) {
-      if (!entity || !entity.factionEpaulettes || entity.factionEpaulettes === 'none') return;
-      const ep = GOV_EPAULETTES_CATALOG.find((x) => x.id === entity.factionEpaulettes);
+      if (!entity) return;
+      const epId = entity.factionEpaulettes || (entity === this.getPlayer() ? VLCharacters?.player?.factionEpaulettes : null);
+      if (!epId || epId === 'none') return;
+      const ep = GOV_EPAULETTES_CATALOG.find((x) => x.id === epId);
       if (!ep) return;
 
       const hdCanvas = this.buildEpauletteHDCanvas(ep);
@@ -824,37 +855,50 @@
       ctx.drawImage(hdCanvas, Math.round(screenX + 2), pairY, drawW, drawH);
       ctx.restore();
     },
-    // Перехват drawBody и drawNameplate напрямую, чтобы на карте отрисовывались и многослойные костюмы, и пара HD-погон под плашкой ника
-    hookCharacterRenderer() {
+    // Прямой перехват VLCharacters.renderEntity и drawCharacterFigure — теперь форма и пара погон под капсулами отрисовываются на карте у игрока и у ботов
+    hookVLCharactersRenderer() {
       const tryHook = () => {
-        if (!window.VLCharacterRenderer || typeof VLCharacterRenderer.drawBody !== 'function') {
+        if (!window.VLCharacters || typeof VLCharacters.renderEntity !== 'function') {
           setTimeout(tryHook, 50);
           return;
         }
-        if (VLCharacterRenderer.drawBody._govDirectHooked) return;
+        if (VLCharacters.renderEntity._govCharHooked) return;
 
-        const origDrawBody = VLCharacterRenderer.drawBody.bind(VLCharacterRenderer);
-        const wrappedDrawBody = function (ctx, entity, screenX, screenY) {
-          const app = VLGovUniformsAndEpaulettes.getEntityAppearance(entity);
-          if (app && app.govStyle && !entity?.isMasked) {
-            VLGovUniformsAndEpaulettes.drawHighDetailGovCharacter(ctx, entity, screenX, screenY, app);
-            return;
+        const origRenderEntity = VLCharacters.renderEntity.bind(VLCharacters);
+        const wrappedRenderEntity = function (ctx, entity, sx, sy, ...rest) {
+          origRenderEntity(ctx, entity, sx, sy, ...rest);
+          if (entity && !entity.isMasked) {
+            VLGovUniformsAndEpaulettes.drawOverheadEpaulettes(ctx, sx, sy, entity);
           }
-          origDrawBody(ctx, entity, screenX, screenY);
         };
-        wrappedDrawBody._govDirectHooked = true;
-        VLCharacterRenderer.drawBody = wrappedDrawBody;
+        wrappedRenderEntity._govCharHooked = true;
+        VLCharacters.renderEntity = wrappedRenderEntity;
 
-        if (typeof VLCharacterRenderer.drawNameplate === 'function' && !VLCharacterRenderer.drawNameplate._govEpHooked) {
-          const origNameplate = VLCharacterRenderer.drawNameplate.bind(VLCharacterRenderer);
-          const wrappedNameplate = function (ctx, entity, screenX, screenY) {
-            origNameplate(ctx, entity, screenX, screenY);
-            if (entity && !entity.isMasked) {
-              VLGovUniformsAndEpaulettes.drawOverheadEpaulettes(ctx, screenX, screenY, entity);
+        if (typeof VLCharacters.drawCharacterFigure === 'function' && !VLCharacters.drawCharacterFigure._govFigHooked) {
+          const origDrawFigure = VLCharacters.drawCharacterFigure.bind(VLCharacters);
+          const wrappedDrawFigure = function (ctx, sx, sy, state, ...rest) {
+            const govStyle = state?.appearance?.govStyle || state?.govStyle;
+            if (govStyle) {
+              const fakeEntity = {
+                dir: state.dir || 'down',
+                isMoving: Boolean(state.isMoving),
+                walkPhase: state.walkPhase || 0,
+                skinTone: state.skinTone || '#ecc2a1',
+                _isDummyPreview: true,
+              };
+              const p = VLGovUniformsAndEpaulettes.getPlayer();
+              if (p && state.appearance === p.appearance) {
+                VLGovUniformsAndEpaulettes.drawHighDetailGovCharacter(ctx, p, sx, sy, state.appearance);
+                return;
+              }
+              const npcMatch = (VLCharacters.npcs || []).find((n) => n && n.appearance === state.appearance);
+              VLGovUniformsAndEpaulettes.drawHighDetailGovCharacter(ctx, npcMatch || fakeEntity, sx, sy, state.appearance);
+              return;
             }
+            origDrawFigure(ctx, sx, sy, state, ...rest);
           };
-          wrappedNameplate._govEpHooked = true;
-          VLCharacterRenderer.drawNameplate = wrappedNameplate;
+          wrappedDrawFigure._govFigHooked = true;
+          VLCharacters.drawCharacterFigure = wrappedDrawFigure;
         }
       };
       tryHook();
@@ -1431,7 +1475,6 @@
       overlay.addEventListener('mousedown', () => this.closeGovBadge());
     },
 
-    // Строгий документальный портрет на сером фотобумажном фоне (без мультяшных примитивов)
     renderDocumentPortraitHtml(entity) {
       const app = this.getEntityAppearance(entity);
       const isFem = Boolean(app?.isFemale);
@@ -1516,7 +1559,6 @@
 
       book.innerHTML =
         '<div class="vl-gov-id-spine"></div>' +
-        // ЛЕВАЯ СТРАНИЦА РАЗВОРОТА
         '<div class="vl-gov-id-page">' +
           '<div class="vl-gov-id-stripe"></div>' +
           '<div class="vl-gov-id-org-head">РОССИЙСКАЯ ФЕДЕРАЦИЯ<br/>ПРАВИТЕЛЬСТВО ПРИМОРСКОГО КРАЯ</div>' +
@@ -1530,7 +1572,6 @@
           '</div>' +
           blueStampSvg +
         '</div>' +
-        // ПРАВАЯ СТРАНИЦА РАЗВОРОТА
         '<div class="vl-gov-id-page">' +
           '<div class="vl-gov-id-stripe"></div>' +
           '<div class="vl-gov-id-serial">УДОСТОВЕРЕНИЕ № 25 ПР ' + serialNum + '</div>' +
