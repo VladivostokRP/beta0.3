@@ -7,7 +7,6 @@
     const style = document.createElement('style');
     style.id = 'vl-gov-radial-sky-styles';
     style.textContent = `
-      /* Компактная левая колонка планшета Правительства, чтобы нижние кнопки не съезжали */
       .vl-gov-tablet .vl-gov-sidebar {
         gap: 6px !important;
       }
@@ -21,7 +20,6 @@
         margin-top: 2px !important;
       }
 
-      /* Полноэкранный оверлей Кремлёвских курантов */
       .vl-chimes-overlay {
         position: fixed;
         inset: 0;
@@ -89,12 +87,12 @@
       this.createChimesDOM();
       this.hookRadialWheel();
       this.hookGovTabletChimes();
-      this.hookCleanSkyAndLighting();
+      this.hookRealisticSkyAndLights();
       this.bindEvents();
     },
 
     getPlayer() {
-      return window.VLCharacters?.player || window.VLCore?.player || null;
+      return window.VLCore?.player || window.VLCharacters?.player || null;
     },
 
     getEntityName(ent) {
@@ -102,103 +100,76 @@
       return ent._realShortName || ent._realName || ent.shortName || ent.name || 'Денис Вишневский';
     },
 
-    findPersonBySubtitle(subtitle) {
-      if (!subtitle) return null;
-      const clean = String(subtitle).trim().toUpperCase();
-      const npcs = window.VLCharacters?.npcs || [];
-      return npcs.find((n) => {
-        if (!n) return false;
-        const nm = this.getEntityName(n).toUpperCase();
-        return nm === clean || nm.includes(clean) || clean.includes(nm);
-      }) || null;
-    },
-
     // =========================================================================
-    // 1. 3 НОВЫЕ КНОПКИ В ГЛАВНОМ РАДИАЛЬНОМ МЕНЮ «ВЗАИМОДЕЙСТВИЕ»
+    // 1. 3 НОВЫЕ КНОПКИ В VLRadial.getInteractionMenu (ТОЧНО ПО КОДУ radial_menu.js!)
     // =========================================================================
     hookRadialWheel() {
-      const injectItems = (menu, explicitTarget) => {
-        if (!menu || !Array.isArray(menu.items)) return;
-        if (menu.items.some((it) => it && it.id === 'person_inspect_epaulettes')) return;
-
-        const target = explicitTarget || menu.target || this.findPersonBySubtitle(menu.subtitle);
-        if (!target) return;
-
-        const p = this.getPlayer();
-        const pName = this.getEntityName(p);
-        const tName = this.getEntityName(target);
-
-        menu.items.push({
-          id: 'person_inspect_epaulettes',
-          label: 'Посмотреть погоны',
-          color: '#EAB308',
-          icon: 'epaulettes',
-          action: () => {
-            window.VLGovEpaulettes?.openInspectEpaulettesModal?.(target);
-            window.VLRadial?.clearTargetHighlight?.();
-          },
-        });
-
-        menu.items.push({
-          id: 'person_inspect_badge',
-          label: 'Посмотреть удостоверение',
-          color: '#3B82F6',
-          icon: 'badge_id',
-          action: () => {
-            window.VLGovEpaulettes?.openGovBadge?.(target);
-            window.VLRadial?.clearTargetHighlight?.();
-          },
-        });
-
-        if (p && p.factionId === 'gov') {
-          menu.items.push({
-            id: 'person_show_docs_anim',
-            label: 'Показать документы',
-            color: '#4F46E5',
-            icon: 'badge_id',
-            action: () => {
-              if (window.VLChat) {
-                VLChat.addMessage('* ' + pName + ' достал из кармана и показал служебное удостоверение ' + tName + '.', '#E09EFF');
-              }
-              window.VLRadial?.clearTargetHighlight?.();
-            },
-          });
-        }
-      };
-
       const setup = () => {
-        if (!window.VLRadial) {
+        if (!window.VLRadial || typeof VLRadial.getInteractionMenu !== 'function') {
           setTimeout(setup, 50);
           return;
         }
+        if (VLRadial.getInteractionMenu._gov3ButtonsHooked) return;
 
-        // Перехватываем самый нижний метод VLRadial.open(menuObj) — срабатывает при любом открытии колеса!
-        if (typeof VLRadial.open === 'function' && !VLRadial.open._govWheelHooked) {
-          const origOpen = VLRadial.open.bind(VLRadial);
-          VLRadial.open = function (menuObj, ...rest) {
-            if (menuObj && String(menuObj.title || '').toLowerCase().includes('взаимодействие')) {
-              injectItems(menuObj, menuObj.target || null);
+        const origGetInteractionMenu = VLRadial.getInteractionMenu.bind(VLRadial);
+        VLRadial.getInteractionMenu = function (target) {
+          const menu = origGetInteractionMenu(target);
+          if (menu && Array.isArray(menu.items) && target) {
+            const p = VLGovRadialAndSky.getPlayer();
+            const pName = VLGovRadialAndSky.getEntityName(p);
+            const tName = VLGovRadialAndSky.getEntityName(target);
+
+            if (!menu.items.some((it) => it && it.id === 'person_inspect_epaulettes')) {
+              menu.items.push({
+                id: 'person_inspect_epaulettes',
+                label: 'Посмотреть погоны',
+                color: '#EAB308',
+                icon: 'epaulettes',
+                action: () => {
+                  window.VLGovEpaulettes?.openInspectEpaulettesModal?.(target);
+                  this.clearTargetHighlight();
+                },
+              });
             }
-            return origOpen(menuObj, ...rest);
-          };
-          VLRadial.open._govWheelHooked = true;
-        }
 
-        if (typeof VLRadial.getPersonInteractMenu === 'function' && !VLRadial.getPersonInteractMenu._govWheelHooked) {
-          const origPerson = VLRadial.getPersonInteractMenu.bind(VLRadial);
-          VLRadial.getPersonInteractMenu = function (target) {
-            const menu = origPerson(target);
-            injectItems(menu, target);
-            return menu;
-          };
-          VLRadial.getPersonInteractMenu._govWheelHooked = true;
-        }
+            if (!menu.items.some((it) => it && it.id === 'person_inspect_badge')) {
+              menu.items.push({
+                id: 'person_inspect_badge',
+                label: 'Посмотреть удостоверение',
+                color: '#3B82F6',
+                icon: 'badge_id',
+                action: () => {
+                  window.VLGovEpaulettes?.openGovBadge?.(target);
+                  this.clearTargetHighlight();
+                },
+              });
+            }
+
+            if (p && p.factionId === 'gov' && !menu.items.some((it) => it && it.id === 'person_show_docs_anim')) {
+              menu.items.push({
+                id: 'person_show_docs_anim',
+                label: 'Показать документы',
+                color: '#4F46E5',
+                icon: 'badge_id',
+                action: () => {
+                  if (window.VLChat) {
+                    VLChat.addMessage('* ' + pName + ' достал из кармана и показал служебное удостоверение ' + tName + '.', '#E09EFF');
+                  }
+                  this.clearTargetHighlight();
+                },
+              });
+            }
+          }
+          return menu;
+        };
+
+        VLRadial.getInteractionMenu._gov3ButtonsHooked = true;
       };
       setup();
     },
 
     // =========================================================================
-    // 2. ОБНОВЛЁННЫЙ ПЛАНШЕТ ПРАВИТЕЛЬСТВА + КРЕМЛЁВСКИЕ КУРАНТЫ (ШАГОВАЯ СЕКУНДНАЯ СТРЕЛКА)
+    // 2. ОБНОВЛЁННЫЙ ПЛАНШЕТ ПРАВИТЕЛЬСТВА + КРЕМЛЁВСКИЕ КУРАНТЫ
     // =========================================================================
     hookGovTabletChimes() {
       const attach = () => {
@@ -330,7 +301,6 @@
           : 99;
         const bellPulse = strikeIndex > 0 ? Math.exp(-timeSinceStrike * 1.45) : 0;
 
-        // Шаговый ход секундной стрелки ровно в такт 12 ударов (резкий «тик» за 0.14 сек при каждом ударе)
         let steppedTicks = 0;
         if (strikeIndex > 0) {
           const tickAnim = Math.min(1, timeSinceStrike / 0.14);
@@ -598,7 +568,6 @@
         ctx.stroke();
       }
 
-      // Секундная стрелка шагает по делениям строго в такт 12 ударов (steppedTicks)
       const secAngle = (steppedTicks / 60) * Math.PI * 2 - Math.PI / 2;
       const minAngle = (steppedTicks / 3600) * Math.PI * 2 - Math.PI / 2;
       const hourAngle = (steppedTicks / 43200) * Math.PI * 2 - Math.PI / 2;
@@ -653,14 +622,13 @@
     },
 
     // =========================================================================
-    // 3. ЧИСТОЕ НЕБО И ОСВЕЩЕНИЕ ПО РЕАЛЬНОМУ ВРЕМЕНИ (st.hour / st.minute)
+    // 3. ЗВЁЗДНАЯ НОЧЬ, ЗАКАТ, РАССВЕТ И ЯРКИЕ ФОНАРИ / ФАРЫ / СВЕТОФОРЫ
     // =========================================================================
     getTimeOfDay() {
       const st = window.VLTime?.getState ? VLTime.getState() : null;
       if (st && Number.isFinite(Number(st.hour))) {
         return Number(st.hour) + (Number(st.minute) || 0) / 60;
       }
-      // Резерв: читаем прямо из HUD-плашки времени, если VLTime ещё не инициализирован
       const hudText = document.querySelector('.vl-hud-time')?.textContent || '';
       const m = hudText.match(/(\d{1,2}):(\d{2})/);
       if (m) return Number(m[1]) + Number(m[2]) / 60;
@@ -669,26 +637,26 @@
 
     getNightFactor() {
       const t = this.getTimeOfDay();
-      if (t >= 21.5 || t < 4.5) return 1;
-      if (t >= 19.5 && t < 21.5) return (t - 19.5) / 2.0;
+      if (t >= 21.0 || t < 4.5) return 1;
+      if (t >= 19.0 && t < 21.0) return (t - 19.0) / 2.0;
       if (t >= 4.5 && t < 6.5) return 1 - (t - 4.5) / 2.0;
       return 0;
     },
 
     getTwilightState() {
       const t = this.getTimeOfDay();
-      if (t >= 5.0 && t <= 7.5) {
-        const p = 1 - Math.abs(t - 6.25) / 1.25;
+      if (t >= 4.8 && t <= 7.5) {
+        const p = 1 - Math.abs(t - 6.15) / 1.35;
         return { kind: 'sunrise', strength: Math.max(0, p) };
       }
-      if (t >= 18.0 && t <= 20.5) {
-        const p = 1 - Math.abs(t - 19.25) / 1.25;
+      if (t >= 18.0 && t <= 20.8) {
+        const p = 1 - Math.abs(t - 19.4) / 1.4;
         return { kind: 'sunset', strength: Math.max(0, p) };
       }
       return { kind: 'none', strength: 0 };
     },
 
-    hookCleanSkyAndLighting() {
+    hookRealisticSkyAndLights() {
       const bind = () => {
         if (!window.VLBus) {
           setTimeout(bind, 60);
@@ -698,80 +666,196 @@
         this._skyBound = true;
 
         if (!this.starsCache) {
-          this.starsCache = Array.from({ length: 95 }, (_, idx) => ({
+          this.starsCache = Array.from({ length: 130 }, (_, idx) => ({
             rx: ((idx * 271 + 43) % 1000) / 1000,
             ry: ((idx * 419 + 97) % 1000) / 1000,
-            r: idx % 4 === 0 ? 1.5 : 0.9,
+            r: idx % 4 === 0 ? 1.6 : 0.95,
             phase: idx * 0.7,
           }));
         }
 
-        VLBus.on('world:rendered', ({ ctx, width, height, camX, camY }) => {
+        VLBus.on('world:rendered', ({ ctx, width, height, camX, camY, anchorScreenY }) => {
           if (!ctx) return;
+
+          const p = this.getPlayer();
+          const cx = Number.isFinite(camX) ? camX : (p?.x || 0);
+          const cy = Number.isFinite(camY) ? camY : (p?.y || 0);
+          const aY = Number.isFinite(anchorScreenY) ? anchorScreenY : Math.round(height * 0.56);
 
           const night = this.getNightFactor();
           const twilight = this.getTwilightState();
 
-          // Мягкий рассеянный рассвет / закат по небу
-          if (twilight.strength > 0.02) {
+          // Линия горизонта / верхушек зданий в мировых координатах (выше Y = -350 начинается небо)
+          const horizonScreenY = Math.max(0, Math.min(height * 0.45, Math.round(-350 - cy + aY)));
+
+          // 1. Рассвет и Закат: мягкое рассеянное зарево в небесной зоне
+          if (twilight.strength > 0.02 && horizonScreenY > 10) {
             const s = twilight.strength;
             ctx.save();
-            const twGrad = ctx.createLinearGradient(0, 0, 0, height * 0.55);
+            const twGrad = ctx.createLinearGradient(0, 0, 0, horizonScreenY + 80);
             if (twilight.kind === 'sunrise') {
-              twGrad.addColorStop(0, 'rgba(30, 58, 138, ' + (0.22 * s).toFixed(2) + ')');
-              twGrad.addColorStop(0.5, 'rgba(244, 114, 182, ' + (0.20 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0, 'rgba(30, 58, 138, ' + (0.48 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.45, 'rgba(244, 114, 182, ' + (0.42 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.82, 'rgba(251, 191, 36, ' + (0.46 * s).toFixed(2) + ')');
               twGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
             } else {
-              twGrad.addColorStop(0, 'rgba(15, 23, 42, ' + (0.26 * s).toFixed(2) + ')');
-              twGrad.addColorStop(0.5, 'rgba(225, 29, 72, ' + (0.22 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0, 'rgba(15, 23, 42, ' + (0.55 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.42, 'rgba(225, 29, 72, ' + (0.44 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.80, 'rgba(234, 88, 12, ' + (0.52 * s).toFixed(2) + ')');
               twGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
             }
             ctx.fillStyle = twGrad;
-            ctx.fillRect(0, 0, width, height * 0.55);
+            ctx.fillRect(0, 0, width, horizonScreenY + 80);
             ctx.restore();
           }
 
-          // Только ночью (21:00–05:00): звёзды и Луна с кратерами в верхней полосе неба (исчезают днём!)
+          // 2. Глубокая звёздная ночь + яркие фонари, светофоры и фары (ТОЛЬКО ночью!)
           if (night > 0.05) {
             ctx.save();
-            const skyH = Math.min(130, height * 0.16);
-            const parallaxX = ((Number(camX) || 0) * 0.02) % width;
-            const parallaxY = Math.max(-25, Math.min(25, -(Number(camY) || 0) * 0.015));
 
-            this.starsCache.forEach((st) => {
-              const sx = (st.rx * width - parallaxX + width) % width;
-              const sy = st.ry * (skyH * 0.65) + parallaxY;
-              if (sy < 2 || sy > skyH) return;
-              const twinkle = (0.35 + 0.65 * Math.abs(Math.sin(performance.now() * 0.0018 + st.phase))) * night;
-              ctx.fillStyle = 'rgba(241, 245, 249, ' + twinkle.toFixed(2) + ')';
-              ctx.beginPath();
-              ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
-              ctx.fill();
-            });
+            // Закрываем дневное голубое небо глубоким ночным небом строго до линии горизонта/крыш (horizonScreenY)
+            if (horizonScreenY > 4) {
+              const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonScreenY + 28);
+              skyGrad.addColorStop(0, 'rgba(2, 6, 20, ' + (0.98 * night).toFixed(2) + ')');
+              skyGrad.addColorStop(0.75, 'rgba(6, 13, 34, ' + (0.92 * night).toFixed(2) + ')');
+              skyGrad.addColorStop(1, 'rgba(6, 13, 34, 0)');
+              ctx.fillStyle = skyGrad;
+              ctx.fillRect(0, 0, width, horizonScreenY + 28);
 
-            const moonX = ((width * 0.78 - parallaxX * 0.5) + width) % width;
-            const moonY = Math.max(32, Math.min(72, skyH * 0.44 + parallaxY));
-            const moonR = 17;
+              // Звёзды строго внутри небесной зоны выше крыш (не лезут на дорогу!)
+              const parallaxX = ((Number(camX) || 0) * 0.04) % width;
+              this.starsCache.forEach((st) => {
+                const sx = (st.rx * width - parallaxX + width) % width;
+                const sy = st.ry * (horizonScreenY - 12);
+                if (sy < 4 || sy > horizonScreenY - 8) return;
+                const twinkle = (0.35 + 0.65 * Math.abs(Math.sin(performance.now() * 0.0018 + st.phase))) * night;
+                ctx.fillStyle = 'rgba(241, 245, 249, ' + twinkle.toFixed(2) + ')';
+                ctx.beginPath();
+                ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
+                ctx.fill();
+              });
 
-            const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 3.0);
-            halo.addColorStop(0, 'rgba(226, 232, 240, ' + (0.34 * night).toFixed(2) + ')');
-            halo.addColorStop(1, 'rgba(148, 163, 184, 0)');
-            ctx.fillStyle = halo;
-            ctx.beginPath();
-            ctx.arc(moonX, moonY, moonR * 3.0, 0, Math.PI * 2);
-            ctx.fill();
+              // Луна с кратерами строго в небесной зоне
+              if (horizonScreenY > 48) {
+                const moonX = ((width * 0.78 - parallaxX * 0.6) + width) % width;
+                const moonY = Math.min(horizonScreenY - 26, 54);
+                const moonR = 17;
 
-            ctx.fillStyle = 'rgba(241, 245, 249, ' + night.toFixed(2) + ')';
-            ctx.beginPath();
-            ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
-            ctx.fill();
+                const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 3.0);
+                halo.addColorStop(0, 'rgba(226, 232, 240, ' + (0.36 * night).toFixed(2) + ')');
+                halo.addColorStop(1, 'rgba(148, 163, 184, 0)');
+                ctx.fillStyle = halo;
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonR * 3.0, 0, Math.PI * 2);
+                ctx.fill();
 
-            ctx.fillStyle = 'rgba(100, 116, 139, ' + (0.36 * night).toFixed(2) + ')';
-            ctx.beginPath();
-            ctx.arc(moonX - 5, moonY - 3, 4.0, 0, Math.PI * 2);
-            ctx.arc(moonX + 4, moonY + 3, 3.2, 0, Math.PI * 2);
-            ctx.arc(moonX + 2, moonY - 6, 2.2, 0, Math.PI * 2);
-            ctx.fill();
+                ctx.fillStyle = 'rgba(241, 245, 249, ' + night.toFixed(2) + ')';
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(100, 116, 139, ' + (0.38 * night).toFixed(2) + ')';
+                ctx.beginPath();
+                ctx.arc(moonX - 5, moonY - 3, 4.0, 0, Math.PI * 2);
+                ctx.arc(moonX + 4, moonY + 3, 3.2, 0, Math.PI * 2);
+                ctx.arc(moonX + 2, moonY - 6, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+
+            // Глубокая ночная темнота по всему миру
+            ctx.fillStyle = 'rgba(2, 5, 16, ' + (0.42 * night).toFixed(2) + ')';
+            ctx.fillRect(0, 0, width, height);
+
+            // Яркое свечение уличных фонарей, светофоров и фар (через lighter поверх темноты!)
+            ctx.globalCompositeOperation = 'lighter';
+
+            // 1) Уличные фонари из реальных объектов мира (VLWorld.props / VLTownProps)
+            const propsList = window.VLWorld?.props || window.VLTownProps?.items || [];
+            if (Array.isArray(propsList)) {
+              propsList.forEach((pr) => {
+                if (!pr) return;
+                const kind = String(pr.type || pr.kind || pr.id || '').toLowerCase();
+                if (kind.includes('lamp') || kind.includes('light_pole') || kind.includes('lantern') || kind.includes('фонар')) {
+                  const sx = Math.round((pr.x || 0) - cx + width * 0.5);
+                  const baseY = Math.round((pr.y || 0) - cy + aY);
+                  const bulbY = baseY - 68;
+                  if (sx < -140 || sx > width + 140 || baseY < -140 || baseY > height + 140) return;
+
+                  // Мягко рассеивающийся световой ореол лампы
+                  const bulbGlow = ctx.createRadialGradient(sx, bulbY, 2, sx, bulbY, 48);
+                  bulbGlow.addColorStop(0, 'rgba(255, 250, 215, ' + (0.95 * night).toFixed(2) + ')');
+                  bulbGlow.addColorStop(0.32, 'rgba(253, 224, 71, ' + (0.52 * night).toFixed(2) + ')');
+                  bulbGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                  ctx.fillStyle = bulbGlow;
+                  ctx.beginPath();
+                  ctx.arc(sx, bulbY, 48, 0, Math.PI * 2);
+                  ctx.fill();
+
+                  // Рассеянное пятно света на земле под фонарём
+                  const groundLight = ctx.createRadialGradient(sx, baseY + 6, 4, sx, baseY + 6, 95);
+                  groundLight.addColorStop(0, 'rgba(254, 240, 138, ' + (0.28 * night).toFixed(2) + ')');
+                  groundLight.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                  ctx.fillStyle = groundLight;
+                  ctx.beginPath();
+                  ctx.ellipse(sx, baseY + 6, 95, 36, 0, 0, Math.PI * 2);
+                  ctx.fill();
+                } else if (kind.includes('traffic') || kind.includes('светофор') || kind.includes('tl')) {
+                  const sx = Math.round((pr.x || 0) - cx + width * 0.5);
+                  const sy = Math.round((pr.y || 0) - cy + aY) - 52;
+                  if (sx < -80 || sx > width + 80 || sy < -80 || sy > height + 80) return;
+
+                  const st = String(pr.lightState || pr.state || 'green').toLowerCase();
+                  const rgb = st.includes('red') ? '239, 68, 68' : (st.includes('yellow') ? '250, 204, 21' : '34, 197, 94');
+
+                  const tlGlow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 32);
+                  tlGlow.addColorStop(0, 'rgba(' + rgb + ', ' + (0.95 * night).toFixed(2) + ')');
+                  tlGlow.addColorStop(0.45, 'rgba(' + rgb + ', ' + (0.45 * night).toFixed(2) + ')');
+                  tlGlow.addColorStop(1, 'rgba(' + rgb + ', 0)');
+                  ctx.fillStyle = tlGlow;
+                  ctx.beginPath();
+                  ctx.arc(sx, sy, 32, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              });
+            }
+
+            // 2) Яркие лучи фар и красные габариты машин ночью
+            const cars = window.VLTraffic?.vehicles || window.VLCars?.vehicles || [];
+            if (Array.isArray(cars)) {
+              cars.forEach((car) => {
+                if (!car) return;
+                const sx = Math.round((car.x || 0) - cx + width * 0.5);
+                const sy = Math.round((car.y || 0) - cy + aY) - 10;
+                if (sx < -220 || sx > width + 220 || sy < -150 || sy > height + 150) return;
+
+                const dir = (car.vx || 0) >= 0 ? 1 : -1;
+                const noseX = sx + dir * 34;
+
+                const beam = ctx.createRadialGradient(noseX, sy, 4, noseX + dir * 75, sy, 130);
+                beam.addColorStop(0, 'rgba(255, 252, 230, ' + (0.82 * night).toFixed(2) + ')');
+                beam.addColorStop(0.45, 'rgba(254, 249, 195, ' + (0.34 * night).toFixed(2) + ')');
+                beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
+                ctx.fillStyle = beam;
+                ctx.beginPath();
+                ctx.moveTo(noseX, sy - 6);
+                ctx.lineTo(noseX + dir * 155, sy - 34);
+                ctx.lineTo(noseX + dir * 155, sy + 34);
+                ctx.lineTo(noseX, sy + 6);
+                ctx.closePath();
+                ctx.fill();
+
+                const tailX = sx - dir * 34;
+                const tailGlow = ctx.createRadialGradient(tailX, sy, 1, tailX, sy, 22);
+                tailGlow.addColorStop(0, 'rgba(239, 68, 68, ' + (0.88 * night).toFixed(2) + ')');
+                tailGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = tailGlow;
+                ctx.beginPath();
+                ctx.arc(tailX, sy, 22, 0, Math.PI * 2);
+                ctx.fill();
+              });
+            }
+
             ctx.restore();
           }
         });
