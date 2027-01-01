@@ -12,6 +12,34 @@
         max-height: 86vh;
       }
 
+      .vl-minimap-ep-hud {
+        position: fixed;
+        left: 18px;
+        bottom: 248px;
+        z-index: 26;
+        display: none;
+        align-items: center;
+        gap: 9px;
+        background: rgba(11, 15, 26, 0.86);
+        border: 1px solid rgba(250, 204, 21, 0.35);
+        border-radius: 8px;
+        padding: 6px 10px;
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        pointer-events: none;
+        font-family: 'Montserrat', sans-serif;
+      }
+      .vl-minimap-ep-hud.visible { display: flex; }
+      .vl-minimap-ep-pair { display: flex; align-items: center; gap: 4px; }
+      .vl-minimap-ep-title {
+        font-size: 10px;
+        font-weight: 800;
+        color: #f8fafc;
+        line-height: 1.2;
+        max-width: 145px;
+      }
+
       .vl-uni-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
@@ -20,7 +48,6 @@
         overflow-y: auto;
         padding-right: 4px;
       }
-
       .vl-uni-card {
         background: rgba(24, 21, 52, 0.9);
         border: 1.5px solid rgba(255, 255, 255, 0.14);
@@ -160,7 +187,6 @@
         transform: rotateY(86deg) scale(0.86);
         opacity: 0;
       }
-
       .vl-gov-id-spine {
         position: absolute;
         top: 6px;
@@ -172,7 +198,6 @@
         z-index: 5;
         pointer-events: none;
       }
-
       .vl-gov-id-page {
         position: relative;
         background-color: #f7f6f2;
@@ -189,7 +214,6 @@
         overflow: hidden;
         box-shadow: inset 0 0 18px rgba(15, 23, 42, 0.08);
       }
-
       .vl-gov-id-stripe {
         position: absolute;
         top: 0;
@@ -198,7 +222,6 @@
         height: 4px;
         background: linear-gradient(90deg, #ffffff 0%, #1d4ed8 50%, #dc2626 100%);
       }
-
       .vl-gov-id-serial {
         font-family: 'Times New Roman', serif;
         font-size: 13px;
@@ -207,7 +230,6 @@
         color: #991b1b;
         text-align: center;
       }
-
       .vl-gov-id-org-head {
         font-family: 'Times New Roman', serif;
         font-size: 11px;
@@ -219,7 +241,6 @@
         border-bottom: 1px solid rgba(30, 41, 59, 0.25);
         padding-bottom: 5px;
       }
-
       .vl-gov-id-photo-box {
         width: 96px;
         height: 124px;
@@ -229,7 +250,6 @@
         overflow: hidden;
         flex-shrink: 0;
       }
-
       .vl-gov-id-field {
         display: flex;
         flex-direction: column;
@@ -252,10 +272,56 @@
         text-align: center;
         margin-top: 1px;
       }
+
+      .vl-chimes-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 95;
+        display: none;
+        background: #040814;
+        pointer-events: auto;
+        overflow: hidden;
+      }
+      .vl-chimes-overlay.open { display: block; }
+      .vl-chimes-canvas { width: 100%; height: 100%; display: block; }
+      .vl-chimes-close-btn {
+        position: absolute;
+        top: 18px;
+        right: 22px;
+        z-index: 98;
+        background: rgba(15, 23, 42, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        color: #f8fafc;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 11px;
+        font-weight: 800;
+        cursor: pointer;
+        backdrop-filter: blur(4px);
+      }
+      .vl-chimes-close-btn:hover { background: rgba(185, 28, 28, 0.85); }
+      .vl-chimes-strike-badge {
+        position: absolute;
+        bottom: 26px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 98;
+        background: rgba(10, 14, 28, 0.78);
+        border: 1px solid rgba(250, 204, 21, 0.45);
+        color: #fef08a;
+        padding: 9px 22px;
+        border-radius: 999px;
+        font-family: 'Times New Roman', serif;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+        pointer-events: none;
+      }
     `;
     document.head.appendChild(style);
   }
-
   const GOV_UNIFORM_PRESETS = {
     gov_m_grey_pullover: {
       name: '[М] Серый костюм с чёрным пуловером',
@@ -321,7 +387,6 @@
       legs: { type: 'uniform_pants', color: '#174978', stripeColor: '#38bdf8' },
       feet: { type: 'dress_shoes', color: '#090d16', soleColor: '#05070c' },
     },
-
     gov_f_white_skirt: {
       name: '[Ж] Белая блузка и чёрная юбка-карандаш',
       govStyle: 'f_white_skirt',
@@ -402,14 +467,19 @@
     epDataUrlCache: {},
     uniformPreviewCache: {},
     showingAnimTimer: 0,
+    chimesOpen: false,
+    chimesRaf: null,
+    chimesAudio: null,
+    chimesStartTs: 0,
+    chimesAudioStarted: false,
 
     init() {
       injectGovBadgeStyles();
       this.createModalsDOM();
-      this.registerAllPresets();
-      this.hookVLCharactersFigure();
-      this.hookWorldOverlayEpaulettes();
-      this.hookDocumentsAndRadial();
+      this.createMinimapEpaulettesHUD();
+      this.hookVLGovFactionAndChimes();
+      this.hookVLCharactersLiveRendering();
+      this.hookRadialAndDocuments();
       this.bindEvents();
     },
 
@@ -424,15 +494,9 @@
 
     getEntityAppearance(ent) {
       if (!ent) return null;
-      if (ent.govUniformId && GOV_UNIFORM_PRESETS[ent.govUniformId]) {
-        return GOV_UNIFORM_PRESETS[ent.govUniformId];
-      }
-      if (ent.outfitKey && GOV_UNIFORM_PRESETS[ent.outfitKey]) {
-        return GOV_UNIFORM_PRESETS[ent.outfitKey];
-      }
-      if (ent.appearance && ent.appearance.govStyle) {
-        return ent.appearance;
-      }
+      if (ent.govUniformId && GOV_UNIFORM_PRESETS[ent.govUniformId]) return GOV_UNIFORM_PRESETS[ent.govUniformId];
+      if (ent.outfitKey && GOV_UNIFORM_PRESETS[ent.outfitKey]) return GOV_UNIFORM_PRESETS[ent.outfitKey];
+      if (ent.appearance && ent.appearance.govStyle) return ent.appearance;
       return null;
     },
 
@@ -448,17 +512,14 @@
         VLCharacters.presets[presetId] = JSON.parse(JSON.stringify(preset));
       }
 
-      if (target === this.getPlayer()) {
-        if (window.VLCharacters?.player) {
-          VLCharacters.player.govUniformId = presetId;
-          VLCharacters.player.outfitKey = presetId;
-          VLCharacters.player.appearance = JSON.parse(JSON.stringify(preset));
-        }
-        if (window.VLCore?.player) {
-          VLCore.player.govUniformId = presetId;
-          VLCore.player.outfitKey = presetId;
-          VLCore.player.appearance = JSON.parse(JSON.stringify(preset));
-        }
+      const p = this.getPlayer();
+      if (target === p || Number(target.id) === Number(p?.id || 1)) {
+        [window.VLCharacters?.player, window.VLCore?.player].forEach((pl) => {
+          if (!pl) return;
+          pl.govUniformId = presetId;
+          pl.outfitKey = presetId;
+          pl.appearance = JSON.parse(JSON.stringify(preset));
+        });
       }
     },
 
@@ -466,12 +527,47 @@
       if (!target) return;
       const val = (!epId || epId === 'none') ? null : epId;
       target.factionEpaulettes = val;
-      if (target === this.getPlayer()) {
+      const p = this.getPlayer();
+      if (target === p || Number(target.id) === Number(p?.id || 1)) {
         if (window.VLCharacters?.player) VLCharacters.player.factionEpaulettes = val;
         if (window.VLCore?.player) VLCore.player.factionEpaulettes = val;
+        this.updateMinimapEpaulettesHUD();
       }
     },
 
+    createMinimapEpaulettesHUD() {
+      if (document.getElementById('vl-minimap-ep-hud')) return;
+      const hud = document.createElement('div');
+      hud.className = 'vl-minimap-ep-hud';
+      hud.id = 'vl-minimap-ep-hud';
+      document.body.appendChild(hud);
+      this.updateMinimapEpaulettesHUD();
+    },
+
+    updateMinimapEpaulettesHUD() {
+      const hud = document.getElementById('vl-minimap-ep-hud');
+      if (!hud) return;
+      const p = this.getPlayer();
+      const epId = p?.factionEpaulettes;
+      if (!epId || epId === 'none') {
+        hud.classList.remove('visible');
+        hud.innerHTML = '';
+        return;
+      }
+      const ep = GOV_EPAULETTES_CATALOG.find((x) => x.id === epId);
+      if (!ep) {
+        hud.classList.remove('visible');
+        return;
+      }
+      const imgUrl = this.getEpauletteDataUrl(ep);
+      hud.innerHTML =
+        '<div class="vl-minimap-ep-pair">' +
+          '<img src="' + imgUrl + '" style="width:44px; height:18px; object-fit:contain;" />' +
+          '<img src="' + imgUrl + '" style="width:44px; height:18px; object-fit:contain;" />' +
+        '</div>' +
+        '<div class="vl-minimap-ep-title">' + ep.name + '</div>';
+      hud.classList.add('visible');
+    },
     buildEpauletteHDCanvas(ep) {
       if (this.epCanvasCache[ep.id]) return this.epCanvasCache[ep.id];
 
@@ -762,8 +858,7 @@
       this.uniformPreviewCache[presetId] = c.toDataURL('image/png');
       return this.uniformPreviewCache[presetId];
     },
-
-    registerAllPresets() {
+    hookVLGovFactionAndChimes() {
       const attach = () => {
         if (window.VLCharacters?.presets) {
           Object.entries(GOV_UNIFORM_PRESETS).forEach(([id, preset]) => {
@@ -780,6 +875,47 @@
           GOV_EPAULETTES_CATALOG.forEach((ep) => {
             VLGovFaction.registerEpaulettes({ id: ep.id, name: ep.name });
           });
+
+          if (!VLGovFaction.factionRightsDef.some((r) => r.key === 'chimes')) {
+            VLGovFaction.factionRightsDef.push({
+              key: 'chimes',
+              label: 'Куранты (бой Кремлёвских курантов)',
+              desc: 'Запуск полноэкранного боя Кремлёвских курантов для всего мира',
+            });
+            const maxR = VLGovFaction.getMaxRank();
+            if (VLGovFaction.rankPermissions[maxR]) {
+              VLGovFaction.rankPermissions[maxR].chimes = true;
+            }
+          }
+
+          if (!VLGovFaction.renderMainTablet._chimesBtnHook) {
+            const origRenderMain = VLGovFaction.renderMainTablet.bind(VLGovFaction);
+            VLGovFaction.renderMainTablet = function (tablet) {
+              origRenderMain(tablet);
+              const sidebar = tablet.querySelector('.vl-gov-sidebar');
+              const leaderBtn = document.getElementById('vl-gov-leader-btn');
+              if (sidebar && !document.getElementById('vl-gov-chimes-card')) {
+                const card = document.createElement('div');
+                card.className = 'vl-gov-side-card blue';
+                card.id = 'vl-gov-chimes-card';
+                card.style.background = 'linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%)';
+                card.style.borderColor = 'rgba(250, 204, 21, 0.45)';
+                card.innerHTML =
+                  '<div style="font-size:14px; font-weight:900; line-height:1.1; color:#fef08a;">КРЕМЛЁВСКИЕ<br/>КУРАНТЫ</div>' +
+                  '<div style="font-size:9.5px; color:#fecaca;">Запустить бой курантов на весь мир</div>' +
+                  '<button type="button" class="vl-gov-btn slate" id="vl-gov-chimes-btn" style="margin-top:4px; border-color:rgba(250,204,21,0.4);">Куранты</button>';
+                if (leaderBtn) sidebar.insertBefore(card, leaderBtn);
+                else sidebar.appendChild(card);
+
+                document.getElementById('vl-gov-chimes-btn').onclick = () => {
+                  const p = this.getPlayer();
+                  if (!this.hasGovPerm(p, 'chimes')) return this.denySystem();
+                  VLGovUniformsAndEpaulettes.startGlobalChimes();
+                };
+              }
+            };
+            VLGovFaction.renderMainTablet._chimesBtnHook = true;
+          }
 
           if (!VLGovFaction.applyRankToMember._govUniHook) {
             const origApplyRank = VLGovFaction.applyRankToMember.bind(VLGovFaction);
@@ -875,139 +1011,76 @@
       attach();
     },
 
-    // Отрисовка пары компактных строгих погон строго под капсулами статуса с широким зазором, чтобы не перекрывать голову, и с учётом прыжка jumpZ
-    drawOverheadEpaulettes(ctx, screenX, screenY, entity) {
-      if (!entity) return;
-      const epId = entity.factionEpaulettes || (entity === this.getPlayer() ? (VLCharacters?.player?.factionEpaulettes || VLCore?.player?.factionEpaulettes) : null);
-      if (!epId || epId === 'none') return;
-      const ep = GOV_EPAULETTES_CATALOG.find((x) => x.id === epId);
-      if (!ep) return;
-
-      const hdCanvas = this.buildEpauletteHDCanvas(ep);
-      const drawW = 24;
-      const drawH = 9.5;
-      const gapHalf = 9; // широкий зазор 18px между левым и правым погоном, чтобы голова по центру была полностью открыта
-      const jumpLift = Number(entity.jumpZ) || 0;
-      const pairY = Math.round(screenY - jumpLift - 58);
-
-      ctx.save();
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(hdCanvas, Math.round(screenX - gapHalf - drawW), pairY, drawW, drawH);
-      ctx.drawImage(hdCanvas, Math.round(screenX + gapHalf), pairY, drawW, drawH);
-      ctx.restore();
-    },
-
-    hookWorldOverlayEpaulettes() {
-      const bind = () => {
-        if (!window.VLBus) {
-          setTimeout(bind, 60);
-          return;
-        }
-        if (this._worldEpBound) return;
-        this._worldEpBound = true;
-
-        VLBus.on('world:rendered', ({ ctx, width, height, camX, camY, anchorScreenY }) => {
-          if (!ctx) return;
-          const p = this.getPlayer();
-          const cx = Number.isFinite(camX) ? camX : (p?.x || 0);
-          const cy = Number.isFinite(camY) ? camY : (p?.y || 0);
-          const aY = Number.isFinite(anchorScreenY) ? anchorScreenY : Math.round(height * 0.56);
-
-          const entities = [];
-          if (p) entities.push(p);
-          if (Array.isArray(VLCharacters?.npcs)) {
-            VLCharacters.npcs.forEach((n) => { if (n) entities.push(n); });
-          }
-
-          entities.forEach((ent) => {
-            if (!ent || ent.isMasked) return;
-            const epId = ent.factionEpaulettes;
-            if (!epId || epId === 'none') return;
-            const sx = Math.round((ent.x || 0) - cx + width * 0.5);
-            const sy = Math.round((ent.y || 0) - cy + aY);
-            if (sx < -80 || sx > width + 80 || sy < -100 || sy > height + 100) return;
-            this.drawOverheadEpaulettes(ctx, sx, sy, ent);
-          });
-        });
-      };
-      bind();
-    },
-
-    openInspectEpaulettesModal(target) {
-      if (!target) return;
-      const tName = this.getEntityName(target);
-      const epId = target.factionEpaulettes;
-      if (!epId || epId === 'none') {
-        if (window.VLChat) VLChat.addMessage('[Система] У гражданина ' + tName + ' отсутствуют погоны.', '#EF4444');
-        return;
-      }
-      const ep = GOV_EPAULETTES_CATALOG.find((x) => x.id === epId);
-      if (!ep) return;
-
-      const overlay = document.getElementById('vl-ep-inspect-overlay');
-      const card = document.getElementById('vl-ep-inspect-card');
-      if (!overlay || !card) return;
-
-      const imgUrl = this.getEpauletteDataUrl(ep);
-      card.innerHTML =
-        '<div style="font-size:12px; font-weight:800; color:#94a3b8; letter-spacing:0.6px; text-transform:uppercase;">ЗНАКИ РАЗЛИЧИЯ • ' + tName + '</div>' +
-        '<div style="display:flex; gap:18px; align-items:center; justify-content:center; padding:12px 0;">' +
-          '<img src="' + imgUrl + '" style="width:220px; height:88px; object-fit:contain; filter:drop-shadow(0 10px 22px rgba(0,0,0,0.85));" />' +
-          '<img src="' + imgUrl + '" style="width:220px; height:88px; object-fit:contain; filter:drop-shadow(0 10px 22px rgba(0,0,0,0.85));" />' +
-        '</div>' +
-        '<div style="font-size:18px; font-weight:900; color:#facc15;">' + ep.name + '</div>' +
-        '<div style="font-size:11px; color:#94a3b8;">Правительство Российской Федерации</div>' +
-        '<button type="button" class="vl-gov-btn outline" id="vl-ep-insp-close" style="min-width:160px;">Закрыть</button>';
-
-      overlay.classList.add('open');
-      document.getElementById('vl-ep-insp-close').onclick = () => overlay.classList.remove('open');
-    },
-    // Прямой перехват VLCharacters.drawCharacterFigure(ctx, state, x, y) + защита от перезаписи appearance внутренним циклом
-    hookVLCharactersFigure() {
+    hookVLCharactersLiveRendering() {
       const tryHook = () => {
-        if (!window.VLCharacters || typeof VLCharacters.drawCharacterFigure !== 'function') {
+        if (!window.VLCharacters) {
           setTimeout(tryHook, 50);
           return;
         }
-        if (VLCharacters.drawCharacterFigure._govFigHooked) return;
 
-        const origDrawFigure = VLCharacters.drawCharacterFigure.bind(VLCharacters);
-        const wrappedDrawFigure = function (ctx, state, x, y, ...rest) {
-          const p = VLGovUniformsAndEpaulettes.getPlayer();
-          let resolvedApp = null;
+        if (window.VLBus && !this._syncAppBound) {
+          this._syncAppBound = true;
+          VLBus.on('render:frame', ({ dt }) => {
+            if (this.showingAnimTimer > 0) {
+              this.showingAnimTimer = Math.max(0, this.showingAnimTimer - Math.min(0.1, dt || 0.016));
+            }
+            const p = this.getPlayer();
+            if (p && p.govUniformId && GOV_UNIFORM_PRESETS[p.govUniformId]) {
+              const pr = GOV_UNIFORM_PRESETS[p.govUniformId];
+              if (!p.appearance || p.appearance.govStyle !== pr.govStyle) {
+                p.appearance = JSON.parse(JSON.stringify(pr));
+              }
+            }
+            if (Array.isArray(VLCharacters.npcs)) {
+              VLCharacters.npcs.forEach((n) => {
+                if (n && n.govUniformId && GOV_UNIFORM_PRESETS[n.govUniformId]) {
+                  const pr = GOV_UNIFORM_PRESETS[n.govUniformId];
+                  if (!n.appearance || n.appearance.govStyle !== pr.govStyle) {
+                    n.appearance = JSON.parse(JSON.stringify(pr));
+                  }
+                }
+              });
+            }
+          });
+        }
 
-          if (state?.isPlayer && p) {
-            resolvedApp = VLGovUniformsAndEpaulettes.getEntityAppearance(p);
-          } else if (state?.appearance?.govStyle) {
-            resolvedApp = state.appearance;
-          } else if (state?.govUniformId && GOV_UNIFORM_PRESETS[state.govUniformId]) {
-            resolvedApp = GOV_UNIFORM_PRESETS[state.govUniformId];
-          } else if (Array.isArray(VLCharacters.npcs)) {
-            const npc = VLCharacters.npcs.find((n) => n && (n === state || (Math.abs((n.x || 0) - (state?.x || -99999)) < 1 && Math.abs((n.y || 0) - (state?.y || -99999)) < 1)));
-            if (npc) resolvedApp = VLGovUniformsAndEpaulettes.getEntityAppearance(npc);
-          }
+        if (typeof VLCharacters.drawCharacterFigure === 'function' && !VLCharacters.drawCharacterFigure._govFigHooked) {
+          const origDrawFigure = VLCharacters.drawCharacterFigure.bind(VLCharacters);
+          const wrappedDrawFigure = function (ctx, state, x, y, ...rest) {
+            const p = VLGovUniformsAndEpaulettes.getPlayer();
+            let resolvedApp = null;
 
-          if (resolvedApp && resolvedApp.govStyle) {
-            const fakeEntity = {
-              dir: state.dir || 'down',
-              isMoving: Boolean(state.isMoving),
-              walkPhase: state.walkPhase || 0,
-              skinTone: state.skinTone || '#ecc2a1',
-              isPlayer: Boolean(state.isPlayer),
-            };
-            VLGovUniformsAndEpaulettes.drawHighDetailGovCharacter(ctx, fakeEntity, x, y, resolvedApp);
-            return;
-          }
-          origDrawFigure(ctx, state, x, y, ...rest);
-        };
-        wrappedDrawFigure._govFigHooked = true;
-        VLCharacters.drawCharacterFigure = wrappedDrawFigure;
+            if (state?.isPlayer && p) {
+              resolvedApp = VLGovUniformsAndEpaulettes.getEntityAppearance(p);
+            } else if (state?.appearance?.govStyle) {
+              resolvedApp = state.appearance;
+            } else if (state?.govUniformId && GOV_UNIFORM_PRESETS[state.govUniformId]) {
+              resolvedApp = GOV_UNIFORM_PRESETS[state.govUniformId];
+            } else if (Array.isArray(VLCharacters.npcs)) {
+              const npc = VLCharacters.npcs.find((n) => n && (n === state || (Math.abs((n.x || 0) - (state?.x || -99999)) < 1.5 && Math.abs((n.y || 0) - (state?.y || -99999)) < 1.5)));
+              if (npc) resolvedApp = VLGovUniformsAndEpaulettes.getEntityAppearance(npc);
+            }
+
+            if (resolvedApp && resolvedApp.govStyle) {
+              const fakeEntity = {
+                dir: state.dir || 'down',
+                isMoving: Boolean(state.isMoving),
+                walkPhase: state.walkPhase || 0,
+                skinTone: state.skinTone || '#ecc2a1',
+                isPlayer: Boolean(state.isPlayer),
+              };
+              VLGovUniformsAndEpaulettes.drawHighDetailGovCharacter(ctx, fakeEntity, x, y, resolvedApp);
+              return;
+            }
+            origDrawFigure(ctx, state, x, y, ...rest);
+          };
+          wrappedDrawFigure._govFigHooked = true;
+          VLCharacters.drawCharacterFigure = wrappedDrawFigure;
+        }
       };
       tryHook();
     },
-
-    // Многослойная реалистичная отрисовка всех 14 комплектов формы Правительства (вид спереди, со спины и в профиль)
+    // Многослойная реалистичная отрисовка всех 14 комплектов формы Правительства
     drawHighDetailGovCharacter(ctx, entity, sx, sy, app) {
       const dir = entity?.dir || 'down';
       const isMoving = Boolean(entity?.isMoving);
@@ -1037,7 +1110,7 @@
       ctx.save();
       ctx.translate(sx, sy);
 
-      // 1. Задний слой женских длинных волос (когда смотрит лицом или в профиль — волосы уходят назад за голову)
+      // 1. Задний слой женских длинных волос
       if (isFemale && dir !== 'up' && !isFsoFemale) {
         ctx.fillStyle = hairCol;
         if (dir === 'down') {
@@ -1054,7 +1127,7 @@
         }
       }
 
-      // 2. Ноги / Брюки / Юбка-карандаш / Обувь со светотенью
+      // 2. Ноги / Брюки / Обувь со светотенью
       if (dir === 'down' || dir === 'up') {
         const legW = isFemale ? 4.3 : 5.2;
         [-3.4, 3.4].forEach((lx, idx) => {
@@ -1157,7 +1230,7 @@
         ctx.restore();
       }
 
-      // 4. Многослойный торс / пиджак / китель / бронежилет ФСО
+      // 4. Многослойный торс
       const torsoW = isFemale ? 13.6 : 15.6;
       const torsoH = isFemale ? 15.5 : 16.5;
       const torsoTop = -34.5 - bob;
@@ -1339,7 +1412,7 @@
         ctx.fill();
       }
 
-      // 5. Руки с манжетами (правая рука игрока поднимается с удостоверением во время показа документов)
+      // 5. Руки с манжетами + поднятая правая рука с удостоверением
       const isShowingDoc = Boolean(entity?.isPlayer && this.showingAnimTimer > 0);
       const armW = isFemale ? 3.5 : 4.2;
 
@@ -1537,7 +1610,7 @@
         }
       }
 
-      // 7. Анимация «Показ документов» (поднятая правая рука с раскрытой книжкой удостоверения)
+      // 7. Анимация «Показ документов»
       if (isShowingDoc) {
         const handX = dir === 'left' ? -13.5 : 13.5;
         const handY = -43 - bob;
@@ -1565,7 +1638,6 @@
 
       ctx.restore();
     },
-
     createModalsDOM() {
       const modalLayer = document.getElementById('modal-layer');
       if (!modalLayer) return;
@@ -1585,6 +1657,46 @@
       epInsp.addEventListener('mousedown', (e) => {
         if (e.target === epInsp) epInsp.classList.remove('open');
       });
+
+      const chimesOv = document.createElement('div');
+      chimesOv.className = 'vl-chimes-overlay';
+      chimesOv.id = 'vl-chimes-overlay';
+      chimesOv.innerHTML =
+        '<canvas class="vl-chimes-canvas" id="vl-chimes-canvas"></canvas>' +
+        '<div class="vl-chimes-strike-badge" id="vl-chimes-badge">СПАССКАЯ БАШНЯ • МОСКОВСКИЙ КРЕМЛЬ</div>' +
+        '<button type="button" class="vl-chimes-close-btn" id="vl-chimes-close">Закрыть [ESC]</button>';
+      document.body.appendChild(chimesOv);
+      document.getElementById('vl-chimes-close').onclick = () => this.stopGlobalChimes();
+    },
+
+    openInspectEpaulettesModal(target) {
+      if (!target) return;
+      const tName = this.getEntityName(target);
+      const epId = target.factionEpaulettes;
+      if (!epId || epId === 'none') {
+        if (window.VLChat) VLChat.addMessage('[Система] У гражданина ' + tName + ' отсутствуют погоны.', '#EF4444');
+        return;
+      }
+      const ep = GOV_EPAULETTES_CATALOG.find((x) => x.id === epId);
+      if (!ep) return;
+
+      const overlay = document.getElementById('vl-ep-inspect-overlay');
+      const card = document.getElementById('vl-ep-inspect-card');
+      if (!overlay || !card) return;
+
+      const imgUrl = this.getEpauletteDataUrl(ep);
+      card.innerHTML =
+        '<div style="font-size:12px; font-weight:800; color:#94a3b8; letter-spacing:0.6px; text-transform:uppercase;">ЗНАКИ РАЗЛИЧИЯ • ' + tName + '</div>' +
+        '<div style="display:flex; gap:18px; align-items:center; justify-content:center; padding:12px 0;">' +
+          '<img src="' + imgUrl + '" style="width:220px; height:88px; object-fit:contain; filter:drop-shadow(0 10px 22px rgba(0,0,0,0.85));" />' +
+          '<img src="' + imgUrl + '" style="width:220px; height:88px; object-fit:contain; filter:drop-shadow(0 10px 22px rgba(0,0,0,0.85));" />' +
+        '</div>' +
+        '<div style="font-size:18px; font-weight:900; color:#facc15;">' + ep.name + '</div>' +
+        '<div style="font-size:11px; color:#94a3b8;">Правительство Российской Федерации</div>' +
+        '<button type="button" class="vl-gov-btn outline" id="vl-ep-insp-close" style="min-width:160px;">Закрыть</button>';
+
+      overlay.classList.add('open');
+      document.getElementById('vl-ep-insp-close').onclick = () => overlay.classList.remove('open');
     },
 
     renderDocumentPortraitHtml(entity) {
@@ -1744,8 +1856,264 @@
       this.showingAnimTimer = 3.2;
     },
 
-    // Добавляем «Посмотреть погоны», «Посмотреть удостоверение» и «Показать документы» в общее меню «Взаимодействие» (для всех!)
-    hookDocumentsAndRadial() {
+    startGlobalChimes() {
+      if (window.VLGovFaction?.isOpen) VLGovFaction.close();
+      if (window.VLChat?.isOpen) VLChat.close();
+      if (window.VLRadial?.isOpen) VLRadial.close();
+      this.closeGovBadge();
+      document.getElementById('vl-ep-inspect-overlay')?.classList.remove('open');
+
+      const p = this.getPlayer();
+      const pName = this.getEntityName(p);
+      if (window.VLChat) {
+        VLChat.addMessage('[Государственное вещание] ' + pName + ' запустил бой Кремлёвских курантов по всей области!', '#FACC15');
+      }
+
+      const ov = document.getElementById('vl-chimes-overlay');
+      const canvas = document.getElementById('vl-chimes-canvas');
+      if (!ov || !canvas) return;
+
+      ov.classList.add('open');
+      this.chimesOpen = true;
+      this.chimesStartTs = performance.now();
+      this.chimesAudioStarted = false;
+
+      if (this.chimesAudio) {
+        this.chimesAudio.pause();
+        this.chimesAudio.currentTime = 0;
+      }
+      this.chimesAudio = new Audio('sounds/kuranti.mp3');
+      this.chimesAudio.volume = 0.9;
+      this.chimesAudio.onended = () => {
+        if (this.chimesOpen) this.stopGlobalChimes();
+      };
+
+      const flakes = Array.from({ length: 160 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.2 + Math.random() * 2.8,
+        vy: 0.04 + Math.random() * 0.08,
+        vx: -0.015 + Math.random() * 0.03,
+        phase: Math.random() * Math.PI * 2,
+      }));
+
+      const renderFrame = (now) => {
+        if (!this.chimesOpen) return;
+        const W = (canvas.width = window.innerWidth);
+        const H = (canvas.height = window.innerHeight);
+        const ctx = canvas.getContext('2d');
+        const elapsed = (now - this.chimesStartTs) / 1000;
+
+        const tickElapsed = Math.max(0, elapsed - 2.0);
+        if (elapsed >= 2.0 && !this.chimesAudioStarted) {
+          this.chimesAudioStarted = true;
+          this.chimesAudio.play().catch(() => {});
+        }
+
+        const badge = document.getElementById('vl-chimes-badge');
+        if (badge) {
+          if (elapsed < 2.0) {
+            badge.textContent = 'СПАССКАЯ БАШНЯ • МОСКОВСКИЙ КРЕМЛЬ';
+          } else {
+            const sec = Math.floor(tickElapsed);
+            const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+            const ss = String(sec % 60).padStart(2, '0');
+            badge.textContent = 'БОЙ КРЕМЛЁВСКИХ КУРАНТОВ • 00:' + mm + ':' + ss;
+          }
+        }
+
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        sky.addColorStop(0, '#040a1a');
+        sky.addColorStop(0.55, '#0b1938');
+        sky.addColorStop(1, '#13264d');
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        const cx = W * 0.52;
+        const cy = H * 0.50;
+        const dialR = Math.min(W, H) * 0.255;
+        const towerW = dialR * 2.55;
+
+        const brickGrad = ctx.createLinearGradient(cx - towerW * 0.5, 0, cx + towerW * 0.5, 0);
+        brickGrad.addColorStop(0, '#45120e');
+        brickGrad.addColorStop(0.25, '#7c241b');
+        brickGrad.addColorStop(0.5, '#962c22');
+        brickGrad.addColorStop(0.75, '#752119');
+        brickGrad.addColorStop(1, '#3b0e0b');
+        ctx.fillStyle = brickGrad;
+        ctx.fillRect(cx - towerW * 0.5, 0, towerW, H);
+
+        ctx.strokeStyle = 'rgba(20, 6, 4, 0.28)';
+        ctx.lineWidth = 1;
+        for (let by = 12; by < H; by += 14) {
+          ctx.beginPath();
+          ctx.moveTo(cx - towerW * 0.5, by);
+          ctx.lineTo(cx + towerW * 0.5, by);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(cx - towerW * 0.54, cy + dialR * 1.12, towerW * 1.08, 16);
+        ctx.fillRect(cx - towerW * 0.54, cy - dialR * 1.24, towerW * 1.08, 14);
+
+        [-towerW * 0.54, towerW * 0.54].forEach((tx) => {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(cx + tx - 14, cy - dialR * 1.1, 28, dialR * 2.25);
+          ctx.fillStyle = '#1e3a3a';
+          ctx.beginPath();
+          ctx.moveTo(cx + tx - 16, cy - dialR * 1.1);
+          ctx.lineTo(cx + tx, cy - dialR * 1.55);
+          ctx.lineTo(cx + tx + 16, cy - dialR * 1.1);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(cx + tx, cy - dialR * 1.58, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const rimGrad = ctx.createRadialGradient(cx, cy, dialR * 0.88, cx, cy, dialR * 1.12);
+        rimGrad.addColorStop(0, '#92400e');
+        rimGrad.addColorStop(0.35, '#fef08a');
+        rimGrad.addColorStop(0.65, '#eab308');
+        rimGrad.addColorStop(1, '#713f12');
+        ctx.fillStyle = rimGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, dialR * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        const faceGrad = ctx.createRadialGradient(cx - dialR * 0.2, cy - dialR * 0.2, dialR * 0.1, cx, cy, dialR);
+        faceGrad.addColorStop(0, '#1e1b18');
+        faceGrad.addColorStop(0.75, '#0d0c0b');
+        faceGrad.addColorStop(1, '#050505');
+        ctx.fillStyle = faceGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, dialR, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#eab308';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(cx, cy, dialR * 0.94, 0, Math.PI * 2);
+        ctx.stroke();
+
+        for (let m = 0; m < 60; m++) {
+          const ang = (m * Math.PI) / 30 - Math.PI / 2;
+          const isHour = m % 5 === 0;
+          const r1 = dialR * (isHour ? 0.88 : 0.91);
+          const r2 = dialR * 0.94;
+          ctx.strokeStyle = isHour ? '#fef08a' : 'rgba(250, 204, 21, 0.55)';
+          ctx.lineWidth = isHour ? 2.6 : 1.1;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+          ctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+          ctx.stroke();
+        }
+
+        const numerals = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold ' + Math.round(dialR * 0.17) + 'px "Times New Roman", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        numerals.forEach((num, idx) => {
+          const ang = (idx * Math.PI) / 6 - Math.PI / 2;
+          const nr = dialR * 0.74;
+          ctx.save();
+          ctx.translate(cx + Math.cos(ang) * nr, cy + Math.sin(ang) * nr);
+          ctx.rotate(ang + Math.PI / 2);
+          ctx.fillText(num, 0, 0);
+          ctx.restore();
+        });
+
+        const wholeSec = Math.floor(tickElapsed);
+        const subSec = tickElapsed - wholeSec;
+        const tickPulse = Math.min(1, subSec * 7);
+        const smoothSec = wholeSec + (1 - Math.pow(1 - tickPulse, 3));
+
+        const secAngle = (smoothSec / 60) * Math.PI * 2 - Math.PI / 2;
+        const minAngle = (tickElapsed / 3600) * Math.PI * 2 - Math.PI / 2;
+        const hourAngle = (tickElapsed / 43200) * Math.PI * 2 - Math.PI / 2;
+
+        const drawHand = (angle, len, width, color) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(angle);
+          ctx.shadowColor = 'rgba(0,0,0,0.65)';
+          ctx.shadowBlur = 8;
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(-len * 0.14, -width * 0.5);
+          ctx.lineTo(len, -width * 0.18);
+          ctx.lineTo(len + 8, 0);
+          ctx.lineTo(len, width * 0.18);
+          ctx.lineTo(-len * 0.14, width * 0.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        };
+
+        drawHand(hourAngle, dialR * 0.56, 11, '#eab308');
+        drawHand(minAngle, dialR * 0.80, 7.5, '#fef08a');
+        drawHand(secAngle, dialR * 0.86, 3.2, '#fde047');
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#713f12';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const bokehLights = [
+          { x: W * 0.08, y: H * 0.25, r: 26, c: 'rgba(254, 240, 138, 0.32)' },
+          { x: W * 0.13, y: H * 0.44, r: 34, c: 'rgba(250, 204, 21, 0.28)' },
+          { x: W * 0.07, y: H * 0.62, r: 28, c: 'rgba(253, 224, 71, 0.34)' },
+          { x: W * 0.16, y: H * 0.78, r: 38, c: 'rgba(254, 240, 138, 0.25)' },
+          { x: W * 0.11, y: H * 0.88, r: 30, c: 'rgba(250, 204, 21, 0.30)' },
+        ];
+        bokehLights.forEach((b, idx) => {
+          const pulse = 0.85 + 0.15 * Math.sin(elapsed * 2.5 + idx);
+          const g = ctx.createRadialGradient(b.x, b.y, 2, b.x, b.y, b.r * pulse);
+          g.addColorStop(0, b.c);
+          g.addColorStop(1, 'rgba(250, 204, 21, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        flakes.forEach((f) => {
+          f.y += f.vy * 0.016;
+          f.x += (f.vx + Math.sin(elapsed + f.phase) * 0.012) * 0.016;
+          if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
+          if (f.x < 0) f.x += 1;
+          if (f.x > 1) f.x -= 1;
+          ctx.beginPath();
+          ctx.arc(f.x * W, f.y * H, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        this.chimesRaf = requestAnimationFrame(renderFrame);
+      };
+
+      this.chimesRaf = requestAnimationFrame(renderFrame);
+    },
+
+    stopGlobalChimes() {
+      this.chimesOpen = false;
+      if (this.chimesRaf) {
+        cancelAnimationFrame(this.chimesRaf);
+        this.chimesRaf = null;
+      }
+      if (this.chimesAudio) {
+        this.chimesAudio.pause();
+        this.chimesAudio.currentTime = 0;
+      }
+      document.getElementById('vl-chimes-overlay')?.classList.remove('open');
+    },
+
+    hookRadialAndDocuments() {
       const setup = () => {
         if (window.VLBus && !this._busBound) {
           this._busBound = true;
@@ -1756,25 +2124,19 @@
               this.openGovBadge(p);
             }
           });
-
-          VLBus.on('render:frame', ({ dt }) => {
-            if (this.showingAnimTimer > 0) {
-              this.showingAnimTimer = Math.max(0, this.showingAnimTimer - Math.min(0.1, dt || 0.016));
-            }
-          });
         }
 
-        if (window.VLRadial && typeof VLRadial.getInteractMenu === 'function' && !VLRadial.getInteractMenu._commonGovHooked) {
-          const origInteract = VLRadial.getInteractMenu.bind(VLRadial);
-          VLRadial.getInteractMenu = function (target) {
-            const menu = origInteract(target);
+        if (window.VLRadial && typeof VLRadial.getPersonInteractMenu === 'function' && !VLRadial.getPersonInteractMenu._personGovHooked) {
+          const origPersonMenu = VLRadial.getPersonInteractMenu.bind(VLRadial);
+          VLRadial.getPersonInteractMenu = function (target) {
+            const menu = origPersonMenu(target);
             const p = VLGovUniformsAndEpaulettes.getPlayer();
             if (menu && Array.isArray(menu.items)) {
               const pName = VLGovUniformsAndEpaulettes.getEntityName(p);
               const tName = VLGovUniformsAndEpaulettes.getEntityName(target);
 
               menu.items.push({
-                id: 'common_inspect_epaulettes',
+                id: 'person_inspect_epaulettes',
                 label: 'Посмотреть погоны',
                 color: '#EAB308',
                 icon: 'epaulettes',
@@ -1785,7 +2147,7 @@
               });
 
               menu.items.push({
-                id: 'common_inspect_badge',
+                id: 'person_inspect_badge',
                 label: 'Посмотреть удостоверение',
                 color: '#3B82F6',
                 icon: 'badge_id',
@@ -1797,7 +2159,7 @@
 
               if (p && p.factionId === 'gov') {
                 menu.items.push({
-                  id: 'common_show_docs_anim',
+                  id: 'person_show_docs_anim',
                   label: 'Показать документы',
                   color: '#4F46E5',
                   icon: 'badge_id',
@@ -1813,7 +2175,7 @@
             }
             return menu;
           };
-          VLRadial.getInteractMenu._commonGovHooked = true;
+          VLRadial.getPersonInteractMenu._personGovHooked = true;
         } else if (!window.VLRadial) {
           setTimeout(setup, 60);
         }
@@ -1824,6 +2186,12 @@
     bindEvents() {
       window.addEventListener('keydown', (e) => {
         if (e.code === 'Escape') {
+          if (this.chimesOpen) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            this.stopGlobalChimes();
+            return;
+          }
           const insp = document.getElementById('vl-ep-inspect-overlay');
           if (insp && insp.classList.contains('open')) {
             e.preventDefault();
