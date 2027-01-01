@@ -172,8 +172,13 @@
       this.startAppearanceKeeper();
     },
 
-    getPlayer() {
-      return window.VLCharacters?.player || window.VLCore?.player || null;
+    getAllPlayerObjects() {
+      return [
+        window.VLCore?.player,
+        window.VLCharacters?.player,
+        window.VLCharacters?.localPlayer,
+        window.VLCharacters?.state?.player,
+      ].filter(Boolean);
     },
 
     getEntityName(ent) {
@@ -194,7 +199,6 @@
       reg();
     },
 
-    // Принудительно обновляет все поля одежды на всех копиях персонажа и в каждом кадре держит выбранный пресет
     applyUniformToEntity(target, presetId) {
       const preset = GOV_UNIFORM_PRESETS[presetId];
       if (!target || !preset) return;
@@ -227,21 +231,21 @@
 
       patchEntity(target);
 
-      const p = this.getPlayer();
-      const targetId = Number(target.id);
-      const isMe = target === p || (Number.isFinite(targetId) && targetId === Number(p?.id || 1));
+      const players = this.getAllPlayerObjects();
+      const tName = this.getEntityName(target).trim().toLowerCase();
+      const isMe = players.includes(target) ||
+        Boolean(target.isPlayer) ||
+        Number(target.id) === 1 ||
+        players.some((pl) => this.getEntityName(pl).trim().toLowerCase() === tName);
 
       if (isMe) {
-        patchEntity(window.VLCharacters?.player);
-        patchEntity(window.VLCore?.player);
-        patchEntity(window.VLCharacters?.localPlayer);
-      } else if (Array.isArray(window.VLCharacters?.npcs) && Number.isFinite(targetId)) {
-        const realNpc = VLCharacters.npcs.find((n) => n && Number(n.id) === targetId);
+        players.forEach((pl) => patchEntity(pl));
+      } else if (Array.isArray(window.VLCharacters?.npcs)) {
+        const realNpc = VLCharacters.npcs.find((n) => n && (n === target || Number(n.id) === Number(target.id) || this.getEntityName(n).trim().toLowerCase() === tName));
         if (realNpc) patchEntity(realNpc);
       }
     },
 
-    // Защита от перезаписи одежды внутренними циклами VLCharacters
     startAppearanceKeeper() {
       const bind = () => {
         if (!window.VLBus) {
@@ -252,13 +256,17 @@
         this._keeperBound = true;
 
         VLBus.on('render:frame', () => {
-          const p = this.getPlayer();
-          if (p && p.govUniformId && GOV_UNIFORM_PRESETS[p.govUniformId]) {
-            const pr = GOV_UNIFORM_PRESETS[p.govUniformId];
-            if (!p.appearance || p.appearance.top?.color !== pr.top.color || p.appearance.head?.type !== pr.head.type) {
-              this.applyUniformToEntity(p, p.govUniformId);
-            }
+          const players = this.getAllPlayerObjects();
+          const activeGovId = players.map((p) => p.govUniformId).find((id) => id && GOV_UNIFORM_PRESETS[id]);
+          if (activeGovId) {
+            const pr = GOV_UNIFORM_PRESETS[activeGovId];
+            players.forEach((p) => {
+              if (!p.appearance || p.appearance.top?.color !== pr.top.color || p.appearance.head?.type !== pr.head.type) {
+                this.applyUniformToEntity(p, activeGovId);
+              }
+            });
           }
+
           if (Array.isArray(window.VLCharacters?.npcs)) {
             VLCharacters.npcs.forEach((npc) => {
               if (npc && npc.govUniformId && GOV_UNIFORM_PRESETS[npc.govUniformId]) {
