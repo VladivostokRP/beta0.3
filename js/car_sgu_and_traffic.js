@@ -32,7 +32,6 @@
       }
       .vl-elina-panel.open { display: flex; }
 
-      /* Вертикальный светодиодный индикатор слева на корпусе пульта */
       .vl-elina-side-led {
         position: absolute;
         left: 5px;
@@ -49,7 +48,6 @@
         box-shadow: 0 0 14px #38bdf8;
       }
 
-      /* Дисплей «ЭЛИНА - СГУ-200» */
       .vl-elina-display {
         background: linear-gradient(180deg, #070d18 0%, #0b1628 100%);
         border: 1.5px solid #334155;
@@ -157,7 +155,6 @@
         box-shadow: 0 1px 0 #0f172a;
       }
 
-      /* Модалка ввода госномера для команды 10-35 */
       .vl-1035-overlay {
         position: fixed;
         inset: 0;
@@ -201,17 +198,23 @@
   }
 
   const PLATE_CHARS = ['А', 'В', 'Е', 'К', 'М', 'Н', 'О', 'Р', 'С', 'Т', 'У', 'Х'];
-  function makeTrafficPlate() {
-    const l1 = PLATE_CHARS[Math.floor(Math.random() * PLATE_CHARS.length)];
-    const l2 = PLATE_CHARS[Math.floor(Math.random() * PLATE_CHARS.length)];
-    const l3 = PLATE_CHARS[Math.floor(Math.random() * PLATE_CHARS.length)];
-    const num = String(1 + Math.floor(Math.random() * 998)).padStart(3, '0');
-    const reg = Math.random() < 0.5 ? '125' : '25';
-    return {
-      number: l1 + ' ' + num + ' ' + l2 + l3,
-      region: reg,
-      fullText: l1 + ' ' + num + ' ' + l2 + l3 + ' | ' + reg,
-    };
+  const usedTrafficPlates = new Set();
+
+  function makeUniqueTrafficPlate() {
+    let full = '';
+    let numStr = '';
+    let reg = '125';
+    do {
+      const l1 = PLATE_CHARS[Math.floor(Math.random() * PLATE_CHARS.length)];
+      const l2 = PLATE_CHARS[Math.floor(Math.random() * PLATE_CHARS.length)];
+      const l3 = PLATE_CHARS[Math.floor(Math.random() * PLATE_CHARS.length)];
+      const digits = String(1 + Math.floor(Math.random() * 998)).padStart(3, '0');
+      reg = Math.random() < 0.5 ? '125' : '25';
+      numStr = l1 + ' ' + digits + ' ' + l2 + l3;
+      full = numStr + ' | ' + reg;
+    } while (usedTrafficPlates.has(full));
+    usedTrafficPlates.add(full);
+    return { number: numStr, region: reg, fullText: full };
   }
 
   function normPlate(str) {
@@ -233,7 +236,7 @@
       this.preloadAllSguAudio();
       this.createDOM();
       this.bindControlsAndChat();
-      this.hookTrafficAIAndPlates();
+      this.hookKremlinTrafficAndPlates();
       this.registerCommands();
     },
 
@@ -362,7 +365,6 @@
       this.activeAudioMode = 'none';
     },
 
-    // Мгновенно прерывает текущий звук СГУ и без задержки запускает новый
     playInstantSgu(file, loop) {
       this.preloadAllSguAudio();
       this.stopAllSguAudio();
@@ -435,14 +437,12 @@
         this.updatePanelUI();
       };
 
-      // Звук sgu4.mp3 проигрывается ПОСЛЕ подтверждения госномера в окне 10-35!
       document.getElementById('vl-sgu-1035').onclick = () => {
         const veh = window.VLVehicleManager?.currentVehicle;
         if (!veh) return;
         this.open1035Modal();
       };
 
-      // Клавиша О (KeyJ) — открыть/закрыть пульт ЭЛИНА - СГУ-200 справа от миникарты
       window.addEventListener('keydown', (e) => {
         const el = document.activeElement;
         const isTyping = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
@@ -459,7 +459,6 @@
         }
       }, true);
 
-      // Отслеживаем РП-чат на фразу "Продолжайте движение. Всего доброго"
       const hookChatRelease = () => {
         if (!window.VLChat || typeof VLChat.addMessage !== 'function') {
           setTimeout(hookChatRelease, 80);
@@ -492,45 +491,37 @@
       document.getElementById('vl-1035-overlay')?.classList.remove('open');
     },
 
-    // Универсальный поиск всех машин трафика из любого модуля и сцены на всех локациях
-    getAllTrafficCars() {
-      if (window.VLCarDriving && typeof VLCarDriving.discoverTrafficCars === 'function') {
-        return VLCarDriving.discoverTrafficCars();
+    // Универсальный сканер ВСЕХ текущих и будущих модулей трафика во всех районах!
+    getAllTrafficSystems() {
+      const systems = [];
+      if (window.VLKremlinTraffic && Array.isArray(VLKremlinTraffic.cars)) {
+        systems.push(VLKremlinTraffic);
       }
-      const found = new Set();
-      const myUid = window.VLVehicleManager?.currentVehicle?.uid;
-      const spawnedUids = new Set((window.VLVehicleManager?.spawnedVehicles || []).map((v) => v.uid));
+      const keys = Object.keys(window);
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (!k.startsWith('VL') || k === 'VLVehicleManager' || k === 'VLKremlinTraffic') continue;
+        const obj = window[k];
+        if (obj && typeof obj === 'object' && Array.isArray(obj.cars) && obj.cars.length > 0 && 'x' in obj.cars[0] && 'y' in obj.cars[0]) {
+          systems.push(obj);
+        }
+      }
+      return systems;
+    },
 
-      const collect = (arr) => {
-        if (!Array.isArray(arr)) return;
-        for (let i = 0; i < arr.length; i++) {
-          const item = arr[i];
-          if (!item || typeof item !== 'object') continue;
-          if (item.uid && (item.uid === myUid || spawnedUids.has(item.uid))) continue;
-          const t = String(item.type || item.kind || '').toLowerCase();
-          if (
-            item.isTraffic ||
-            t.includes('traffic') ||
-            t === 'car' ||
-            t === 'vehicle' ||
-            (Number.isFinite(item.vx) && Math.abs(item.vx) > 5 && Number.isFinite(item.x) && Number.isFinite(item.y))
-          ) {
-            found.add(item);
+    getAllTrafficCars() {
+      const result = [];
+      const systems = this.getAllTrafficSystems();
+      for (let s = 0; s < systems.length; s++) {
+        const cars = systems[s].cars;
+        for (let i = 0; i < cars.length; i++) {
+          if (cars[i]) {
+            cars[i]._trafficSys = systems[s];
+            result.push(cars[i]);
           }
         }
-      };
-
-      collect(window.VLTraffic?.vehicles);
-      collect(window.VLTraffic?.cars);
-      collect(window.VLTownTraffic?.vehicles);
-      collect(window.VLTownTraffic?.cars);
-      collect(window.VLCars?.vehicles);
-      collect(window.VLCars?.list);
-      collect(window.VLDepthWorld?.objects);
-      collect(window.VLCore?._activeScene?.vehicles);
-      collect(window.VLCore?._activeScene?.traffic);
-
-      return Array.from(found);
+      }
+      return result;
     },
 
     submit1035Order() {
@@ -543,7 +534,7 @@
       const veh = window.VLVehicleManager?.currentVehicle;
       const traffic = this.getAllTrafficCars();
       const target = traffic.find((c) => {
-        if (!c.plate) c.plate = makeTrafficPlate();
+        if (!c.plate) c.plate = makeUniqueTrafficPlate();
         const full = normPlate(c.plate.fullText);
         const num = normPlate(c.plate.number);
         return full === query || num === query || full.includes(query);
@@ -551,7 +542,7 @@
 
       if (!target) {
         if (window.VLChat) {
-          VLChat.addMessage('[СГУ ЭЛИНА-200] Автомобиль с госномером «' + rawQuery + '» не найден рядом.', '#EF4444');
+          VLChat.addMessage('[СГУ ЭЛИНА-200] Автомобиль трафика с госномером «' + rawQuery + '» не найден рядом.', '#EF4444');
         }
         return;
       }
@@ -565,10 +556,13 @@
       }
 
       target.pulledOver = true;
-      if (!Number.isFinite(target.savedSpeed)) {
-        target.savedSpeed = Math.abs(target.vx || target.speed || 135) || 135;
-      }
-      target.pullOverTargetY = (target.vx || 0) >= 0 ? 215 : -190;
+      const layout = target._trafficSys?.layoutRef;
+      const topSidewalk = Number.isFinite(layout?.topSidewalkY2) ? layout.topSidewalkY2 : -150;
+      const botSidewalk = Number.isFinite(layout?.botSidewalkY1) ? layout.botSidewalkY1 : 230;
+      // Прижимаемся к ближайшей обочине (верхней или нижней)
+      target.pullOverTargetY = Math.abs((target.y || 0) - topSidewalk) < Math.abs((target.y || 0) - botSidewalk)
+        ? (topSidewalk + 18)
+        : (botSidewalk - 18);
 
       if (window.VLChat) {
         VLChat.addMessage('[СГУ ЭЛИНА-200] Водитель автомобиля [' + target.plate.fullText + '], прижмитесь к обочине и остановитесь!', '#60A5FA');
@@ -582,10 +576,7 @@
         if (c.pulledOver) {
           c.pulledOver = false;
           c.pullOverTargetY = null;
-          const dir = (c.dir === 'left' || (c.vx || 0) < 0) ? -1 : 1;
-          const spd = c.savedSpeed || 135;
-          c.vx = dir * spd;
-          if (Number.isFinite(c.speed)) c.speed = spd;
+          c.curSpeed = c.baseSpeed || 150;
           released++;
         }
       });
@@ -594,10 +585,67 @@
       }
     },
 
-    // =========================================================================
-    // ИИ УСТУПАЮЩЕГО ТРАФИКА + УНИКАЛЬНЫЕ НОМЕРА НАД КАЖДОЙ МАШИНОЙ ТРАФИКА
-    // =========================================================================
-    hookTrafficAIAndPlates() {
+    hookKremlinTrafficAndPlates() {
+      // Синхронизируем поиск трафика с car_driving.js для реальных столкновений
+      if (window.VLCarDriving) {
+        VLCarDriving.discoverTrafficCars = () => this.getAllTrafficCars();
+      }
+
+      const hookTrafficRenderers = () => {
+        const systems = this.getAllTrafficSystems();
+        systems.forEach((sys) => {
+          if (typeof sys.render === 'function' && !sys.render._platesHooked) {
+            const origRender = sys.render.bind(sys);
+            sys.render = function (ctx, toScreenX, toScreenY, viewW, layout) {
+              origRender(ctx, toScreenX, toScreenY, viewW, layout);
+              const blink = Math.floor(performance.now() / 360) % 2 === 0;
+              (this.cars || []).forEach((car) => {
+                if (!car) return;
+                if (!car.plate) car.plate = makeUniqueTrafficPlate();
+                const sx = toScreenX(car.x);
+                const sy = toScreenY(car.y);
+                if (sx < -160 || sx > viewW + 160) return;
+
+                const topY = sy - 50;
+                const plateStr = car.plate.fullText;
+
+                ctx.save();
+                ctx.font = '900 8.5px Montserrat, sans-serif';
+                const pw = ctx.measureText(plateStr).width + 12;
+
+                ctx.fillStyle = '#f8fafc';
+                ctx.strokeStyle = '#090d16';
+                ctx.lineWidth = 1.1;
+                ctx.beginPath();
+                ctx.roundRect(sx - pw * 0.5, topY - 12, pw, 13, 3);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#090d16';
+                ctx.textAlign = 'center';
+                ctx.fillText(plateStr, sx, topY - 2.5);
+
+                // Если остановлен по 10-35 — мигает аварийка
+                if (car.pulledOver && blink) {
+                  ctx.globalCompositeOperation = 'lighter';
+                  [-55, 55].forEach((ox) => {
+                    const g = ctx.createRadialGradient(sx + ox, sy - 14, 1, sx + ox, sy - 14, 16);
+                    g.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+                    g.addColorStop(1, 'rgba(245, 158, 11, 0)');
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.arc(sx + ox, sy - 14, 16, 0, Math.PI * 2);
+                    ctx.fill();
+                  });
+                }
+                ctx.restore();
+              });
+            };
+            sys.render._platesHooked = true;
+          }
+        });
+      };
+
       const bind = () => {
         if (!window.VLBus) {
           setTimeout(bind, 60);
@@ -607,6 +655,7 @@
         this._trafficBound = true;
 
         VLBus.on('render:frame', ({ dt }) => {
+          hookTrafficRenderers();
           const step = Math.min(0.05, dt || 0.016);
           const vm = window.VLVehicleManager;
           const myVeh = vm?.currentVehicle;
@@ -624,121 +673,63 @@
             this.updatePanelUI();
           }
 
-          const traffic = this.getAllTrafficCars();
           const emergencyActive = Boolean(
             myVeh &&
             this.hasSguInstalled(myVeh) &&
             (myVeh.beaconOn || myVeh.strobeOn || this.activeAudioMode !== 'none' || (myVeh.kryakPulseTimer || 0) > 0)
           );
 
-          const lanesY = [-155, -65, 65, 165];
+          const systems = this.getAllTrafficSystems();
+          systems.forEach((sys) => {
+            const cars = sys.cars || [];
+            const layout = sys.layoutRef;
+            const roadTop = Number.isFinite(layout?.topSidewalkY2) ? layout.topSidewalkY2 : -150;
+            const roadBot = Number.isFinite(layout?.botSidewalkY1) ? layout.botSidewalkY1 : 230;
+            const laneH = (roadBot - roadTop) / 8;
 
-          traffic.forEach((car) => {
-            if (!car) return;
-            if (!car.plate) car.plate = makeTrafficPlate();
-            if (!Number.isFinite(car.savedSpeed)) {
-              car.savedSpeed = Math.abs(car.vx || car.speed || 135) || 135;
-            }
+            cars.forEach((car) => {
+              if (!car) return;
+              if (!car.plate) car.plate = makeUniqueTrafficPlate();
 
-            // 1. Остановка у обочины по требованию 10-35
-            if (car.pulledOver) {
-              const targetY = Number.isFinite(car.pullOverTargetY) ? car.pullOverTargetY : 215;
-              const dy = targetY - (car.y || 0);
-              if (Math.abs(dy) > 2.5) {
-                car.y += Math.sign(dy) * Math.min(Math.abs(dy), 105 * step);
-                const dir = (car.dir === 'left' || (car.vx || 0) < 0) ? -1 : 1;
-                car.vx = dir * Math.max(30, Math.abs(car.vx || 0) * 0.92);
-              } else {
-                car.vx = 0;
-                if (Number.isFinite(car.speed)) car.speed = 0;
+              // 1. Машина прижалась к обочине по 10-35
+              if (car.pulledOver) {
+                const targetY = Number.isFinite(car.pullOverTargetY) ? car.pullOverTargetY : (roadBot - 18);
+                const dy = targetY - car.y;
+                if (Math.abs(dy) > 1.5) {
+                  car.y += Math.sign(dy) * Math.min(Math.abs(dy), 85 * step);
+                  car.curSpeed = Math.max(25, (car.curSpeed || 0) * 0.92);
+                } else {
+                  car.curSpeed = 0;
+                }
+                return;
               }
-              return;
-            }
 
-            // 2. Перестроение в свободную соседнюю полосу при включённых спецсигналах
-            if (emergencyActive && myVeh) {
-              const dx = (car.x || 0) - (myVeh.x || 0);
-              const dy = (car.y || 0) - (myVeh.y || 0);
-              if (Math.abs(dx) < 620 && Math.abs(dy) < 48) {
-                let bestLane = null;
-                let bestDist = Infinity;
-                lanesY.forEach((ly) => {
-                  if (Math.abs(ly - (myVeh.y || 0)) < 60) return;
-                  const occupied = traffic.some(
-                    (other) => other !== car && Math.abs((other.x || 0) - (car.x || 0)) < 175 && Math.abs((other.y || 0) - ly) < 45
-                  );
-                  if (!occupied && Math.abs(ly - (car.y || 0)) < bestDist) {
-                    bestDist = Math.abs(ly - (car.y || 0));
-                    bestLane = ly;
+              // 2. Перестроение с полосы при включённых спецсигналах (на всех локациях)
+              if (emergencyActive && myVeh) {
+                const dx = car.x - myVeh.x;
+                const dy = car.y - myVeh.y;
+                if (Math.abs(dx) < 560 && Math.abs(dy) < laneH * 0.9) {
+                  const isRight = car.dir === 'right';
+                  const minLane = isRight ? 4 : 0;
+                  const maxLane = isRight ? 7 : 3;
+                  const candidates = [car.lane - 1, car.lane + 1, car.lane - 2, car.lane + 2]
+                    .filter((l) => l >= minLane && l <= maxLane);
+
+                  for (let c = 0; c < candidates.length; c++) {
+                    const candLane = candidates[c];
+                    const candY = roadTop + (candLane + 0.5) * laneH;
+                    if (Math.abs(candY - myVeh.y) < laneH * 1.1) continue;
+                    const busy = cars.some(
+                      (o) => o !== car && Math.abs(o.y - candY) < laneH * 0.75 && Math.abs(o.x - car.x) < 185
+                    );
+                    if (!busy) {
+                      car.targetLane = candLane;
+                      break;
+                    }
                   }
-                });
-                if (bestLane !== null) {
-                  car.yieldLaneY = bestLane;
                 }
               }
-            }
-
-            if (Number.isFinite(car.yieldLaneY)) {
-              const dy = car.yieldLaneY - (car.y || 0);
-              if (Math.abs(dy) > 2.5) {
-                car.y += Math.sign(dy) * Math.min(Math.abs(dy), 135 * step);
-              } else {
-                car.yieldLaneY = null;
-              }
-            }
-          });
-        });
-
-        // Рисуем уникальный белый номер над каждой машиной трафика + мигающую аварийку при 10-35
-        VLBus.on('world:rendered', ({ ctx, width, height, camX, camY, anchorScreenY }) => {
-          if (!ctx) return;
-          const p = window.VLCore?.player;
-          const cx = Number.isFinite(camX) ? camX : (p?.x || 0);
-          const cy = Number.isFinite(camY) ? camY : (p?.y || 0);
-          const aY = Number.isFinite(anchorScreenY) ? anchorScreenY : Math.round(height * 0.56);
-          const blink = Math.floor(performance.now() / 360) % 2 === 0;
-
-          const traffic = this.getAllTrafficCars();
-          traffic.forEach((car) => {
-            if (!car) return;
-            if (!car.plate) car.plate = makeTrafficPlate();
-
-            const sx = Math.round(width * 0.5 + ((car.x || 0) - cx));
-            const sy = Math.round(aY + ((car.y || 0) - cy));
-            if (sx < -160 || sx > width + 160 || sy < -100 || sy > height + 100) return;
-
-            const topY = sy - 50;
-            const plateStr = car.plate.fullText;
-
-            ctx.save();
-            ctx.font = '900 8.5px Montserrat, sans-serif';
-            const pw = ctx.measureText(plateStr).width + 12;
-
-            ctx.fillStyle = '#f8fafc';
-            ctx.strokeStyle = '#090d16';
-            ctx.lineWidth = 1.1;
-            ctx.beginPath();
-            ctx.roundRect(sx - pw * 0.5, topY - 12, pw, 13, 3);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.fillStyle = '#090d16';
-            ctx.textAlign = 'center';
-            ctx.fillText(plateStr, sx, topY - 2.5);
-
-            if (car.pulledOver && blink) {
-              ctx.globalCompositeOperation = 'lighter';
-              [-55, 55].forEach((ox) => {
-                const g = ctx.createRadialGradient(sx + ox, sy - 14, 1, sx + ox, sy - 14, 16);
-                g.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
-                g.addColorStop(1, 'rgba(245, 158, 11, 0)');
-                ctx.fillStyle = g;
-                ctx.beginPath();
-                ctx.arc(sx + ox, sy - 14, 16, 0, Math.PI * 2);
-                ctx.fill();
-              });
-            }
-            ctx.restore();
+            });
           });
         });
       };
