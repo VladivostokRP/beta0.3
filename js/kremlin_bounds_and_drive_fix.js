@@ -2,41 +2,85 @@
   'use strict';
 
   const VLKremlinBoundsAndDriveFix = {
+    districts: [],
+
+    registerDistrict(cfg) {
+      if (!cfg || !Number.isFinite(cfg.xStart) || !Number.isFinite(cfg.xEnd)) return;
+      const idx = this.districts.findIndex((d) => d.id && d.id === cfg.id);
+      const entry = {
+        id: cfg.id || 'district_' + this.districts.length,
+        name: cfg.name || 'Район',
+        xStart: Math.min(cfg.xStart, cfg.xEnd),
+        xEnd: Math.max(cfg.xStart, cfg.xEnd),
+        walkMinY: Number.isFinite(cfg.walkMinY) ? cfg.walkMinY : -340,
+        walkMaxY: Number.isFinite(cfg.walkMaxY) ? cfg.walkMaxY : 246,
+        roadMinY: Number.isFinite(cfg.roadMinY) ? cfg.roadMinY : -10,
+        roadMaxY: Number.isFinite(cfg.roadMaxY) ? cfg.roadMaxY : 245,
+      };
+      if (idx !== -1) this.districts[idx] = entry;
+      else this.districts.push(entry);
+    },
+
+    getDistrictAt(x) {
+      if (!Number.isFinite(x)) return null;
+      for (let i = 0; i < this.districts.length; i++) {
+        const d = this.districts[i];
+        if (x >= d.xStart && x <= d.xEnd) return d;
+      }
+      return null;
+    },
+
     init() {
+      this.registerDistrict({
+        id: 'kremlin_embankment',
+        name: 'Кремль (Правительство)',
+        xStart: -4560,
+        xEnd: -1340,
+        walkMinY: -220,
+        walkMaxY: 392,
+        roadMinY: -150,
+        roadMaxY: 312,
+      });
+
+      this.registerDistrict({
+        id: 'vladivostok_embankment',
+        name: 'Набережная проспекта',
+        xStart: -1339,
+        xEnd: 5900,
+        walkMinY: -340,
+        walkMaxY: 246,
+        roadMinY: -4,
+        roadMaxY: 245,
+      });
+
       this.patchWorldBoundsForPedestrian();
       this.patchCarDrivingSmoothAndReliable();
     },
 
-    // 1. Разрешаем пешком спускаться на нижние полосы и нижний тротуар у Кремля (снимаем старый забор fenceY: 258)
     patchWorldBoundsForPedestrian() {
       const apply = () => {
         if (!window.VLWorld || typeof VLWorld.canMoveTo !== 'function') {
           setTimeout(apply, 40);
           return;
         }
-        if (VLWorld.canMoveTo._kremlinBoundsPatched) return;
+        if (VLWorld.canMoveTo._districtBoundsPatched) return;
+
+        VLWorld.registerDistrictBounds = (cfg) => this.registerDistrict(cfg);
 
         const origCanMoveTo = VLWorld.canMoveTo.bind(VLWorld);
         VLWorld.canMoveTo = function (x, y) {
           if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
-
-          // В районе Кремлёвской набережной (X: -4560 .. -1340) дорога 8-полосная + нижний тротуар до Y = 390
-          if (x >= -4560 && x <= -1340) {
-            const topLimit = Number.isFinite(window.VLKremlinTraffic?.layoutRef?.topSidewalkY2)
-              ? VLKremlinTraffic.layoutRef.topSidewalkY2 - 42
-              : -220;
-            const botLimit = 392;
-            return y >= topLimit && y <= botLimit;
+          const dist = VLKremlinBoundsAndDriveFix.getDistrictAt(x);
+          if (dist) {
+            return y >= dist.walkMinY && y <= dist.walkMaxY;
           }
-
           return origCanMoveTo(x, y);
         };
-        VLWorld.canMoveTo._kremlinBoundsPatched = true;
+        VLWorld.canMoveTo._districtBoundsPatched = true;
       };
       apply();
     },
 
-    // 2. Гарантируем, что машина ВСЕГДА едет при нажатии Ф/В (A/D) и свободно едет по всем 8 нижним полосам
     patchCarDrivingSmoothAndReliable() {
       const apply = () => {
         if (!window.VLCarDriving || typeof VLCarDriving.checkCollisionAndDamage !== 'function') {
@@ -48,61 +92,83 @@
         VLCarDriving.checkCollisionAndDamage = function (veh, nextX, nextY, impactSpeed) {
           const minX = Number.isFinite(window.VLWorld?.minX) ? VLWorld.minX + 60 : -5900;
           const maxX = Number.isFinite(window.VLWorld?.maxX) ? VLWorld.maxX - 60 : 5900;
-          const halfW = (veh.width || 145) * 0.43;
+          const halfW = (veh.width || 145) * 0.42;
           const halfH = 14;
 
-          // Верхний и нижний край 8-полосной проезжей части (до нижнего тротуара)
-          const roadTopLimit = Number.isFinite(window.VLKremlinTraffic?.layoutRef?.topSidewalkY2)
-            ? VLKremlinTraffic.layoutRef.topSidewalkY2 + 6
-            : -165;
-          const roadBotLimit = Number.isFinite(window.VLKremlinTraffic?.layoutRef?.botSidewalkY1)
-            ? VLKremlinTraffic.layoutRef.botSidewalkY1 - 4
-            : 312;
+          const dist = VLKremlinBoundsAndDriveFix.getDistrictAt(nextX);
+          const roadTopLimit = dist
+            ? dist.roadMinY
+            : (Number.isFinite(window.VLKremlinTraffic?.layoutRef?.topSidewalkY2)
+              ? VLKremlinTraffic.layoutRef.topSidewalkY2 + 6
+              : -150);
+          const roadBotLimit = dist
+            ? dist.roadMaxY
+            : (Number.isFinite(window.VLKremlinTraffic?.layoutRef?.botSidewalkY1)
+              ? VLKremlinTraffic.layoutRef.botSidewalkY1 - 4
+              : 312);
 
           let hit = false;
-
-          // Проверяем только ту ось, по которой сейчас идёт смещение, чтобы у бордюра машина не застревала по X!
           const movingX = Math.abs(nextX - veh.x) > 0.001;
           const movingY = Math.abs(nextY - veh.y) > 0.001;
 
-          if (movingX && (nextX - halfW < minX || nextX + halfW > maxX)) {
-            hit = true;
+          // Границы дороги: разрешаем выезд обратно на дорогу, если авто оказалось на краю
+          if (movingX) {
+            if ((nextX - halfW < minX && nextX < veh.x) || (nextX + halfW > maxX && nextX > veh.x)) {
+              hit = true;
+            }
           }
-          if (movingY && (nextY - halfH < roadTopLimit || nextY + halfH > roadBotLimit)) {
-            hit = true;
+          if (movingY) {
+            if ((nextY - halfH < roadTopLimit && nextY < veh.y) || (nextY + halfH > roadBotLimit && nextY > veh.y)) {
+              hit = true;
+            }
           }
 
-          // Столкновение с припаркованными машинами VLVehicleManager
+          // Проверка перекрытия с учётом направления: блокируем ТОЛЬКО сближение, но даём свободно уехать от застрявшей машины!
+          const isApproachingBox = (ox, oy, boxHalfW, boxHalfH) => {
+            const overlapNext = Math.abs(ox - nextX) < boxHalfW && Math.abs(oy - nextY) < boxHalfH;
+            if (!overlapNext) return false;
+            const distNow = Math.hypot((ox - veh.x) / boxHalfW, (oy - veh.y) / boxHalfH);
+            const distNext = Math.hypot((ox - nextX) / boxHalfW, (oy - nextY) / boxHalfH);
+            return distNext < distNow;
+          };
+
           if (!hit && Array.isArray(window.VLVehicleManager?.spawnedVehicles)) {
             const others = VLVehicleManager.spawnedVehicles;
             for (let i = 0; i < others.length; i++) {
               const o = others[i];
               if (!o || o.uid === veh.uid) continue;
-              const oHalfW = (o.width || 145) * 0.42;
-              if (Math.abs(o.x - nextX) < halfW + oHalfW && Math.abs(o.y - nextY) < 22) {
+              const oHalfW = (o.width || 145) * 0.41;
+              if (isApproachingBox(o.x, o.y, halfW + oHalfW, 21)) {
                 hit = true;
                 break;
               }
             }
           }
 
-          // Столкновение с машинами трафика
           if (!hit && typeof this.discoverTrafficCars === 'function') {
             const traffic = this.discoverTrafficCars();
             for (let i = 0; i < traffic.length; i++) {
               const tc = traffic[i];
               if (!tc || tc === veh || tc.uid === veh.uid) continue;
-              const tcHalfW = (tc.width || 135) * 0.42;
-              if (Math.abs((tc.x || 0) - nextX) < halfW + tcHalfW && Math.abs((tc.y || 0) - nextY) < 21) {
+              const tcHalfW = (tc.width || 135) * 0.41;
+              if (isApproachingBox(tc.x || 0, tc.y || 0, halfW + tcHalfW, 20)) {
                 hit = true;
+                // Если трафик заехал в нас сзади/сбоку — побуждаем его сменить полосу, чтобы не блокировал дорогу
+                if (Number.isFinite(tc.lane) && Number.isFinite(tc.targetLane) && tc.targetLane === tc.lane) {
+                  const isRight = tc.dir === 'right';
+                  const minL = isRight ? 4 : 0;
+                  const maxL = isRight ? 7 : 3;
+                  const alt = tc.lane + 1 <= maxL ? tc.lane + 1 : (tc.lane - 1 >= minL ? tc.lane - 1 : tc.lane);
+                  tc.targetLane = alt;
+                }
                 break;
               }
             }
           }
 
-          if (hit && impactSpeed > 90 && this.collisionCooldown <= 0) {
+          if (hit && impactSpeed > 95 && this.collisionCooldown <= 0) {
             this.collisionCooldown = 0.65;
-            const dmg = Math.min(240, Math.round((impactSpeed - 80) * 0.35));
+            const dmg = Math.min(240, Math.round((impactSpeed - 85) * 0.35));
             if (dmg > 0) {
               veh.health = Math.max(0, (Number(veh.health) || 1000) - dmg);
               if (!Array.isArray(veh.scratches)) veh.scratches = [];
@@ -126,7 +192,6 @@
           return !hit;
         };
 
-        // Дополнительный надёжный слушатель Ф/В/Ц/Ы на любой раскладке, чтобы ни одно нажатие не терялось
         window.addEventListener('keydown', (e) => {
           const el = document.activeElement;
           const isTyping = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
