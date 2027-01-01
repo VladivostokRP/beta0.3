@@ -2,10 +2,94 @@
   'use strict';
 
   function injectGovBadgeStyles() {
-    if (document.getElementById('vl-gov-badge-styles')) return;
+    const old = document.getElementById('vl-gov-badge-styles');
+    if (old) old.remove();
     const style = document.createElement('style');
     style.id = 'vl-gov-badge-styles';
     style.textContent = `
+      .vl-gov-overlay .vl-gov-subcard {
+        width: min(820px, 94vw);
+        max-height: 86vh;
+      }
+
+      .vl-uni-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+        gap: 10px;
+        max-height: 410px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+
+      .vl-uni-card {
+        background: rgba(24, 21, 52, 0.9);
+        border: 1.5px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        padding: 10px 8px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        transition: border-color 0.14s ease, background 0.14s ease, transform 0.1s ease;
+      }
+      .vl-uni-card:hover {
+        border-color: #60a5fa;
+        background: rgba(38, 34, 78, 0.95);
+        transform: translateY(-2px);
+      }
+      .vl-uni-card.active {
+        border-color: #22c55e;
+        background: rgba(22, 68, 48, 0.65);
+      }
+      .vl-uni-preview {
+        width: 86px;
+        height: 124px;
+        border-radius: 6px;
+        background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.09) 0%, rgba(9,12,24,0.65) 100%);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .vl-uni-label {
+        font-size: 10.5px;
+        font-weight: 800;
+        color: #f1f5f9;
+        text-align: center;
+        line-height: 1.25;
+      }
+
+      .vl-ep-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 9px;
+        max-height: 390px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+      .vl-ep-card {
+        background: rgba(24, 21, 52, 0.9);
+        border: 1.5px solid rgba(255, 255, 255, 0.14);
+        border-radius: 8px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        cursor: pointer;
+        text-align: left;
+        transition: border-color 0.14s ease, background 0.14s ease;
+      }
+      .vl-ep-card:hover {
+        border-color: #facc15;
+        background: rgba(42, 37, 84, 0.95);
+      }
+      .vl-ep-card.active {
+        border-color: #22c55e;
+        background: rgba(22, 68, 48, 0.65);
+      }
+
       .vl-gov-id-overlay {
         position: absolute;
         inset: 0;
@@ -114,13 +198,12 @@
     document.head.appendChild(style);
   }
 
-  // 14 комплектов формы Правительства (8 мужских + 6 женских с реалистичными волосами)
   const GOV_UNIFORM_PRESETS = {
     gov_m_grey_pullover: {
       name: '[М] Серый костюм с чёрным пуловером',
       govStyle: 'm_grey_pullover',
       head: { type: 'none' },
-      top: { type: 'suit_jacket', color: '#8c857e', lapelColor: '#756f68', shirtColor: '#dbeafe', tieColor: '#18181b', sleeveColor: '#8c857e' },
+      top: { type: 'suit_jacket', color: '#8c857e', lapelColor: '#6e6862', shirtColor: '#dbeafe', tieColor: '#18181b', sleeveColor: '#8c857e' },
       legs: { type: 'trousers', color: '#78716c' },
       feet: { type: 'dress_shoes', color: '#090d16', soleColor: '#05070c' },
     },
@@ -181,7 +264,6 @@
       feet: { type: 'dress_shoes', color: '#090d16', soleColor: '#05070c' },
     },
 
-    // Женские комплекты с длинными волосами (за головой спереди, закрывают затылок со спины)
     gov_f_white_skirt: {
       name: '[Ж] Белая блузка и чёрная юбка-карандаш',
       govStyle: 'f_white_skirt',
@@ -244,7 +326,7 @@
     },
   };
 
-  // Все 10 погон юстиции / государственной службы 1-в-1 по картинке
+  // Все 10 погон юстиции / государственной службы 1-в-1 с картинки
   const GOV_EPAULETTES_CATALOG = [
     { id: 'jurist_3', name: 'Юрист 3-го класса', kind: 'stripes', stripes: 1, stars: 2, starSize: 'small' },
     { id: 'jurist_2', name: 'Юрист 2-го класса', kind: 'stripes', stripes: 1, stars: 3, starSize: 'small' },
@@ -259,8 +341,10 @@
   ];
 
   const VLGovUniformsAndEpaulettes = {
-    activeBadgeViewer: null,
-    showingAnimEntities: new Map(), // entity -> timer
+    epCanvasCache: {},
+    epDataUrlCache: {},
+    uniformPreviewCache: {},
+    showingAnimEntities: new Map(),
 
     init() {
       injectGovBadgeStyles();
@@ -288,7 +372,294 @@
       return ent.appearance || GOV_UNIFORM_PRESETS.gov_m_black_redtie;
     },
 
-    // Подключаем все 14 комплектов формы и 10 погон в VLOutfits и планшет Правительства (VLGovFaction)
+    // HD-рендер одного погона в высоком разрешении (260x104) с текстурой сукна, кантом, зелёными просветами, гранёными 5-конечными звёздами и орлом
+    buildEpauletteHDCanvas(ep) {
+      if (this.epCanvasCache[ep.id]) return this.epCanvasCache[ep.id];
+
+      const W = 260;
+      const H = 104;
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d');
+
+      const pad = 6;
+      const x0 = pad;
+      const y0 = pad;
+      const w = W - pad * 2;
+      const h = H - pad * 2;
+      const tipX = x0 + w - 26;
+
+      // 1. Внешний объёмный контур погона со скошенным верхним углом (как на схеме юстиции)
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(tipX, y0);
+      ctx.lineTo(x0 + w, y0 + h * 0.5);
+      ctx.lineTo(tipX, y0 + h);
+      ctx.lineTo(x0, y0 + h);
+      ctx.closePath();
+
+      // Золотой металлический кант с градиентом
+      const goldBorder = ctx.createLinearGradient(0, y0, 0, y0 + h);
+      goldBorder.addColorStop(0, '#fef08a');
+      goldBorder.addColorStop(0.5, '#eab308');
+      goldBorder.addColorStop(1, '#a16207');
+      ctx.fillStyle = goldBorder;
+      ctx.fill();
+
+      // 2. Внутреннее поле тёмно-синего сукна
+      const inset = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(x0 + inset, y0 + inset);
+      ctx.lineTo(tipX - 2, y0 + inset);
+      ctx.lineTo(x0 + w - inset - 2, y0 + h * 0.5);
+      ctx.lineTo(tipX - 2, y0 + h - inset);
+      ctx.lineTo(x0 + inset, y0 + h - inset);
+      ctx.closePath();
+
+      const clothGrad = ctx.createLinearGradient(0, y0, 0, y0 + h);
+      clothGrad.addColorStop(0, '#1e3a6e');
+      clothGrad.addColorStop(0.5, '#152952');
+      clothGrad.addColorStop(1, '#0d1b38');
+      ctx.fillStyle = clothGrad;
+      ctx.fill();
+
+      // Текстура переплетения нитей сукна
+      ctx.save();
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.045)';
+      ctx.lineWidth = 1;
+      for (let tx = x0; tx < x0 + w; tx += 4) {
+        ctx.beginPath();
+        ctx.moveTo(tx, y0);
+        ctx.lineTo(tx - 16, y0 + h);
+        ctx.stroke();
+      }
+
+      if (ep.kind === 'stripes') {
+        // Зелёно-золотые просветы юстиции (1 или 2 просвета)
+        const stripeCol = '#2d8a68';
+        const stripeEdge = '#eab308';
+        if (ep.stripes === 1) {
+          ctx.fillStyle = stripeCol;
+          ctx.fillRect(x0 + inset, y0 + h * 0.5 - 4.5, w - 34, 9);
+          ctx.strokeStyle = stripeEdge;
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x0 + inset, y0 + h * 0.5 - 4.5, w - 34, 9);
+        } else {
+          [y0 + h * 0.33, y0 + h * 0.67].forEach((sy) => {
+            ctx.fillStyle = stripeCol;
+            ctx.fillRect(x0 + inset, sy - 4, w - 34, 8);
+            ctx.strokeStyle = stripeEdge;
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x0 + inset, sy - 4, w - 34, 8);
+          });
+        }
+      } else {
+        // Шитое генеральское золотое поле с орнаментом
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.42)';
+        ctx.lineWidth = 1.6;
+        for (let gx = x0 + 10; gx < tipX - 6; gx += 12) {
+          ctx.beginPath();
+          ctx.moveTo(gx, y0 + 10);
+          ctx.lineTo(gx + 6, y0 + h * 0.5);
+          ctx.lineTo(gx, y0 + h - 10);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // 3. Объёмная гербовая пуговица у скошенного края (для погон с просветами)
+      if (ep.kind === 'stripes') {
+        const btnX = tipX - 10;
+        const btnY = y0 + h * 0.5;
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+        ctx.beginPath();
+        ctx.arc(btnX + 1.5, btnY + 2, 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        const btnGrad = ctx.createRadialGradient(btnX - 3, btnY - 3, 1.5, btnX, btnY, 10.5);
+        btnGrad.addColorStop(0, '#fef9c3');
+        btnGrad.addColorStop(0.55, '#eab308');
+        btnGrad.addColorStop(1, '#854d0e');
+        ctx.fillStyle = btnGrad;
+        ctx.beginPath();
+        ctx.arc(btnX, btnY, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#713f12';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+
+      // 4. Гранёная 5-конечная объёмная золотая звезда (10 лучевых граней со светотенью)
+      const drawFacetedStar = (cx, cy, outerR) => {
+        const innerR = outerR * 0.42;
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // Тень от звезды на сукне
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.48)';
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const px = Math.cos(a) * r + 2;
+          const py = Math.sin(a) * r + 2.5;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // 10 отдельных граней звезды (светлое и тёмное золото поочерёдно)
+        const pts = [];
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? outerR : innerR;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          pts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+        }
+
+        for (let i = 0; i < 10; i++) {
+          const p1 = pts[i];
+          const p2 = pts[(i + 1) % 10];
+          ctx.fillStyle = i % 2 === 0 ? '#fef08a' : '#ca8a04';
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        ctx.strokeStyle = '#713f12';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        pts.forEach((pt, idx) => {
+          if (idx === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        });
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.restore();
+      };
+
+      const rSmall = 11.5;
+      const rMed = 14.5;
+      const rBig = 18.5;
+
+      if (ep.id === 'jurist_3') {
+        drawFacetedStar(x0 + 38, y0 + h * 0.30, rSmall);
+        drawFacetedStar(x0 + 38, y0 + h * 0.70, rSmall);
+      } else if (ep.id === 'jurist_2') {
+        drawFacetedStar(x0 + 36, y0 + h * 0.30, rSmall);
+        drawFacetedStar(x0 + 36, y0 + h * 0.70, rSmall);
+        drawFacetedStar(x0 + 76, y0 + h * 0.50, rSmall);
+      } else if (ep.id === 'jurist_1') {
+        drawFacetedStar(x0 + 34, y0 + h * 0.30, rSmall);
+        drawFacetedStar(x0 + 34, y0 + h * 0.70, rSmall);
+        drawFacetedStar(x0 + 72, y0 + h * 0.50, rSmall);
+        drawFacetedStar(x0 + 112, y0 + h * 0.50, rSmall);
+      } else if (ep.id === 'ml_sovetnik') {
+        drawFacetedStar(x0 + 74, y0 + h * 0.50, rMed);
+      } else if (ep.id === 'sovetnik') {
+        drawFacetedStar(x0 + 44, y0 + h * 0.33, rMed);
+        drawFacetedStar(x0 + 44, y0 + h * 0.67, rMed);
+      } else if (ep.id === 'st_sovetnik') {
+        drawFacetedStar(x0 + 42, y0 + h * 0.33, rMed);
+        drawFacetedStar(x0 + 42, y0 + h * 0.67, rMed);
+        drawFacetedStar(x0 + 86, y0 + h * 0.50, rMed);
+      } else if (ep.id === 'gos_sovetnik_3') {
+        drawFacetedStar(x0 + 84, y0 + h * 0.50, rBig);
+      } else if (ep.id === 'gos_sovetnik_2') {
+        drawFacetedStar(x0 + 56, y0 + h * 0.50, rBig);
+        drawFacetedStar(x0 + 114, y0 + h * 0.50, rBig);
+      } else if (ep.id === 'gos_sovetnik_1') {
+        drawFacetedStar(x0 + 46, y0 + h * 0.50, rBig);
+        drawFacetedStar(x0 + 96, y0 + h * 0.50, rBig);
+        drawFacetedStar(x0 + 146, y0 + h * 0.50, rBig);
+      } else if (ep.id === 'deistv_gos_sovetnik') {
+        drawFacetedStar(x0 + 52, y0 + h * 0.50, rBig + 1);
+        // Шитый золотой двуглавый орёл
+        const ex = x0 + 124;
+        const ey = y0 + h * 0.50;
+        ctx.save();
+        ctx.translate(ex, ey);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(2, 2, 23, 18, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        const eagleGrad = ctx.createRadialGradient(-4, -4, 3, 0, 0, 22);
+        eagleGrad.addColorStop(0, '#fef9c3');
+        eagleGrad.addColorStop(0.55, '#eab308');
+        eagleGrad.addColorStop(1, '#92400e');
+        ctx.fillStyle = eagleGrad;
+        // Крылья и туловище орла
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.bezierCurveTo(14, -22, 25, -8, 22, 8);
+        ctx.lineTo(10, 14);
+        ctx.lineTo(0, 19);
+        ctx.lineTo(-10, 14);
+        ctx.lineTo(-22, 8);
+        ctx.bezierCurveTo(-25, -8, -14, -22, 0, -14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#713f12';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Две головы и короны
+        ctx.beginPath();
+        ctx.arc(-6, -15, 4.2, 0, Math.PI * 2);
+        ctx.arc(6, -15, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.restore();
+      this.epCanvasCache[ep.id] = c;
+      return c;
+    },
+
+    getEpauletteDataUrl(ep) {
+      if (this.epDataUrlCache[ep.id]) return this.epDataUrlCache[ep.id];
+      const canvas = this.buildEpauletteHDCanvas(ep);
+      this.epDataUrlCache[ep.id] = canvas.toDataURL('image/png');
+      return this.epDataUrlCache[ep.id];
+    },
+
+    // Генерация полноростового превью костюма для меню «Сменить форму»
+    getUniformPreviewDataUrl(presetId) {
+      if (this.uniformPreviewCache[presetId]) return this.uniformPreviewCache[presetId];
+      const preset = GOV_UNIFORM_PRESETS[presetId];
+      if (!preset) return '';
+
+      const c = document.createElement('canvas');
+      c.width = 140;
+      c.height = 200;
+      const ctx = c.getContext('2d');
+
+      ctx.save();
+      ctx.translate(70, 184);
+      ctx.scale(2.9, 2.9);
+
+      const dummy = {
+        dir: 'down',
+        isMoving: false,
+        walkPhase: 0,
+        appearance: preset,
+      };
+      this.drawHighDetailGovCharacter(ctx, dummy, 0, 0, preset);
+
+      ctx.restore();
+      this.uniformPreviewCache[presetId] = c.toDataURL('image/png');
+      return this.uniformPreviewCache[presetId];
+    },
+
     registerAllPresets() {
       const attach = () => {
         if (window.VLOutfits && VLOutfits.presets) {
@@ -307,21 +678,63 @@
             VLGovFaction.registerEpaulettes({ id: ep.id, name: ep.name });
           });
 
+          // Окно «Сменить форму» с картинками всех 14 комплектов
+          if (!VLGovFaction.openUniformPickerModal._picHook) {
+            VLGovFaction.openUniformPickerModal = function (target) {
+              const tName = VLGovUniformsAndEpaulettes.getEntityName(target);
+              const curApp = VLGovUniformsAndEpaulettes.getEntityAppearance(target);
+              const cardsHtml = Object.entries(GOV_UNIFORM_PRESETS).map(([id, preset]) => {
+                const imgUrl = VLGovUniformsAndEpaulettes.getUniformPreviewDataUrl(id);
+                const isCur = curApp?.govStyle === preset.govStyle;
+                return (
+                  '<div class="vl-uni-card ' + (isCur ? 'active' : '') + '" data-pick-uni="' + id + '">' +
+                    '<div class="vl-uni-preview"><img src="' + imgUrl + '" style="width:82px; height:118px; object-fit:contain;" /></div>' +
+                    '<div class="vl-uni-label">' + preset.name + '</div>' +
+                  '</div>'
+                );
+              }).join('');
+
+              this.openSubModal(
+                '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+                  '<div style="font-size:15px; font-weight:900; color:#fff;">СМЕНИТЬ ФОРМУ: ' + tName.toUpperCase() + '</div>' +
+                  '<button type="button" class="vl-gov-btn outline" id="vl-uni-cancel">Закрыть</button>' +
+                '</div>' +
+                '<div class="vl-uni-grid">' + cardsHtml + '</div>'
+              );
+              document.getElementById('vl-uni-cancel').onclick = () => this.closeSubModal();
+              document.querySelectorAll('[data-pick-uni]').forEach((card) => {
+                card.onclick = () => {
+                  const key = card.dataset.pickUni;
+                  if (target === this.getPlayer() && window.VLOutfits) {
+                    VLOutfits.applyPresetToPlayer(key);
+                  } else if (window.VLOutfits && VLOutfits.presets[key]) {
+                    target.appearance = JSON.parse(JSON.stringify(VLOutfits.presets[key]));
+                  }
+                  if (window.VLChat) VLChat.addMessage('[Правительство] Форма сотрудника ' + tName + ' изменена.', '#38BDF8');
+                  this.closeSubModal();
+                };
+              });
+            };
+            VLGovFaction.openUniformPickerModal._picHook = true;
+          }
+
+          // Окно «Сменить погоны» с крупными детализированными HD-изображениями погон и кнопкой «Снять погоны»
           if (!VLGovFaction.openEpaulettesPickerModal._epFullHook) {
             VLGovFaction.openEpaulettesPickerModal = function (target) {
               const tName = VLGovUniformsAndEpaulettes.getEntityName(target);
               this.openSubModal(
                 '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-                  '<div style="font-size:14px; font-weight:900; color:#fff;">ПОГОНЫ: ' + tName.toUpperCase() + '</div>' +
+                  '<div style="font-size:15px; font-weight:900; color:#fff;">ПОГОНЫ: ' + tName.toUpperCase() + '</div>' +
                   '<button type="button" class="vl-gov-btn red" data-pick-ep="none">Снять погоны</button>' +
                 '</div>' +
-                '<div style="display:grid; grid-template-columns:1fr 1fr; gap:7px; max-height:320px; overflow-y:auto;">' +
+                '<div class="vl-ep-grid">' +
                   GOV_EPAULETTES_CATALOG.map((ep) => {
                     const isCur = target.factionEpaulettes === ep.id;
+                    const imgUrl = VLGovUniformsAndEpaulettes.getEpauletteDataUrl(ep);
                     return (
-                      '<button type="button" class="vl-gov-btn ' + (isCur ? 'green' : 'slate') + '" data-pick-ep="' + ep.id + '" style="display:flex; align-items:center; gap:10px; text-align:left; padding:7px 10px;">' +
-                        VLGovUniformsAndEpaulettes.renderEpauletteMiniSvg(ep) +
-                        '<span style="font-size:10.5px; line-height:1.2;">' + ep.name + '</span>' +
+                      '<button type="button" class="vl-ep-card ' + (isCur ? 'active' : '') + '" data-pick-ep="' + ep.id + '">' +
+                        '<img src="' + imgUrl + '" style="width:110px; height:44px; object-fit:contain; flex-shrink:0;" />' +
+                        '<span style="font-size:11.5px; font-weight:800; color:#f8fafc; line-height:1.25;">' + ep.name + '</span>' +
                       '</button>'
                     );
                   }).join('') +
@@ -353,151 +766,25 @@
       attach();
     },
 
-    // Векторный превью-погон для меню выбора
-    renderEpauletteMiniSvg(ep) {
-      const w = 44;
-      const h = 18;
-      let inner = '<rect x="1" y="1" width="42" height="16" rx="2" fill="#172554" stroke="#eab308" stroke-width="1.3"/>';
-      if (ep.kind === 'stripes') {
-        if (ep.stripes === 1) {
-          inner += '<line x1="3" y1="9" x2="36" y2="9" stroke="#ca8a04" stroke-width="1.4"/>';
-        } else {
-          inner += '<line x1="3" y1="6.5" x2="36" y2="6.5" stroke="#ca8a04" stroke-width="1.2"/>';
-          inner += '<line x1="3" y1="11.5" x2="36" y2="11.5" stroke="#ca8a04" stroke-width="1.2"/>';
-        }
-        inner += '<circle cx="39" cy="9" r="2.2" fill="#facc15"/>';
-      } else {
-        inner += '<rect x="2.5" y="2.5" width="39" height="13" fill="none" stroke="#facc15" stroke-width="0.9" stroke-dasharray="2,1"/>';
-      }
-      const starCount = ep.stars || 1;
-      for (let i = 0; i < starCount; i++) {
-        const sx = 9 + i * 8;
-        inner += '<circle cx="' + sx + '" cy="9" r="2.2" fill="#fde047"/>';
-      }
-      if (ep.eagle) {
-        inner += '<circle cx="26" cy="9" r="3.4" fill="#facc15"/>';
-      }
-      return '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" style="flex-shrink:0;">' + inner + '</svg>';
-    },
-
-    // Отрисовка 1 реалистичного погона на Canvas (используется в паре под капсулами ника)
-    drawSingleEpauletteCanvas(ctx, x, y, ep) {
-      const w = 32;
-      const h = 13;
-      ctx.save();
-      ctx.translate(x, y);
-
-      // Основа погона (тёмно-синее сукно с золотым кантом и скошенным краем)
-      ctx.fillStyle = '#172a56';
-      ctx.strokeStyle = '#eab308';
-      ctx.lineWidth = 1.1;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(w - 4, 0);
-      ctx.lineTo(w, h * 0.5);
-      ctx.lineTo(w - 4, h);
-      ctx.lineTo(0, h);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      if (ep.kind === 'stripes') {
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = 1;
-        if (ep.stripes === 1) {
-          ctx.beginPath();
-          ctx.moveTo(1.5, h * 0.5);
-          ctx.lineTo(w - 6, h * 0.5);
-          ctx.stroke();
-        } else {
-          ctx.beginPath();
-          ctx.moveTo(1.5, 4.3);
-          ctx.lineTo(w - 6, 4.3);
-          ctx.moveTo(1.5, h - 4.3);
-          ctx.lineTo(w - 6, h - 4.3);
-          ctx.stroke();
-        }
-        // Золотая форменная пуговица у края
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.arc(w - 4.5, h * 0.5, 1.7, 0, Math.PI * 2);
-        ctx.fill();
-      } else {
-        // Шитое генеральское зигзагообразное поле
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
-        ctx.lineWidth = 0.8;
-        ctx.strokeRect(1.5, 1.5, w - 6.5, h - 3);
-      }
-
-      // Отрисовка золотых звёзд
-      const drawGoldStar = (sx, sy, r) => {
-        ctx.fillStyle = '#fef08a';
-        ctx.strokeStyle = '#854d0e';
-        ctx.lineWidth = 0.4;
-        ctx.beginPath();
-        for (let k = 0; k < 10; k++) {
-          const rad = k % 2 === 0 ? r : r * 0.44;
-          const ang = (k * Math.PI) / 5 - Math.PI / 2;
-          const px = sx + Math.cos(ang) * rad;
-          const py = sy + Math.sin(ang) * rad;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      };
-
-      const rStar = ep.kind === 'general' ? 2.7 : (ep.starSize === 'med' ? 2.3 : 1.9);
-      if (ep.stars === 1) {
-        drawGoldStar(ep.eagle ? 8 : 12, h * 0.5, rStar);
-      } else if (ep.stars === 2) {
-        drawGoldStar(7, ep.kind === 'general' ? h * 0.5 : 4.2, rStar);
-        drawGoldStar(ep.kind === 'general' ? 15 : 7, ep.kind === 'general' ? h * 0.5 : h - 4.2, rStar);
-      } else if (ep.stars === 3) {
-        if (ep.kind === 'general') {
-          drawGoldStar(6.5, h * 0.5, rStar);
-          drawGoldStar(13.5, h * 0.5, rStar);
-          drawGoldStar(20.5, h * 0.5, rStar);
-        } else {
-          drawGoldStar(6, 4.1, rStar);
-          drawGoldStar(6, h - 4.1, rStar);
-          drawGoldStar(13, h * 0.5, rStar);
-        }
-      } else if (ep.stars === 4) {
-        drawGoldStar(6, 4.1, rStar);
-        drawGoldStar(6, h - 4.1, rStar);
-        drawGoldStar(12.5, h * 0.5, rStar);
-        drawGoldStar(19, h * 0.5, rStar);
-      }
-
-      // Золотой двуглавый орёл у действительного государственного советника
-      if (ep.eagle) {
-        ctx.fillStyle = '#facc15';
-        ctx.beginPath();
-        ctx.ellipse(19.5, h * 0.5, 4.2, 3.1, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ca8a04';
-        ctx.beginPath();
-        ctx.arc(18.2, 3.8, 1.1, 0, Math.PI * 2);
-        ctx.arc(20.8, 3.8, 1.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
-      ctx.restore();
-    },
-
-    // Отрисовка пары погон строго под ником и под капсулами статуса (если погоны надеты)
+    // Отрисовка пары строгих чётких погон строго под капсулами статуса (между капсулами и головой)
     drawOverheadEpaulettes(ctx, screenX, screenY, entity) {
       if (!entity || !entity.factionEpaulettes || entity.factionEpaulettes === 'none') return;
       const ep = GOV_EPAULETTES_CATALOG.find((x) => x.id === entity.factionEpaulettes);
       if (!ep) return;
 
-      const pairY = screenY - 58;
-      this.drawSingleEpauletteCanvas(ctx, screenX - 34, pairY, ep);
-      this.drawSingleEpauletteCanvas(ctx, screenX + 2, pairY, ep);
+      const hdCanvas = this.buildEpauletteHDCanvas(ep);
+      const drawW = 34;
+      const drawH = 13.5;
+      const pairY = Math.round(screenY - 65);
+
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(hdCanvas, Math.round(screenX - drawW - 2), pairY, drawW, drawH);
+      ctx.drawImage(hdCanvas, Math.round(screenX + 2), pairY, drawW, drawH);
+      ctx.restore();
     },
-    // Перехват отрисовки персонажа: многослойные костюмы, женские волосы (спереди/сбоку/сзади), 2 погона под ником и 3D-анимация показа удостоверения
+    // Перехват отрисовки персонажа: многослойная детализированная форма, женские волосы при повороте, пара погон под плашкой и анимация удостоверения
     hookCharacterRenderer() {
       const tryHook = () => {
         if (!window.VLCharacterRenderer || typeof VLCharacterRenderer.drawEntity !== 'function') {
@@ -509,34 +796,17 @@
         const origDrawEntity = VLCharacterRenderer.drawEntity.bind(VLCharacterRenderer);
         const wrappedDrawEntity = function (ctx, entity, screenX, screenY) {
           const app = VLGovUniformsAndEpaulettes.getEntityAppearance(entity);
-          const dir = entity?.dir || 'down';
-          const isFemale = Boolean(app?.isFemale);
-          const hairCol = app?.hairColor || '#4a3222';
 
-          // 1. Задний слой женских длинных волос (когда персонаж стоит лицом или в профиль — волосы уходят назад за голову)
-          if (isFemale && dir !== 'up') {
-            VLGovUniformsAndEpaulettes.drawFemaleBackHair(ctx, screenX, screenY, dir, hairCol);
+          if (app && app.govStyle && !entity.isMasked) {
+            VLGovUniformsAndEpaulettes.drawHighDetailGovCharacter(ctx, entity, screenX, screenY, app);
+            if (typeof VLCharacterRenderer.drawNameplate === 'function') {
+              VLCharacterRenderer.drawNameplate(ctx, entity, screenX, screenY);
+            }
+            VLGovUniformsAndEpaulettes.drawOverheadEpaulettes(ctx, screenX, screenY, entity);
+            return;
           }
 
-          // Стандартная отрисовка тела/одежды
           origDrawEntity(ctx, entity, screenX, screenY);
-
-          // 2. Поверх отрисовки — детализированные элементы костюмов Правительства (юбки, пуловер, полоски, балаклава, шлем, фуражка, пилотка, жилет ФСО)
-          if (app && app.govStyle) {
-            VLGovUniformsAndEpaulettes.drawGovOutfitDetails(ctx, screenX, screenY, dir, app);
-          }
-
-          // 3. Передний слой женских волос: когда стоит спиной ('up') — полностью закрывают затылок и шею; сбоку — прядь вдоль плеча
-          if (isFemale) {
-            VLGovUniformsAndEpaulettes.drawFemaleFrontOrBackOverlayHair(ctx, screenX, screenY, dir, hairCol);
-          }
-
-          // 4. Анимация поднятой руки с раскрытой книжкой удостоверения при показе
-          if (entity && VLGovUniformsAndEpaulettes.showingAnimEntities.has(entity)) {
-            VLGovUniformsAndEpaulettes.drawHoldingBadgeArm(ctx, screenX, screenY, dir);
-          }
-
-          // 5. Пара реалистичных погон под ником и под капсулами статуса (если погоны надеты)
           if (entity && !entity.isMasked) {
             VLGovUniformsAndEpaulettes.drawOverheadEpaulettes(ctx, screenX, screenY, entity);
           }
@@ -548,222 +818,597 @@
       tryHook();
     },
 
-    drawFemaleBackHair(ctx, sx, sy, dir, hairCol) {
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.fillStyle = hairCol;
-      if (dir === 'down') {
-        // Волосы мягко ниспадают за спиной и плечами, не перекрывая лицо
-        ctx.beginPath();
-        ctx.roundRect(-8.5, -45, 17, 23, 6);
-        ctx.fill();
-      } else {
-        const s = dir === 'right' ? 1 : -1;
-        ctx.beginPath();
-        ctx.roundRect(-s * 7.5 - 3.5, -45, 8.5, 22, 4);
-        ctx.fill();
-      }
-      ctx.restore();
-    },
+    // Многослойная реалистичная отрисовка всех 14 комплектов формы Правительства (вид спереди, со спины и в профиль)
+    drawHighDetailGovCharacter(ctx, entity, sx, sy, app) {
+      const dir = entity?.dir || 'down';
+      const isMoving = Boolean(entity?.isMoving);
+      const phase = entity?.walkPhase || 0;
+      const swing = isMoving ? Math.sin(phase) * 4.5 : 0;
+      const bob = isMoving ? Math.abs(Math.cos(phase)) * 1.3 : 0;
 
-    drawFemaleFrontOrBackOverlayHair(ctx, sx, sy, dir, hairCol) {
-      ctx.save();
-      ctx.translate(sx, sy);
-      ctx.fillStyle = hairCol;
-      if (dir === 'up') {
-        // Когда персонаж стоит спиной — длинные волосы полностью скрывают затылок и шею
-        ctx.beginPath();
-        ctx.arc(0, -40, 7.6, 0, Math.PI * 2);
-        ctx.roundRect(-7.8, -41, 15.6, 21, 5);
-        ctx.fill();
-      } else if (dir === 'down') {
-        // Аккуратные боковые пряди у висков, лицо полностью открыто
-        ctx.fillRect(-7.4, -42, 2.2, 13);
-        ctx.fillRect(5.2, -42, 2.2, 13);
-      } else {
-        const s = dir === 'right' ? 1 : -1;
-        ctx.beginPath();
-        ctx.roundRect(-s * 5.2 - 3, -44, 6.5, 19, 3);
-        ctx.fill();
-      }
-      ctx.restore();
-    },
-
-    drawGovOutfitDetails(ctx, sx, sy, dir, app) {
       const style = app.govStyle;
+      const isFemale = Boolean(app.isFemale);
+      const hairCol = app.hairColor || '#3b281c';
+      const skin = entity?.skinTone || '#ecc2a1';
+      const skinShade = '#cfa07e';
+
+      const jacketCol = app.top?.color || '#18181b';
+      const lapelCol = app.top?.lapelColor || '#09090b';
+      const shirtCol = app.top?.shirtColor || '#f8fafc';
+      const tieCol = app.top?.tieColor && app.top.tieColor !== 'none' ? app.top.tieColor : null;
+      const sleeveCol = app.top?.sleeveColor || jacketCol;
+      const pantsCol = app.legs?.color || '#18181b';
+      const shoeCol = app.feet?.color || '#090d16';
+
+      const isSkirt = style === 'f_white_skirt' || style === 'f_dark_skirt_pin' || style === 'f_blue_pilotka';
+      const isFsoMale = style === 'm_fso_tactical';
+      const isFsoFemale = style === 'f_fso_tactical';
+      const isBlueUniform = style === 'm_blue_parade' || style === 'f_blue_pilotka';
+
       ctx.save();
       ctx.translate(sx, sy);
 
-      // Юбки-карандаш для женских комплектов (заменяют брючный просвет)
-      if (style === 'f_white_skirt' || style === 'f_dark_skirt_pin' || style === 'f_blue_pilotka') {
-        const skirtCol = style === 'f_blue_pilotka' ? '#174978' : (style === 'f_dark_skirt_pin' ? '#27272a' : '#14161a');
-        ctx.fillStyle = skirtCol;
+      // 1. Мягкая многослойная контактная тень на земле
+      const shGrad = ctx.createRadialGradient(0, 1, 2, 0, 1, 14);
+      shGrad.addColorStop(0, 'rgba(0, 0, 0, 0.52)');
+      shGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = shGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 14, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. Задний слой женских длинных волос (когда смотрит лицом 'down' или в профиль — волосы за спиной и плечами)
+      if (isFemale && dir !== 'up' && !isFsoFemale) {
+        ctx.fillStyle = hairCol;
+        if (dir === 'down') {
+          ctx.beginPath();
+          ctx.roundRect(-8.8, -45 - bob, 17.6, 23, 6);
+          ctx.fill();
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+          ctx.fillRect(-7.5, -34 - bob, 15, 11);
+        } else {
+          const s = dir === 'right' ? 1 : -1;
+          ctx.beginPath();
+          ctx.roundRect(-s * 7.8 - 3.5, -45 - bob, 8.5, 22, 4);
+          ctx.fill();
+        }
+      }
+
+      // 3. Ноги / Брюки / Капрон и обувь (со светотенью и складками сгиба)
+      if (dir === 'down' || dir === 'up') {
+        const legW = isFemale ? 4.3 : 5.2;
+        [-3.4, 3.4].forEach((lx, idx) => {
+          const lOff = idx === 0 ? swing * 0.45 : -swing * 0.45;
+          const footY = -1 + lOff * 0.35;
+
+          if (isSkirt) {
+            // Стройные ноги в телесных колготках под юбкой
+            ctx.fillStyle = '#dfb598';
+            ctx.fillRect(lx - legW * 0.42, -13 - bob, legW * 0.84, 11);
+            ctx.fillStyle = 'rgba(0,0,0,0.12)';
+            ctx.fillRect(lx + legW * 0.15, -13 - bob, legW * 0.25, 11);
+          } else {
+            // Объёмные классические брюки со стрелкой и тенью по внутреннему шву
+            ctx.fillStyle = pantsCol;
+            ctx.beginPath();
+            ctx.roundRect(lx - legW * 0.5, -19 - bob, legW, 17, 1.5);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+            ctx.fillRect(lx + (idx === 0 ? legW * 0.2 : -legW * 0.45), -19 - bob, legW * 0.28, 17);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+            ctx.lineWidth = 0.7;
+            ctx.beginPath();
+            ctx.moveTo(lx, -18 - bob);
+            ctx.lineTo(lx, -3 - bob);
+            ctx.stroke();
+
+            if (style === 'm_blue_parade') {
+              ctx.fillStyle = '#38bdf8';
+              ctx.fillRect(idx === 0 ? lx - legW * 0.5 : lx + legW * 0.5 - 1, -19 - bob, 1, 17);
+            }
+          }
+
+          // Детализированная обувь (лакированные туфли / лодочки / тактические берцы)
+          ctx.fillStyle = shoeCol;
+          ctx.beginPath();
+          ctx.roundRect(lx - legW * 0.52, footY - 3.2, legW * 1.04, 3.6, 1.4);
+          ctx.fill();
+          if (dir === 'down') {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+            ctx.fillRect(lx - legW * 0.3, footY - 2.6, legW * 0.6, 1);
+          }
+        });
+      } else {
+        // Вид в профиль (шаг с объёмной тенью задней ноги)
+        const s = dir === 'right' ? 1 : -1;
+        [-1, 1].forEach((legSign, idx) => {
+          const stepX = s * legSign * swing * 0.9;
+          ctx.save();
+          ctx.translate(stepX, 0);
+          if (idx === 0) ctx.filter = 'brightness(0.78)';
+
+          if (isSkirt) {
+            ctx.fillStyle = '#dfb598';
+            ctx.fillRect(-2.1, -13 - bob, 4.2, 11);
+          } else {
+            ctx.fillStyle = pantsCol;
+            ctx.beginPath();
+            ctx.roundRect(-2.8, -19 - bob, 5.6, 17, 1.8);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = shoeCol;
+          ctx.beginPath();
+          ctx.roundRect(-2.8 + (s > 0 ? 0 : -1.5), -3.2, 7.1, 3.4, 1.5);
+          ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      // 4. Юбка-карандаш (для женских комплектов с юбкой)
+      if (isSkirt) {
+        ctx.fillStyle = pantsCol;
         if (dir === 'down' || dir === 'up') {
           ctx.beginPath();
-          ctx.roundRect(-7.5, -20, 15, 11.5, 2);
+          ctx.moveTo(-6.8, -20 - bob);
+          ctx.lineTo(6.8, -20 - bob);
+          ctx.lineTo(6.1, -10.5 - bob);
+          ctx.lineTo(-6.1, -10.5 - bob);
+          ctx.closePath();
           ctx.fill();
+
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+          ctx.fillRect(3.2, -20 - bob, 2.9, 9.5);
+          ctx.fillRect(-6.1, -11.5 - bob, 12.2, 1.2);
         } else {
           ctx.beginPath();
-          ctx.roundRect(-4.8, -20, 9.6, 11.5, 2);
+          ctx.roundRect(-4.3, -20 - bob, 8.6, 9.5, 1.8);
           ctx.fill();
         }
       }
 
-      // Чёрный пуловер с V-вырезом (Комплект 1)
-      if (style === 'm_grey_pullover' && dir === 'down') {
-        ctx.fillStyle = '#18181b';
+      // 5. Задняя рука в профиль
+      if (dir === 'left' || dir === 'right') {
+        const s = dir === 'right' ? 1 : -1;
+        ctx.save();
+        ctx.translate(-s * swing * 0.65, -31 - bob);
+        ctx.fillStyle = sleeveCol;
+        ctx.filter = 'brightness(0.76)';
         ctx.beginPath();
-        ctx.moveTo(-4, -34);
-        ctx.lineTo(0, -28);
-        ctx.lineTo(4, -34);
-        ctx.lineTo(4, -20);
-        ctx.lineTo(-4, -20);
-        ctx.closePath();
+        ctx.roundRect(-2.2, 0, 4.4, 13, 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 6. Торс / Многослойный пиджак / Китель / Бронежилет ФСО
+      const torsoW = isFemale ? 13.6 : 15.6;
+      const torsoH = isFemale ? 15.5 : 16.5;
+      const torsoTop = -34.5 - bob;
+
+      if (dir === 'down' || dir === 'up') {
+        // Основной силуэт пиджака/кителя со светотенью по бокам
+        const bodyGrad = ctx.createLinearGradient(-torsoW * 0.5, torsoTop, torsoW * 0.5, torsoTop);
+        bodyGrad.addColorStop(0, jacketCol);
+        bodyGrad.addColorStop(0.5, jacketCol);
+        bodyGrad.addColorStop(1, lapelCol);
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.roundRect(-torsoW * 0.5, torsoTop, torsoW, torsoH, [3.5, 3.5, 1.5, 1.5]);
+        ctx.fill();
+
+        // Тонкая вертикальная полоска ткани (Комплекты 3 и 6)
+        if (style === 'm_black_pinstripe' || style === 'm_blue_stripe') {
+          ctx.strokeStyle = style === 'm_blue_stripe' ? 'rgba(147, 197, 253, 0.36)' : 'rgba(255, 255, 255, 0.14)';
+          ctx.lineWidth = 0.7;
+          for (let px = -5.5; px <= 5.5; px += 2.75) {
+            ctx.beginPath();
+            ctx.moveTo(px, torsoTop + 1);
+            ctx.lineTo(px, torsoTop + torsoH - 1);
+            ctx.stroke();
+          }
+        }
+
+        if (dir === 'down') {
+          if (isFsoMale || isFsoFemale) {
+            // Тактический разгрузочный жилет ФСО с подсумками, стропами и шевроном
+            ctx.fillStyle = '#090a0e';
+            ctx.fillRect(-torsoW * 0.5, torsoTop + torsoH - 2.6, torsoW, 2.8);
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(-1.6, torsoTop + torsoH - 2.4, 3.2, 2.4); // пряжка тактического пояса
+
+            if (isFsoFemale) {
+              // Объёмный плитник с 3 подсумками и патчем триколора
+              ctx.fillStyle = '#1d212b';
+              ctx.beginPath();
+              ctx.roundRect(-5.6, torsoTop + 1.5, 11.2, 11.5, 2);
+              ctx.fill();
+
+              [-3.6, 0, 3.6].forEach((px) => {
+                ctx.fillStyle = '#111318';
+                ctx.fillRect(px - 1.4, torsoTop + 6.5, 2.8, 5.5);
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 0.6;
+                ctx.strokeRect(px - 1.4, torsoTop + 6.5, 2.8, 5.5);
+              });
+
+              // Патч триколора на груди
+              ctx.fillStyle = '#ffffff'; ctx.fillRect(-2, torsoTop + 2.6, 4, 0.8);
+              ctx.fillStyle = '#2563eb'; ctx.fillRect(-2, torsoTop + 3.4, 4, 0.8);
+              ctx.fillStyle = '#dc2626'; ctx.fillRect(-2, torsoTop + 4.2, 4, 0.8);
+            } else {
+              // Нагрудные карманы с клапанами и золотая нашивка ФСО
+              ctx.strokeStyle = '#272b36';
+              ctx.lineWidth = 0.8;
+              ctx.strokeRect(-5.8, torsoTop + 3.2, 4.2, 4.5);
+              ctx.strokeRect(1.6, torsoTop + 3.2, 4.2, 4.5);
+              ctx.fillStyle = '#eab308';
+              ctx.fillRect(1.8, torsoTop + 1.6, 3.8, 1.3);
+            }
+          } else if (isBlueUniform) {
+            // Ведомственный синий китель с золотыми пуговицами, белой рубашкой, галстуком и золотыми петлицами
+            ctx.fillStyle = shirtCol;
+            ctx.beginPath();
+            ctx.moveTo(-2.8, torsoTop);
+            ctx.lineTo(0, torsoTop + 6.2);
+            ctx.lineTo(2.8, torsoTop);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.moveTo(-0.8, torsoTop + 1);
+            ctx.lineTo(0.8, torsoTop + 1);
+            ctx.lineTo(1.1, torsoTop + 5.8);
+            ctx.lineTo(0, torsoTop + 6.6);
+            ctx.lineTo(-1.1, torsoTop + 5.8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Золотые петлицы на воротнике
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-5.6, torsoTop + 1.2, 2.4, 1.3);
+            ctx.fillRect(3.2, torsoTop + 1.2, 2.4, 1.3);
+
+            // Ряд золотых пуговиц кителя
+            [torsoTop + 8, torsoTop + 11, torsoTop + 14].forEach((by) => {
+              ctx.fillStyle = '#facc15';
+              ctx.beginPath();
+              ctx.arc(0, by, 0.9, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          } else if (style === 'f_white_skirt') {
+            // Приталенная белая блузка с пуговицами и складками
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(0, torsoTop + 1);
+            ctx.lineTo(0, torsoTop + torsoH);
+            ctx.stroke();
+            [torsoTop + 4, torsoTop + 8, torsoTop + 12].forEach((by) => {
+              ctx.fillStyle = '#94a3b8';
+              ctx.beginPath();
+              ctx.arc(0, by, 0.65, 0, Math.PI * 2);
+              ctx.fill();
+            });
+          } else {
+            // Классические пиджаки / жакеты с V-вырезом рубашки, лацканами, галстуком и ремнём
+            const vDepth = style === 'm_navy_open' ? 12.5 : 9.5;
+            ctx.fillStyle = shirtCol;
+            ctx.beginPath();
+            ctx.moveTo(-3.4, torsoTop);
+            ctx.lineTo(0, torsoTop + vDepth);
+            ctx.lineTo(3.4, torsoTop);
+            ctx.closePath();
+            ctx.fill();
+
+            // Чёрный вязаный пуловер с V-вырезом (Комплект 1)
+            if (style === 'm_grey_pullover') {
+              ctx.fillStyle = '#18181b';
+              ctx.beginPath();
+              ctx.moveTo(-3.2, torsoTop + 2.2);
+              ctx.lineTo(0, torsoTop + 6.5);
+              ctx.lineTo(3.2, torsoTop + 2.2);
+              ctx.lineTo(3.2, torsoTop + torsoH);
+              ctx.lineTo(-3.2, torsoTop + torsoH);
+              ctx.closePath();
+              ctx.fill();
+            }
+
+            // Галстук с узлом и светотенью
+            if (tieCol) {
+              ctx.fillStyle = tieCol;
+              ctx.beginPath();
+              ctx.moveTo(-1.1, torsoTop + 1.2);
+              ctx.lineTo(1.1, torsoTop + 1.2);
+              ctx.lineTo(1.5, torsoTop + 8.5);
+              ctx.lineTo(0, torsoTop + 10.5);
+              ctx.lineTo(-1.5, torsoTop + 8.5);
+              ctx.closePath();
+              ctx.fill();
+
+              if (style === 'm_black_redtie') {
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+                ctx.lineWidth = 0.6;
+                ctx.beginPath();
+                ctx.moveTo(-1, torsoTop + 3.5); ctx.lineTo(1, torsoTop + 4.8);
+                ctx.moveTo(-1, torsoTop + 6.2); ctx.lineTo(1, torsoTop + 7.5);
+                ctx.stroke();
+              }
+            }
+
+            // Отложные лацканы пиджака
+            ctx.strokeStyle = lapelCol;
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.moveTo(-3.8, torsoTop + 0.5);
+            ctx.lineTo(-0.4, torsoTop + vDepth);
+            ctx.moveTo(3.8, torsoTop + 0.5);
+            ctx.lineTo(0.4, torsoTop + vDepth);
+            ctx.stroke();
+
+            // Белый нагрудный платок (Комплект 3) или значок-триколор (Комплект 8.3)
+            if (style === 'm_black_pinstripe') {
+              ctx.fillStyle = '#f8fafc';
+              ctx.fillRect(3.2, torsoTop + 3.4, 3.1, 1.3);
+            } else if (style === 'f_dark_skirt_pin') {
+              ctx.fillStyle = '#ffffff'; ctx.fillRect(3.3, torsoTop + 3.2, 2.2, 0.7);
+              ctx.fillStyle = '#2563eb'; ctx.fillRect(3.3, torsoTop + 3.9, 2.2, 0.7);
+              ctx.fillStyle = '#dc2626'; ctx.fillRect(3.3, torsoTop + 4.6, 2.2, 0.7);
+            }
+
+            // Пуговицы пиджака
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.beginPath();
+            ctx.arc(0, torsoTop + vDepth + 2.2, 0.7, 0, Math.PI * 2);
+            ctx.arc(0, torsoTop + vDepth + 5.0, 0.7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else {
+          // Спина: центральный шов пиджака/кителя и шлица внизу
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(0, torsoTop + 1);
+          ctx.lineTo(0, torsoTop + torsoH);
+          ctx.stroke();
+        }
+      } else {
+        // Вид в профиль
+        ctx.fillStyle = jacketCol;
+        ctx.beginPath();
+        ctx.roundRect(-4.4, torsoTop, 8.8, torsoH, 3);
         ctx.fill();
       }
 
-      // Белый нагрудный платок и тонкая полоска (Комплект 3)
-      if (style === 'm_black_pinstripe' && dir === 'down') {
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(3.2, -31.5, 3.2, 1.4);
-      }
-
-      // Тонкие вертикальные полоски на синем пиджаке (Комплект 6)
-      if (style === 'm_blue_stripe' && (dir === 'down' || dir === 'up')) {
-        ctx.strokeStyle = 'rgba(147, 197, 253, 0.35)';
-        ctx.lineWidth = 0.7;
-        for (let px = -6; px <= 6; px += 3) {
+      // 7. Руки (с манжетами рубашки и складкой на локте)
+      const armW = isFemale ? 3.5 : 4.2;
+      if (dir === 'down' || dir === 'up') {
+        [-torsoW * 0.5 - armW * 0.42, torsoW * 0.5 + armW * 0.42].forEach((ax, idx) => {
+          const armSwing = idx === 0 ? -swing * 0.4 : swing * 0.4;
+          ctx.fillStyle = sleeveCol;
           ctx.beginPath();
-          ctx.moveTo(px, -34);
-          ctx.lineTo(px, -19);
-          ctx.stroke();
-        }
-      }
-
-      // Значок-триколор на лацкане (Комплект 8.3) и очки (Комплект 8.2)
-      if (style === 'f_dark_skirt_pin' && dir === 'down') {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(3.5, -31, 2.4, 0.8);
-        ctx.fillStyle = '#2563eb';
-        ctx.fillRect(3.5, -30.2, 2.4, 0.8);
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(3.5, -29.4, 2.4, 0.8);
-      }
-      if (style === 'f_black_glasses' && dir === 'down') {
-        ctx.strokeStyle = '#090d16';
-        ctx.lineWidth = 0.85;
-        ctx.strokeRect(-4.6, -41.5, 3.6, 2.4);
-        ctx.strokeRect(1.0, -41.5, 3.6, 2.4);
-        ctx.beginPath();
-        ctx.moveTo(-1.0, -40.3);
-        ctx.lineTo(1.0, -40.3);
-        ctx.stroke();
-      }
-
-      // Мужская тактическая форма ФСО (балаклава + золотая надпись ФСО + кобура)
-      if (style === 'm_fso_tactical') {
-        if (dir === 'down') {
-          ctx.fillStyle = '#090a0d';
-          ctx.beginPath();
-          ctx.arc(0, -39.5, 6.4, 0, Math.PI * 2);
+          ctx.roundRect(ax - armW * 0.5, torsoTop + 0.5 + armSwing * 0.25, armW, 13.5, 2);
           ctx.fill();
-          // Прорезь для глаз
-          ctx.fillStyle = '#ecc2a1';
-          ctx.fillRect(-4.2, -41.6, 8.4, 2.3);
+
+          if (!isFsoMale && !isFsoFemale && !isBlueUniform && style !== 'f_white_skirt') {
+            ctx.fillStyle = shirtCol;
+            ctx.fillRect(ax - armW * 0.45, torsoTop + 13.2 + armSwing * 0.25, armW * 0.9, 1.1);
+          }
+
+          // Кисти рук или тактические перчатки
+          ctx.fillStyle = (isFsoMale || isFsoFemale) ? '#090a0d' : skin;
+          ctx.beginPath();
+          ctx.arc(ax, torsoTop + 15.2 + armSwing * 0.25, armW * 0.46, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else {
+        const s = dir === 'right' ? 1 : -1;
+        ctx.save();
+        ctx.translate(s * swing * 0.65, torsoTop + 1.2);
+        ctx.fillStyle = sleeveCol;
+        ctx.beginPath();
+        ctx.roundRect(-2.3, 0, 4.6, 13.5, 2.2);
+        ctx.fill();
+        ctx.fillStyle = (isFsoMale || isFsoFemale) ? '#090a0d' : skin;
+        ctx.beginPath();
+        ctx.arc(0, 14.5, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 8. Голова, лицо, очки, балаклава, тактический шлем, фуражка, пилотка и женские волосы
+      const headY = -41 - bob;
+      ctx.fillStyle = skinShade;
+      ctx.fillRect(-2.2, -36.5 - bob, 4.4, 2.8);
+
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.arc(0, headY, 5.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isFsoMale) {
+        // Балаклава ФСО + чёрная кепка с козырьком
+        ctx.fillStyle = '#090a0d';
+        ctx.beginPath();
+        ctx.arc(0, headY, 6.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (dir === 'down') {
+          ctx.fillStyle = skin;
+          ctx.fillRect(-3.8, headY - 1.6, 7.6, 2.2);
           ctx.fillStyle = '#0f172a';
-          ctx.fillRect(-2.8, -41.1, 1.3, 1.3);
-          ctx.fillRect(1.5, -41.1, 1.3, 1.3);
-          // Золотой шеврон ФСО на груди
-          ctx.fillStyle = '#eab308';
-          ctx.fillRect(2.2, -32.5, 4.2, 1.8);
+          ctx.fillRect(-2.5, headY - 1.1, 1.2, 1.2);
+          ctx.fillRect(1.3, headY - 1.1, 1.2, 1.2);
         } else if (dir === 'left' || dir === 'right') {
           const s = dir === 'right' ? 1 : -1;
-          ctx.fillStyle = '#090a0d';
-          ctx.beginPath();
-          ctx.arc(0, -39.5, 6.3, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#ecc2a1';
-          ctx.fillRect(s * 1.5, -41.6, s * 3.8, 2.2);
+          ctx.fillStyle = skin;
+          ctx.fillRect(s * 1.2, headY - 1.6, s * 3.8, 2.1);
         }
-      }
 
-      // Женская тактическая форма ФСО (тактический шлем с очками и гарнитурой + разгрузка)
-      if (style === 'f_fso_tactical') {
+        // Кепка ФСО
+        ctx.fillStyle = '#111318';
+        ctx.beginPath();
+        ctx.arc(0, headY - 1.5, 6.2, Math.PI, 0);
+        ctx.fill();
+        if (dir === 'down') {
+          ctx.fillStyle = '#050608';
+          ctx.beginPath();
+          ctx.ellipse(0, headY - 2.2, 6.4, 1.8, 0, 0, Math.PI);
+          ctx.fill();
+        } else if (dir === 'left' || dir === 'right') {
+          const s = dir === 'right' ? 1 : -1;
+          ctx.fillStyle = '#050608';
+          ctx.fillRect(s > 0 ? 1 : -9.5, headY - 3.2, 8.5, 1.7);
+        }
+      } else if (isFsoFemale) {
+        // Женский тактический шлем ФСО с очками, гарнитурой и прядями волос
+        if (dir !== 'up') {
+          ctx.fillStyle = hairCol;
+          ctx.fillRect(-5.8, headY - 1, 2.2, 8);
+          ctx.fillRect(3.6, headY - 1, 2.2, 8);
+        }
         ctx.fillStyle = '#0b0d12';
         ctx.beginPath();
-        ctx.arc(0, -41.5, 7.2, Math.PI, 0);
+        ctx.arc(0, headY - 1, 6.8, Math.PI * 0.92, Math.PI * 0.08);
         ctx.fill();
+
         if (dir === 'down') {
-          // Тактические очки на шлеме
+          // Тактические защитные очки на шлеме
           ctx.fillStyle = '#1e293b';
-          ctx.strokeStyle = '#475569';
+          ctx.strokeStyle = '#64748b';
           ctx.lineWidth = 0.8;
           ctx.beginPath();
-          ctx.roundRect(-5.2, -45.2, 10.4, 3.2, 1.2);
+          ctx.roundRect(-4.8, headY - 4.8, 9.6, 3.0, 1);
           ctx.fill();
           ctx.stroke();
-          // Патч триколора на бронежилете
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(-2, -32.8, 4, 0.8);
-          ctx.fillStyle = '#1d4ed8';
-          ctx.fillRect(-2, -32.0, 4, 0.8);
-          ctx.fillStyle = '#dc2626';
-          ctx.fillRect(-2, -31.2, 4, 0.8);
-        }
-      }
 
-      // Женская синяя пилотка с серебристой кокардой (Комплект 14)
-      if (style === 'f_blue_pilotka') {
-        ctx.fillStyle = '#174978';
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 0.8;
-        ctx.beginPath();
-        ctx.moveTo(-6.2, -44);
-        ctx.lineTo(0, -49.5);
-        ctx.lineTo(6.2, -44);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(-2.6, headY - 0.8, 1.2, 1.3);
+          ctx.fillRect(1.4, headY - 0.8, 1.2, 1.3);
+        }
+      } else {
+        // Обычная причёска (мужская или женская)
+        if (isFemale) {
+          if (dir === 'up') {
+            // Когда стоит спиной — длинные волосы полностью скрывают затылок и шею
+            ctx.fillStyle = hairCol;
+            ctx.beginPath();
+            ctx.arc(0, headY, 6.8, 0, Math.PI * 2);
+            ctx.roundRect(-7.4, headY - 1, 14.8, 19, 5);
+            ctx.fill();
+          } else if (dir === 'down') {
+            ctx.fillStyle = hairCol;
+            ctx.beginPath();
+            ctx.arc(0, headY - 0.8, 6.3, Math.PI * 0.95, Math.PI * 0.05);
+            ctx.fill();
+            ctx.fillRect(-6.4, headY - 1.5, 2.0, 11);
+            ctx.fillRect(4.4, headY - 1.5, 2.0, 11);
+          } else {
+            const s = dir === 'right' ? 1 : -1;
+            ctx.fillStyle = hairCol;
+            ctx.beginPath();
+            ctx.arc(0, headY - 0.8, 6.3, Math.PI, 0);
+            ctx.roundRect(-s * 4.8 - 3, headY - 3, 6.5, 18, 3);
+            ctx.fill();
+          }
+        } else {
+          // Мужская строгая стрижка
+          ctx.fillStyle = '#271c15';
+          if (dir === 'up') {
+            ctx.beginPath();
+            ctx.arc(0, headY, 6.0, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.arc(0, headY - 1.2, 6.0, Math.PI * 0.95, Math.PI * 0.05);
+            ctx.fill();
+          }
+        }
+
+        // Черты лица и очки (Комплект 8.2)
         if (dir === 'down') {
-          ctx.fillStyle = '#e2e8f0';
-          ctx.beginPath();
-          ctx.arc(0, -46.2, 1.3, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(-2.6, headY - 0.8, 1.2, 1.3);
+          ctx.fillRect(1.4, headY - 0.8, 1.2, 1.3);
+
+          if (style === 'f_black_glasses') {
+            ctx.strokeStyle = '#090d16';
+            ctx.lineWidth = 0.8;
+            ctx.strokeRect(-4.2, headY - 1.7, 3.3, 2.2);
+            ctx.strokeRect(0.9, headY - 1.7, 3.3, 2.2);
+            ctx.beginPath();
+            ctx.moveTo(-0.9, headY - 0.6);
+            ctx.lineTo(0.9, headY - 0.6);
+            ctx.stroke();
+          }
+        } else if (dir === 'left' || dir === 'right') {
+          const s = dir === 'right' ? 1 : -1;
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(s * 2.8, headY - 0.8, 1.2, 1.3);
         }
+
+        // Фуражка с кокардой (Комплект 10) или женская пилотка (Комплект 14)
+        if (style === 'm_blue_parade') {
+          ctx.fillStyle = '#174978';
+          ctx.beginPath();
+          ctx.ellipse(0, headY - 5.5, 8.2, 2.8, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(-6.2, headY - 4.8, 12.4, 2.2);
+          if (dir === 'down') {
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(0, headY - 4.0, 1.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#05070c';
+            ctx.beginPath();
+            ctx.ellipse(0, headY - 2.6, 6.4, 1.6, 0, 0, Math.PI);
+            ctx.fill();
+          }
+        } else if (style === 'f_blue_pilotka') {
+          ctx.fillStyle = '#174978';
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 0.75;
+          ctx.beginPath();
+          ctx.moveTo(-5.8, headY - 3.6);
+          ctx.lineTo(0, headY - 8.6);
+          ctx.lineTo(5.8, headY - 3.6);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          if (dir === 'down') {
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.arc(0, headY - 5.6, 1.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // 9. Анимация поднятой руки с раскрытым удостоверением
+      if (entity && this.showingAnimEntities.has(entity)) {
+        const handX = dir === 'left' ? -13 : 13;
+        const handY = -43 - bob;
+        ctx.strokeStyle = sleeveCol;
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(dir === 'left' ? -6 : 6, -32 - bob);
+        ctx.lineTo(handX, handY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#991b1b';
+        ctx.fillRect(handX - 5.5, handY - 5, 11, 7.5);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(handX - 4.5, handY - 4, 4, 5.5);
+        ctx.fillRect(handX + 0.5, handY - 4, 4, 5.5);
       }
 
       ctx.restore();
     },
 
-    // Живая анимация поднятой руки с раскрытым удостоверением на карте
-    drawHoldingBadgeArm(ctx, sx, sy, dir) {
-      ctx.save();
-      ctx.translate(sx, sy);
-
-      const app = this.getEntityAppearance(this.getPlayer());
-      const sleeveCol = app?.top?.sleeveColor || app?.top?.color || '#18181b';
-      const handX = dir === 'left' ? -13 : 13;
-      const handY = -43;
-
-      ctx.strokeStyle = sleeveCol;
-      ctx.lineWidth = 4.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(dir === 'left' ? -6 : 6, -32);
-      ctx.lineTo(handX, handY);
-      ctx.stroke();
-
-      // Раскрытая книжка удостоверения в руке
-      ctx.fillStyle = '#991b1b';
-      ctx.fillRect(handX - 5.5, handY - 5, 11, 7.5);
-      ctx.fillStyle = '#f8fafc';
-      ctx.fillRect(handX - 4.5, handY - 4, 4, 5.5);
-      ctx.fillRect(handX + 0.5, handY - 4, 4, 5.5);
-
-      ctx.restore();
-    },
-
-    // 3D-удостоверение сотрудника Правительства (как на скриншоте 5)
     createBadgeModalDOM() {
       const modalLayer = document.getElementById('modal-layer');
       if (!modalLayer) return;
@@ -885,7 +1530,6 @@
       this.showingAnimEntities.set(entity, 3.2);
     },
 
-    // Интеграция с документами и радиальным меню (себе и показ другому игроку/боту)
     hookDocumentsAndRadial() {
       const setup = () => {
         if (window.VLBus && !this._busBound) {
