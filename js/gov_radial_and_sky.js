@@ -81,6 +81,7 @@
     chimesAudio: null,
     chimesStartTs: 0,
     starsCache: null,
+    showingDocTimer: 0,
 
     init() {
       injectRadialAndSkyStyles();
@@ -101,7 +102,7 @@
     },
 
     // =========================================================================
-    // 1. 3 НОВЫЕ КНОПКИ В VLRadial.getInteractionMenu (ТОЧНО ПО КОДУ radial_menu.js!)
+    // 1. 3 НОВЫЕ КНОПКИ В ГЛАВНОМ РАДИАЛЬНОМ МЕНЮ «ВЗАИМОДЕЙСТВИЕ»
     // =========================================================================
     hookRadialWheel() {
       const setup = () => {
@@ -152,6 +153,7 @@
                 color: '#4F46E5',
                 icon: 'badge_id',
                 action: () => {
+                  VLGovRadialAndSky.showingDocTimer = 3.2;
                   if (window.VLChat) {
                     VLChat.addMessage('* ' + pName + ' достал из кармана и показал служебное удостоверение ' + tName + '.', '#E09EFF');
                   }
@@ -665,11 +667,17 @@
         if (this._skyBound) return;
         this._skyBound = true;
 
+        VLBus.on('render:frame', ({ dt }) => {
+          if (this.showingDocTimer > 0) {
+            this.showingDocTimer = Math.max(0, this.showingDocTimer - Math.min(0.1, dt || 0.016));
+          }
+        });
+
         if (!this.starsCache) {
-          this.starsCache = Array.from({ length: 130 }, (_, idx) => ({
+          this.starsCache = Array.from({ length: 140 }, (_, idx) => ({
             rx: ((idx * 271 + 43) % 1000) / 1000,
             ry: ((idx * 419 + 97) % 1000) / 1000,
-            r: idx % 4 === 0 ? 1.6 : 0.95,
+            r: idx % 4 === 0 ? 1.7 : 1.0,
             phase: idx * 0.7,
           }));
         }
@@ -685,49 +693,44 @@
           const night = this.getNightFactor();
           const twilight = this.getTwilightState();
 
-          // Линия горизонта / верхушек зданий в мировых координатах (выше Y = -350 начинается небо)
-          const horizonScreenY = Math.max(0, Math.min(height * 0.45, Math.round(-350 - cy + aY)));
+          const skyBottomScreenY = Math.max(0, Math.min(height * 0.5, Math.round(-335 - cy + aY)));
 
-          // 1. Рассвет и Закат: мягкое рассеянное зарево в небесной зоне
-          if (twilight.strength > 0.02 && horizonScreenY > 10) {
+          if (twilight.strength > 0.02 && skyBottomScreenY > 8) {
             const s = twilight.strength;
             ctx.save();
-            const twGrad = ctx.createLinearGradient(0, 0, 0, horizonScreenY + 80);
+            const twGrad = ctx.createLinearGradient(0, 0, 0, skyBottomScreenY + 40);
             if (twilight.kind === 'sunrise') {
-              twGrad.addColorStop(0, 'rgba(30, 58, 138, ' + (0.48 * s).toFixed(2) + ')');
-              twGrad.addColorStop(0.45, 'rgba(244, 114, 182, ' + (0.42 * s).toFixed(2) + ')');
-              twGrad.addColorStop(0.82, 'rgba(251, 191, 36, ' + (0.46 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0, 'rgba(30, 58, 138, ' + (0.55 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.45, 'rgba(244, 114, 182, ' + (0.48 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.85, 'rgba(251, 191, 36, ' + (0.52 * s).toFixed(2) + ')');
               twGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
             } else {
-              twGrad.addColorStop(0, 'rgba(15, 23, 42, ' + (0.55 * s).toFixed(2) + ')');
-              twGrad.addColorStop(0.42, 'rgba(225, 29, 72, ' + (0.44 * s).toFixed(2) + ')');
-              twGrad.addColorStop(0.80, 'rgba(234, 88, 12, ' + (0.52 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0, 'rgba(15, 23, 42, ' + (0.62 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.42, 'rgba(225, 29, 72, ' + (0.50 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.82, 'rgba(234, 88, 12, ' + (0.58 * s).toFixed(2) + ')');
               twGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
             }
             ctx.fillStyle = twGrad;
-            ctx.fillRect(0, 0, width, horizonScreenY + 80);
+            ctx.fillRect(0, 0, width, skyBottomScreenY + 40);
             ctx.restore();
           }
 
-          // 2. Глубокая звёздная ночь + яркие фонари, светофоры и фары (ТОЛЬКО ночью!)
           if (night > 0.05) {
             ctx.save();
 
-            // Закрываем дневное голубое небо глубоким ночным небом строго до линии горизонта/крыш (horizonScreenY)
-            if (horizonScreenY > 4) {
-              const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonScreenY + 28);
-              skyGrad.addColorStop(0, 'rgba(2, 6, 20, ' + (0.98 * night).toFixed(2) + ')');
-              skyGrad.addColorStop(0.75, 'rgba(6, 13, 34, ' + (0.92 * night).toFixed(2) + ')');
-              skyGrad.addColorStop(1, 'rgba(6, 13, 34, 0)');
+            if (skyBottomScreenY > 4) {
+              const skyGrad = ctx.createLinearGradient(0, 0, 0, skyBottomScreenY + 12);
+              skyGrad.addColorStop(0, 'rgba(2, 6, 20, ' + (0.99 * night).toFixed(2) + ')');
+              skyGrad.addColorStop(0.85, 'rgba(5, 11, 30, ' + (0.96 * night).toFixed(2) + ')');
+              skyGrad.addColorStop(1, 'rgba(5, 11, 30, 0)');
               ctx.fillStyle = skyGrad;
-              ctx.fillRect(0, 0, width, horizonScreenY + 28);
+              ctx.fillRect(0, 0, width, skyBottomScreenY + 12);
 
-              // Звёзды строго внутри небесной зоны выше крыш (не лезут на дорогу!)
               const parallaxX = ((Number(camX) || 0) * 0.04) % width;
               this.starsCache.forEach((st) => {
                 const sx = (st.rx * width - parallaxX + width) % width;
-                const sy = st.ry * (horizonScreenY - 12);
-                if (sy < 4 || sy > horizonScreenY - 8) return;
+                const sy = st.ry * (skyBottomScreenY - 10);
+                if (sy < 4 || sy > skyBottomScreenY - 6) return;
                 const twinkle = (0.35 + 0.65 * Math.abs(Math.sin(performance.now() * 0.0018 + st.phase))) * night;
                 ctx.fillStyle = 'rgba(241, 245, 249, ' + twinkle.toFixed(2) + ')';
                 ctx.beginPath();
@@ -735,126 +738,121 @@
                 ctx.fill();
               });
 
-              // Луна с кратерами строго в небесной зоне
-              if (horizonScreenY > 48) {
+              if (skyBottomScreenY > 42) {
                 const moonX = ((width * 0.78 - parallaxX * 0.6) + width) % width;
-                const moonY = Math.min(horizonScreenY - 26, 54);
-                const moonR = 17;
+                const moonY = Math.min(skyBottomScreenY - 22, 48);
+                const moonR = 16;
 
                 const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 3.0);
-                halo.addColorStop(0, 'rgba(226, 232, 240, ' + (0.36 * night).toFixed(2) + ')');
+                halo.addColorStop(0, 'rgba(226, 232, 240, ' + (0.38 * night).toFixed(2) + ')');
                 halo.addColorStop(1, 'rgba(148, 163, 184, 0)');
                 ctx.fillStyle = halo;
                 ctx.beginPath();
                 ctx.arc(moonX, moonY, moonR * 3.0, 0, Math.PI * 2);
                 ctx.fill();
 
-                ctx.fillStyle = 'rgba(241, 245, 249, ' + night.toFixed(2) + ')';
+                ctx.fillStyle = 'rgba(248, 250, 252, ' + night.toFixed(2) + ')';
                 ctx.beginPath();
                 ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
                 ctx.fill();
 
                 ctx.fillStyle = 'rgba(100, 116, 139, ' + (0.38 * night).toFixed(2) + ')';
                 ctx.beginPath();
-                ctx.arc(moonX - 5, moonY - 3, 4.0, 0, Math.PI * 2);
-                ctx.arc(moonX + 4, moonY + 3, 3.2, 0, Math.PI * 2);
-                ctx.arc(moonX + 2, moonY - 6, 2.2, 0, Math.PI * 2);
+                ctx.arc(moonX - 5, moonY - 3, 3.8, 0, Math.PI * 2);
+                ctx.arc(moonX + 4, moonY + 3, 3.0, 0, Math.PI * 2);
+                ctx.arc(moonX + 2, moonY - 6, 2.0, 0, Math.PI * 2);
                 ctx.fill();
               }
             }
 
-            // Глубокая ночная темнота по всему миру
-            ctx.fillStyle = 'rgba(2, 5, 16, ' + (0.42 * night).toFixed(2) + ')';
-            ctx.fillRect(0, 0, width, height);
+            ctx.fillStyle = 'rgba(2, 5, 16, ' + (0.48 * night).toFixed(2) + ')';
+            ctx.fillRect(0, skyBottomScreenY, width, height - skyBottomScreenY);
 
-            // Яркое свечение уличных фонарей, светофоров и фар (через lighter поверх темноты!)
             ctx.globalCompositeOperation = 'lighter';
 
-            // 1) Уличные фонари из реальных объектов мира (VLWorld.props / VLTownProps)
-            const propsList = window.VLWorld?.props || window.VLTownProps?.items || [];
-            if (Array.isArray(propsList)) {
-              propsList.forEach((pr) => {
-                if (!pr) return;
-                const kind = String(pr.type || pr.kind || pr.id || '').toLowerCase();
-                if (kind.includes('lamp') || kind.includes('light_pole') || kind.includes('lantern') || kind.includes('фонар')) {
-                  const sx = Math.round((pr.x || 0) - cx + width * 0.5);
-                  const baseY = Math.round((pr.y || 0) - cy + aY);
-                  const bulbY = baseY - 68;
-                  if (sx < -140 || sx > width + 140 || baseY < -140 || baseY > height + 140) return;
+            const allProps = []
+              .concat(window.VLWorld?.props || [])
+              .concat(window.VLTown?.props || [])
+              .concat(window.VLTownProps?.items || [])
+              .concat(window.VLTraffic?.lights || []);
 
-                  // Мягко рассеивающийся световой ореол лампы
-                  const bulbGlow = ctx.createRadialGradient(sx, bulbY, 2, sx, bulbY, 48);
-                  bulbGlow.addColorStop(0, 'rgba(255, 250, 215, ' + (0.95 * night).toFixed(2) + ')');
-                  bulbGlow.addColorStop(0.32, 'rgba(253, 224, 71, ' + (0.52 * night).toFixed(2) + ')');
-                  bulbGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
-                  ctx.fillStyle = bulbGlow;
-                  ctx.beginPath();
-                  ctx.arc(sx, bulbY, 48, 0, Math.PI * 2);
-                  ctx.fill();
+            allProps.forEach((pr) => {
+              if (!pr) return;
+              const kind = String(pr.type || pr.kind || pr.id || '').toLowerCase();
+              const sx = Math.round((pr.x || 0) - cx + width * 0.5);
+              const baseY = Math.round((pr.y || 0) - cy + aY);
+              if (sx < -160 || sx > width + 160 || baseY < -160 || baseY > height + 160) return;
 
-                  // Рассеянное пятно света на земле под фонарём
-                  const groundLight = ctx.createRadialGradient(sx, baseY + 6, 4, sx, baseY + 6, 95);
-                  groundLight.addColorStop(0, 'rgba(254, 240, 138, ' + (0.28 * night).toFixed(2) + ')');
-                  groundLight.addColorStop(1, 'rgba(254, 240, 138, 0)');
-                  ctx.fillStyle = groundLight;
-                  ctx.beginPath();
-                  ctx.ellipse(sx, baseY + 6, 95, 36, 0, 0, Math.PI * 2);
-                  ctx.fill();
-                } else if (kind.includes('traffic') || kind.includes('светофор') || kind.includes('tl')) {
-                  const sx = Math.round((pr.x || 0) - cx + width * 0.5);
-                  const sy = Math.round((pr.y || 0) - cy + aY) - 52;
-                  if (sx < -80 || sx > width + 80 || sy < -80 || sy > height + 80) return;
-
-                  const st = String(pr.lightState || pr.state || 'green').toLowerCase();
-                  const rgb = st.includes('red') ? '239, 68, 68' : (st.includes('yellow') ? '250, 204, 21' : '34, 197, 94');
-
-                  const tlGlow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 32);
-                  tlGlow.addColorStop(0, 'rgba(' + rgb + ', ' + (0.95 * night).toFixed(2) + ')');
-                  tlGlow.addColorStop(0.45, 'rgba(' + rgb + ', ' + (0.45 * night).toFixed(2) + ')');
-                  tlGlow.addColorStop(1, 'rgba(' + rgb + ', 0)');
-                  ctx.fillStyle = tlGlow;
-                  ctx.beginPath();
-                  ctx.arc(sx, sy, 32, 0, Math.PI * 2);
-                  ctx.fill();
-                }
-              });
-            }
-
-            // 2) Яркие лучи фар и красные габариты машин ночью
-            const cars = window.VLTraffic?.vehicles || window.VLCars?.vehicles || [];
-            if (Array.isArray(cars)) {
-              cars.forEach((car) => {
-                if (!car) return;
-                const sx = Math.round((car.x || 0) - cx + width * 0.5);
-                const sy = Math.round((car.y || 0) - cy + aY) - 10;
-                if (sx < -220 || sx > width + 220 || sy < -150 || sy > height + 150) return;
-
-                const dir = (car.vx || 0) >= 0 ? 1 : -1;
-                const noseX = sx + dir * 34;
-
-                const beam = ctx.createRadialGradient(noseX, sy, 4, noseX + dir * 75, sy, 130);
-                beam.addColorStop(0, 'rgba(255, 252, 230, ' + (0.82 * night).toFixed(2) + ')');
-                beam.addColorStop(0.45, 'rgba(254, 249, 195, ' + (0.34 * night).toFixed(2) + ')');
-                beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
-                ctx.fillStyle = beam;
+              if (kind.includes('lamp') || kind.includes('light') || kind.includes('lantern') || kind.includes('фонар')) {
+                const bulbY = baseY - 66;
+                const bulbGlow = ctx.createRadialGradient(sx, bulbY, 2, sx, bulbY, 52);
+                bulbGlow.addColorStop(0, 'rgba(255, 252, 220, ' + (0.98 * night).toFixed(2) + ')');
+                bulbGlow.addColorStop(0.35, 'rgba(253, 224, 71, ' + (0.58 * night).toFixed(2) + ')');
+                bulbGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+                ctx.fillStyle = bulbGlow;
                 ctx.beginPath();
-                ctx.moveTo(noseX, sy - 6);
-                ctx.lineTo(noseX + dir * 155, sy - 34);
-                ctx.lineTo(noseX + dir * 155, sy + 34);
-                ctx.lineTo(noseX, sy + 6);
-                ctx.closePath();
+                ctx.arc(sx, bulbY, 52, 0, Math.PI * 2);
                 ctx.fill();
 
-                const tailX = sx - dir * 34;
-                const tailGlow = ctx.createRadialGradient(tailX, sy, 1, tailX, sy, 22);
-                tailGlow.addColorStop(0, 'rgba(239, 68, 68, ' + (0.88 * night).toFixed(2) + ')');
-                tailGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
-                ctx.fillStyle = tailGlow;
+                const groundLight = ctx.createRadialGradient(sx, baseY + 6, 4, sx, baseY + 6, 100);
+                groundLight.addColorStop(0, 'rgba(254, 240, 138, ' + (0.30 * night).toFixed(2) + ')');
+                groundLight.addColorStop(1, 'rgba(254, 240, 138, 0)');
+                ctx.fillStyle = groundLight;
                 ctx.beginPath();
-                ctx.arc(tailX, sy, 22, 0, Math.PI * 2);
+                ctx.ellipse(sx, baseY + 6, 100, 38, 0, 0, Math.PI * 2);
                 ctx.fill();
-              });
-            }
+              } else if (kind.includes('traffic') || kind.includes('светофор') || kind.includes('tl')) {
+                const sy = baseY - 52;
+                const st = String(pr.lightState || pr.state || pr.color || 'green').toLowerCase();
+                const rgb = st.includes('red') ? '239, 68, 68' : (st.includes('yellow') ? '250, 204, 21' : '34, 197, 94');
+
+                const tlGlow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 36);
+                tlGlow.addColorStop(0, 'rgba(' + rgb + ', ' + (0.98 * night).toFixed(2) + ')');
+                tlGlow.addColorStop(0.45, 'rgba(' + rgb + ', ' + (0.50 * night).toFixed(2) + ')');
+                tlGlow.addColorStop(1, 'rgba(' + rgb + ', 0)');
+                ctx.fillStyle = tlGlow;
+                ctx.beginPath();
+                ctx.arc(sx, sy, 36, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            });
+
+            const cars = []
+              .concat(window.VLTraffic?.vehicles || [])
+              .concat(window.VLTraffic?.cars || [])
+              .concat(window.VLCars?.vehicles || []);
+
+            cars.forEach((car) => {
+              if (!car) return;
+              const sx = Math.round((car.x || 0) - cx + width * 0.5);
+              const sy = Math.round((car.y || 0) - cy + aY) - 10;
+              if (sx < -240 || sx > width + 240 || sy < -150 || sy > height + 150) return;
+
+              const dir = (car.vx || 0) >= 0 ? 1 : -1;
+              const noseX = sx + dir * 34;
+
+              const beam = ctx.createRadialGradient(noseX, sy, 4, noseX + dir * 80, sy, 145);
+              beam.addColorStop(0, 'rgba(255, 252, 235, ' + (0.88 * night).toFixed(2) + ')');
+              beam.addColorStop(0.45, 'rgba(254, 249, 195, ' + (0.38 * night).toFixed(2) + ')');
+              beam.addColorStop(1, 'rgba(254, 249, 195, 0)');
+              ctx.fillStyle = beam;
+              ctx.beginPath();
+              ctx.moveTo(noseX, sy - 6);
+              ctx.lineTo(noseX + dir * 165, sy - 36);
+              ctx.lineTo(noseX + dir * 165, sy + 36);
+              ctx.lineTo(noseX, sy + 6);
+              ctx.closePath();
+              ctx.fill();
+
+              const tailX = sx - dir * 34;
+              const tailGlow = ctx.createRadialGradient(tailX, sy, 1, tailX, sy, 24);
+              tailGlow.addColorStop(0, 'rgba(239, 68, 68, ' + (0.92 * night).toFixed(2) + ')');
+              tailGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+              ctx.fillStyle = tailGlow;
+              ctx.beginPath();
+              ctx.arc(tailX, sy, 24, 0, Math.PI * 2);
+              ctx.fill();
+            });
 
             ctx.restore();
           }
