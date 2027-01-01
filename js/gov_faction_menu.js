@@ -50,7 +50,7 @@
       }
 
       .vl-gov-org-title {
-        font-size: 20px;
+        font-size: 21px;
         font-weight: 900;
         letter-spacing: 0.8px;
         color: #ffffff;
@@ -66,10 +66,10 @@
 
       .vl-gov-select,
       .vl-gov-input {
-        background: rgba(20, 14, 42, 0.88);
+        background: rgba(20, 14, 42, 0.85);
         border: 1px solid rgba(167, 139, 250, 0.35);
         border-radius: 9px;
-        padding: 7px 10px;
+        padding: 7px 11px;
         color: #f8fafc;
         font-family: 'Montserrat', sans-serif;
         font-size: 11px;
@@ -98,7 +98,7 @@
       .vl-gov-main {
         flex: 1;
         display: grid;
-        grid-template-columns: 214px 1fr;
+        grid-template-columns: 210px 1fr;
         gap: 16px;
         padding: 16px 20px;
         overflow: hidden;
@@ -114,7 +114,7 @@
         background: rgba(58, 41, 108, 0.65);
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 12px;
-        padding: 11px 13px;
+        padding: 12px 14px;
         display: flex;
         flex-direction: column;
         gap: 6px;
@@ -126,36 +126,35 @@
       }
 
       .vl-gov-side-card.dark {
-        background: linear-gradient(160deg, rgba(30, 27, 75, 0.92) 0%, rgba(17, 24, 39, 0.96) 100%);
+        background: linear-gradient(160deg, rgba(30, 27, 75, 0.9) 0%, rgba(17, 24, 39, 0.95) 100%);
         border-color: rgba(167, 139, 250, 0.35);
       }
 
       .vl-gov-switch {
         position: relative;
-        width: 54px;
-        height: 26px;
+        width: 56px;
+        height: 28px;
         border-radius: 999px;
         background: rgba(15, 23, 42, 0.85);
         border: 1.5px solid rgba(255, 255, 255, 0.25);
         cursor: pointer;
         transition: background 0.2s ease;
-        flex-shrink: 0;
       }
       .vl-gov-switch.on { background: #22c55e; border-color: #86efac; }
       .vl-gov-switch-knob {
         position: absolute;
-        top: 2.5px;
+        top: 3px;
         left: 3px;
-        width: 18px;
-        height: 18px;
+        width: 20px;
+        height: 20px;
         border-radius: 50%;
         background: #ffffff;
         transition: transform 0.2s ease;
       }
-      .vl-gov-switch.on .vl-gov-switch-knob { transform: translateX(27px); }
+      .vl-gov-switch.on .vl-gov-switch-knob { transform: translateX(28px); }
 
       .vl-gov-btn {
-        padding: 8px 11px;
+        padding: 8px 12px;
         border-radius: 8px;
         border: none;
         background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
@@ -196,7 +195,7 @@
       .vl-gov-thead,
       .vl-gov-trow {
         display: grid;
-        grid-template-columns: 52px 1.6fr 1.2fr 84px 1fr;
+        grid-template-columns: 54px 1.6fr 1.2fr 84px 1fr;
         align-items: center;
         padding: 9px 14px;
         gap: 8px;
@@ -229,7 +228,7 @@
 
       .vl-gov-bottom-bar {
         display: grid;
-        grid-template-columns: 165px 150px 1fr;
+        grid-template-columns: 165px 145px 1fr;
         gap: 10px;
         align-items: center;
         background: rgba(20, 13, 46, 0.72);
@@ -261,6 +260,7 @@
         color: #cbd5e1;
         cursor: pointer;
         text-align: left;
+        transition: all 0.14s ease;
       }
       .vl-gov-ltab.active {
         background: rgba(109, 40, 217, 0.55);
@@ -271,7 +271,7 @@
       .vl-gov-perm-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
+        gap: 12px;
         overflow-y: auto;
         padding-right: 4px;
       }
@@ -280,7 +280,7 @@
         background: rgba(34, 23, 70, 0.75);
         border: 1px solid rgba(255, 255, 255, 0.12);
         border-radius: 12px;
-        padding: 11px 13px;
+        padding: 12px 14px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -313,27 +313,26 @@
         overflow-y: auto;
       }
 
-      /* Окно выдачи/изъятия лицензий по фото (тёмное с оранжевым заголовком и подсветкой строки) */
-      .vl-lic-modal {
-        position: fixed;
+      /* Окно выдачи/изъятия лицензий по скриншоту пользователя */
+      .vl-lic-overlay {
+        position: absolute;
         inset: 0;
-        background: rgba(5, 8, 14, 0.78);
-        backdrop-filter: blur(5px);
+        background: rgba(5, 8, 16, 0.78);
         display: none;
         align-items: center;
         justify-content: center;
-        z-index: 62;
+        z-index: 58;
         pointer-events: auto;
         font-family: 'Montserrat', sans-serif;
       }
-      .vl-lic-modal.open { display: flex; }
+      .vl-lic-overlay.open { display: flex; }
 
       .vl-lic-box {
         width: min(460px, 92vw);
-        background: #17181c;
+        background: #18191c;
         border: 1.5px solid rgba(255, 255, 255, 0.12);
-        border-radius: 10px;
-        padding: 20px 22px;
+        border-radius: 8px;
+        padding: 18px 20px;
         box-shadow: 0 24px 60px rgba(0, 0, 0, 0.92);
         display: flex;
         flex-direction: column;
@@ -343,94 +342,84 @@
       .vl-lic-title {
         font-size: 18px;
         font-weight: 900;
-        letter-spacing: 0.6px;
-        color: #f59e42;
+        color: #e69138;
         text-transform: uppercase;
+        letter-spacing: 0.5px;
       }
 
       .vl-lic-list {
         display: flex;
         flex-direction: column;
         gap: 6px;
-        max-height: 52vh;
+        max-height: 310px;
         overflow-y: auto;
       }
 
       .vl-lic-row {
+        background: #101114;
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 5px;
+        padding: 11px 14px;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 11px 14px;
-        border-radius: 5px;
-        background: #0d0e11;
-        color: #f8fafc;
-        font-size: 12.5px;
-        font-weight: 800;
+        gap: 10px;
         cursor: pointer;
-        transition: background 0.12s ease, color 0.12s ease;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #f8fafc;
+        transition: background 0.12s ease;
       }
-      .vl-lic-row .vl-lic-price { color: #f59e42; font-weight: 800; }
       .vl-lic-row.active {
-        background: #eb9c4d;
-        color: #111215;
+        background: #e69138;
+        color: #111317;
       }
-      .vl-lic-row.active .vl-lic-price { color: #111215; }
+      .vl-lic-row .vl-lic-price {
+        color: #e69138;
+        font-weight: 800;
+      }
+      .vl-lic-row.active .vl-lic-price {
+        color: #111317;
+      }
 
-      .vl-lic-footer {
+      .vl-lic-btns {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        gap: 12px;
+        gap: 10px;
         margin-top: 4px;
       }
+      .vl-lic-act-btn {
+        height: 40px;
+        border: none;
+        border-radius: 5px;
+        font-family: 'Montserrat', sans-serif;
+        font-size: 13px;
+        font-weight: 900;
+        color: #ffffff;
+        cursor: pointer;
+        text-transform: uppercase;
+      }
+      .vl-lic-act-btn.give { background: linear-gradient(180deg, #34c759 0%, #248a3d 100%); }
+      .vl-lic-act-btn.take { background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%); }
+      .vl-lic-act-btn.close { background: #3a3d42; color: #e2e8f0; }
 
-      .vl-lic-btn-green {
-        padding: 12px;
-        border: none;
-        border-radius: 5px;
-        background: linear-gradient(180deg, #34d375 0%, #1ea855 100%);
-        color: #ffffff;
-        font-family: 'Montserrat', sans-serif;
-        font-size: 12.5px;
-        font-weight: 900;
-        cursor: pointer;
-        text-transform: uppercase;
-      }
-      .vl-lic-btn-red {
-        padding: 12px;
-        border: none;
-        border-radius: 5px;
-        background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
-        color: #ffffff;
-        font-family: 'Montserrat', sans-serif;
-        font-size: 12.5px;
-        font-weight: 900;
-        cursor: pointer;
-        text-transform: uppercase;
-      }
-      .vl-lic-btn-gray {
-        padding: 12px;
-        border: none;
-        border-radius: 5px;
-        background: #404249;
-        color: #ffffff;
-        font-family: 'Montserrat', sans-serif;
-        font-size: 12.5px;
-        font-weight: 900;
-        cursor: pointer;
-        text-transform: uppercase;
+      .vl-chan-pill.locked {
+        opacity: 0.42;
+        cursor: not-allowed;
+        filter: grayscale(0.7);
       }
     `;
     document.head.appendChild(style);
   }
 
-  const LICENSES_CATALOG = [
-    { key: 'catA', label: '1. Водительское удостоверение кат. A', priceText: '15 тысяч рублей' },
-    { key: 'catB', label: '2. Водительское удостоверение кат. B', priceText: '20 тысяч рублей' },
-    { key: 'catC', label: '3. Водительское удостоверение кат. C', priceText: '30 тысяч рублей' },
-    { key: 'air', label: '4. Лицензия на полёты', priceText: '22 тысячи 500 рублей' },
+  const LICENSE_CATALOG = [
+    { key: 'catA', label: '1. Лицензия на мототранспорт (Кат. A)', priceText: '15 тысяч рублей' },
+    { key: 'catB', label: '2. Водительское удостоверение (Кат. B)', priceText: '20 тысяч рублей' },
+    { key: 'catC', label: '3. Грузовой транспорт (Кат. C)', priceText: '35 тысяч рублей' },
+    { key: 'air', label: '4. Лицензия на полеты', priceText: '22 тысячи 500 рублей' },
     { key: 'water', label: '5. Лицензия на водный транспорт', priceText: '18 тысяч рублей' },
-    { key: 'business', label: '6. Лицензия на бизнес', priceText: '150 тысяч рублей' },
-    { key: 'weapon', label: '7. Лицензия на оружие', priceText: '45 тысяч рублей' },
+    { key: 'weapon', label: '6. Лицензия на оружие', priceText: '45 тысяч рублей' },
+    { key: 'business', label: '7. Лицензия на бизнес', priceText: '150 тысяч рублей' },
   ];
 
   const VLGovFaction = {
@@ -446,10 +435,14 @@
     filterTag: 'all',
     selectedMemberId: null,
 
-    // Открытые реестры для будущих файлов формы, погон и автомобилей Правительства
+    licModalOpen: false,
+    licModalMode: 'give',
+    licTargetEntity: null,
+    licSelectedKey: 'air',
+
     uniformRegistry: [
-      { id: 'start', name: 'Гражданская одежда (По умолчанию)' },
       { id: 'suit', name: 'Деловой костюм Правительства' },
+      { id: 'start', name: 'Гражданская одежда (По умолчанию)' },
     ],
     epaulettesRegistry: [
       { id: 'none', name: 'Без погон' },
@@ -523,24 +516,27 @@
       this.bindEvents();
     },
 
+    getPlayer() {
+      return window.VLCharacters?.player || window.VLCore?.player || null;
+    },
+
     getMaxRank() {
-      const nums = Object.keys(this.ranks).map(Number).filter(Number.isFinite);
+      const nums = Object.keys(this.ranks).map(Number).filter((n) => Number.isFinite(n));
       return nums.length ? Math.max(...nums) : 10;
     },
 
-    isLeader(actor) {
-      if (!actor || actor.factionId !== 'gov') return false;
-      return Number(actor.factionRank) >= this.getMaxRank();
+    isFactionLeader(entity) {
+      if (!entity || entity.factionId !== 'gov') return false;
+      return Number(entity.factionRank) >= this.getMaxRank();
     },
 
     initDefaultPermissions() {
-      const maxR = this.getMaxRank();
-      for (let r = 1; r <= maxR; r++) {
+      for (let r = 1; r <= 10; r++) {
         this.rankPermissions[r] = {};
-        if (r === maxR) {
+        if (r === 10) {
           this.basicRightsDef.forEach((d) => { this.rankPermissions[r][d.key] = true; });
           this.factionRightsDef.forEach((d) => { this.rankPermissions[r][d.key] = true; });
-        } else if (r === maxR - 1) {
+        } else if (r === 9) {
           ['cuff', 'escort', 'give_lic', 'take_lic', 'invite', 'dismiss', 'promote', 'demote', 'change_uniform', 'change_epaulettes', 'change_tag', 'dep_chat', 'gov_wave', 'warehouse', 'bonus', 'respawn_cars'].forEach((k) => {
             this.rankPermissions[r][k] = true;
           });
@@ -572,265 +568,13 @@
 
     hasGovPerm(actor, permKey) {
       if (!actor || actor.factionId !== 'gov') return false;
-      if (this.isLeader(actor)) return true;
+      if (this.isFactionLeader(actor)) return true;
       const r = Math.max(1, Number(actor.factionRank) || 1);
       return Boolean(this.rankPermissions[r]?.[permKey]);
     },
 
     denySystem() {
       if (window.VLChat) VLChat.addMessage('[Система] Не доступно', '#EF4444');
-    },
-
-    applyRankOutfit(entity) {
-      if (!entity || entity.factionId !== 'gov') return;
-      const r = Math.max(1, Number(entity.factionRank) || 1);
-      const uniformId = this.rankUniforms[r] || 'suit';
-      entity.factionUniformId = uniformId;
-
-      if (entity === window.VLCore?.player) {
-        if (window.VLOutfits && VLOutfits.presets[uniformId]) {
-          VLOutfits.applyPresetToPlayer(uniformId);
-        }
-      } else if (window.VLOutfits && VLOutfits.presets[uniformId]) {
-        entity.appearance = JSON.parse(JSON.stringify(VLOutfits.presets[uniformId]));
-      }
-    },
-
-    restoreCivilianOutfit(entity) {
-      if (!entity) return;
-      if (entity === window.VLCore?.player) {
-        if (window.VLOutfits && VLOutfits.presets.start) {
-          VLOutfits.applyPresetToPlayer('start');
-        }
-      } else if (entity.civilianAppearance) {
-        entity.appearance = JSON.parse(JSON.stringify(entity.civilianAppearance));
-      } else if (window.VLOutfits && VLOutfits.presets.start) {
-        entity.appearance = JSON.parse(JSON.stringify(VLOutfits.presets.start));
-      }
-    },
-
-    findEntityById(rawId) {
-      const idNum = Number(rawId);
-      const p = window.VLCore?.player;
-      const pId = p && Number.isFinite(p.id) ? Number(p.id) : 1;
-      if (p && idNum === pId) {
-        p.id = pId;
-        return p;
-      }
-      return (window.VLCharacters?.npcs || []).find((n) => Number(n.id) === idNum) || null;
-    },
-
-    getGovMembers() {
-      const list = [];
-      const p = window.VLCore?.player;
-      if (p && p.factionId === 'gov') {
-        if (!Number.isFinite(p.id)) p.id = 1;
-        list.push(p);
-      }
-      (window.VLCharacters?.npcs || []).forEach((npc) => {
-        if (npc && npc.factionId === 'gov') list.push(npc);
-      });
-      return list.sort((a, b) => (Number(b.factionRank) || 1) - (Number(a.factionRank) || 1));
-    },
-
-    // Универсальная команда /setfrac [ID] [фракция|0] [ранг]
-    registerUniversalSetfrac() {
-      const tryReg = () => {
-        if (!window.VLCommands || typeof VLCommands.register !== 'function') {
-          setTimeout(tryReg, 60);
-          return;
-        }
-        VLCommands.register('/setfrac', '[ID] [фракция|0] [ранг]', 'Назначить игрока (ID 1) или бота (ID 100+) во фракцию', (args, chat) => {
-          if (args.length < 2) {
-            return chat.addMessage('[Система] Использование: /setfrac [ID] [фракция|0] [ранг] (например: /setfrac 1 gov 10)', '#FBBF24');
-          }
-
-          const target = this.findEntityById(args[0]);
-          if (!target) {
-            return chat.addMessage('[Система] Персонаж с ID ' + args[0] + ' не найден.', '#EF4444');
-          }
-
-          const key = String(args[1] || '').toLowerCase();
-          const isPlayer = target === window.VLCore?.player;
-          const displayName = target._realShortName || target._realName || target.shortName || target.name || 'Гражданин';
-
-          if (key === '0' || key === 'none' || key === 'гражданин') {
-            target.factionId = null;
-            target.factionName = null;
-            target.factionRank = 0;
-            target.factionRankTitle = null;
-            target.factionDept = null;
-            target.factionTag = null;
-            target.factionWarns = 0;
-            target.badge = 'Гражданин';
-            target.statusBadge = 'Гражданин';
-            target.badgeColor = '#475569';
-            target.statusBadgeColor = '#475569';
-            this.restoreCivilianOutfit(target);
-            return chat.addMessage('[Система] ' + displayName + ' [ID ' + target.id + '] переведён в гражданские.', '#94A3B8');
-          }
-
-          if (key === 'gov' || key === 'правительство') {
-            const maxR = this.getMaxRank();
-            const rank = Math.max(1, Math.min(maxR, Number(args[2]) || 1));
-            if (!isPlayer && !target.civilianAppearance && target.appearance) {
-              target.civilianAppearance = JSON.parse(JSON.stringify(target.appearance));
-            }
-            target.factionId = 'gov';
-            target.factionName = 'Правительство';
-            target.factionRank = rank;
-            target.factionRankTitle = this.ranks[rank] || (rank + ' ранг');
-            target.factionDept = target.factionDept || (this.departments[0]?.name || 'Аппарат Губернатора');
-            target.factionTag = target.factionTag || 'Без тэга';
-            target.factionWarns = target.factionWarns || 0;
-            target.badge = 'Правительство';
-            target.statusBadge = 'Правительство';
-            target.badgeColor = '#4f46e5';
-            target.statusBadgeColor = '#4f46e5';
-            this.applyRankOutfit(target);
-
-            if (this.isOpen) this.render();
-            return chat.addMessage('[Система] ' + displayName + ' [ID ' + target.id + '] назначен в Правительство на ' + rank + ' ранг (' + target.factionRankTitle + ').', '#38BDF8');
-          }
-
-          const catalog = window.VL_FACTION_CATALOG || {};
-          const fc = catalog[key];
-          if (!fc) {
-            return chat.addMessage('[Система] Доступные фракции: 0, gov, ' + Object.keys(catalog).join(', '), '#FBBF24');
-          }
-
-          const rank = Math.max(1, Math.min(10, Number(args[2]) || 1));
-          if (!isPlayer && !target.civilianAppearance && target.appearance) {
-            target.civilianAppearance = JSON.parse(JSON.stringify(target.appearance));
-          }
-          target.factionId = fc.id;
-          target.factionName = fc.name;
-          target.factionRank = rank;
-          target.factionRankTitle = fc.ranks[rank] || (rank + ' ранг');
-          target.factionDept = fc.defaultDept;
-          target.factionWarns = 0;
-          target.badge = fc.name;
-          target.statusBadge = fc.playerStatus || fc.name;
-          target.badgeColor = fc.badgeColor;
-          target.statusBadgeColor = fc.badgeColor;
-
-          if (window.VLOutfits && VLOutfits.presets[fc.uniform]) {
-            if (isPlayer) VLOutfits.applyPresetToPlayer(fc.uniform);
-            else target.appearance = JSON.parse(JSON.stringify(VLOutfits.presets[fc.uniform]));
-          }
-
-          chat.addMessage('[Система] ' + displayName + ' [ID ' + target.id + '] назначен в «' + fc.name + '» на ' + rank + ' ранг (' + target.factionRankTitle + ').', '#38BDF8');
-        });
-      };
-      tryReg();
-    },
-
-    // Жёсткая проверка капсул каналов в чате + команд /r, /d, /gov и жирный тёмно-синий стиль госволны
-    hookChatChannelsAndGovWave() {
-      const tryHook = () => {
-        if (!window.VLChat || typeof VLChat.selectChannel !== 'function') {
-          setTimeout(tryHook, 60);
-          return;
-        }
-        if (VLChat._govChatHooked) return;
-        VLChat._govChatHooked = true;
-
-        const canUseChannel = (chId) => {
-          const p = window.VLCore?.player;
-          if (!p || !p.factionId) return false;
-          if (p.factionId === 'gov') {
-            if (chId === 'dep') return this.hasGovPerm(p, 'dep_chat');
-            if (chId === 'gov') return this.hasGovPerm(p, 'gov_wave');
-          }
-          return true;
-        };
-
-        const postBoldGovWave = (text) => {
-          const clean = String(text || '').trim();
-          if (!clean) return;
-          VLChat.addMessage(clean, '#172554');
-          const log = document.getElementById('vl-chat-log');
-          const lastRow = log?.lastElementChild;
-          if (lastRow) {
-            lastRow.style.fontWeight = '900';
-            lastRow.style.color = '#1e3a8a';
-            lastRow.style.textShadow = '0 0 2px rgba(191, 219, 254, 0.85), 0 1px 2px rgba(0, 0, 0, 0.9)';
-          }
-        };
-
-        const origSelectChannel = VLChat.selectChannel.bind(VLChat);
-        VLChat.selectChannel = function (channelId) {
-          if (['radio', 'dep', 'gov'].includes(channelId)) {
-            if (!canUseChannel(channelId)) {
-              VLGovFaction.denySystem();
-              return;
-            }
-          }
-          return origSelectChannel(channelId);
-        };
-
-        const origSubmit = VLChat.submitMessage.bind(VLChat);
-        VLChat.submitMessage = function () {
-          const input = document.getElementById('vl-chat-input');
-          if (!input) return origSubmit();
-          const raw = input.value.trim();
-          if (!raw) return origSubmit();
-
-          const p = window.VLCore?.player;
-          if (raw === '/d' || raw.startsWith('/d ')) {
-            if (!canUseChannel('dep')) {
-              VLGovFaction.denySystem();
-              input.value = '';
-              this.close();
-              return;
-            }
-          } else if (raw === '/gov' || raw.startsWith('/gov ')) {
-            if (!canUseChannel('gov')) {
-              VLGovFaction.denySystem();
-              input.value = '';
-              this.close();
-              return;
-            }
-            const msg = raw.slice(5).trim();
-            if (msg) postBoldGovWave(msg);
-            input.value = '';
-            this.close();
-            return;
-          } else if (!raw.startsWith('/')) {
-            if (['radio', 'dep', 'gov'].includes(this.activeChannel) && !canUseChannel(this.activeChannel)) {
-              VLGovFaction.denySystem();
-              this.selectChannel('rp');
-              input.value = '';
-              this.close();
-              return;
-            }
-            if (this.activeChannel === 'gov') {
-              postBoldGovWave(raw);
-              input.value = '';
-              this.close();
-              return;
-            }
-          }
-
-          return origSubmit();
-        };
-
-        if (window.VLCommands && typeof VLCommands.register === 'function') {
-          VLCommands.register('/gov', '[текст]', 'Государственная волна новостей', (args) => {
-            if (!canUseChannel('gov')) return VLGovFaction.denySystem();
-            postBoldGovWave(args.join(' '));
-          });
-          VLCommands.register('/d', '[текст]', 'Волна департамента', (args) => {
-            if (!canUseChannel('dep')) return VLGovFaction.denySystem();
-            const p = window.VLCore?.player;
-            const text = args.join(' ').trim();
-            if (text && p) {
-              VLChat.addMessage('[D] [' + (p.factionName || 'Правительство') + '] ' + (p._realShortName || p.shortName) + ': ' + text, '#38BDF8');
-            }
-          });
-        }
-      };
-      tryHook();
     },
 
     createDOM() {
@@ -845,113 +589,680 @@
         '<div class="vl-gov-submodal" id="vl-gov-submodal"><div class="vl-gov-subcard" id="vl-gov-subcard"></div></div>';
       modalLayer.appendChild(overlay);
 
-      const licModal = document.createElement('div');
-      licModal.className = 'vl-lic-modal';
-      licModal.id = 'vl-lic-modal';
-      licModal.innerHTML = '<div class="vl-lic-box" id="vl-lic-box"></div>';
-      document.body.appendChild(licModal);
+      const licOverlay = document.createElement('div');
+      licOverlay.className = 'vl-lic-overlay';
+      licOverlay.id = 'vl-lic-overlay';
+      licOverlay.innerHTML = '<div class="vl-lic-box" id="vl-lic-box"></div>';
+      modalLayer.appendChild(licOverlay);
 
       overlay.addEventListener('mousedown', (e) => {
         if (e.target === overlay) this.close();
       });
+      licOverlay.addEventListener('mousedown', (e) => {
+        if (e.target === licOverlay) this.closeLicenseModal();
+      });
     },
 
-    open() {
-      const p = window.VLCore?.player;
-      if (!p || p.factionId !== 'gov') return this.denySystem();
+    open(mode) {
+      const p = this.getPlayer();
+      if (!p || p.factionId !== 'gov') {
+        this.denySystem();
+        return;
+      }
       if (window.VLChat && VLChat.isOpen) VLChat.close();
       this.isOpen = true;
-      this.viewMode = 'main';
+      this.viewMode = mode || 'main';
       document.getElementById('vl-gov-overlay')?.classList.add('open');
       this.render();
     },
 
     close() {
       this.isOpen = false;
-      document.getElementById('vl-gov-submodal')?.classList.remove('open');
+      this.closeSubModal();
       document.getElementById('vl-gov-overlay')?.classList.remove('open');
     },
 
-    openSubModal(html, setupFn) {
-      const sub = document.getElementById('vl-gov-submodal');
-      const card = document.getElementById('vl-gov-subcard');
-      if (!sub || !card) return;
-      card.innerHTML = html;
-      sub.classList.add('open');
-      if (typeof setupFn === 'function') setupFn(card);
+    findEntityById(id) {
+      const numId = Number(id);
+      const p = this.getPlayer();
+      if (p && (Number(p.id) || 1) === numId) return p;
+      const npcs = window.VLCharacters?.npcs || [];
+      return npcs.find((n) => Number(n.id) === numId) || null;
     },
 
-    closeSubModal() {
-      document.getElementById('vl-gov-submodal')?.classList.remove('open');
+    getGovMembers() {
+      const list = [];
+      const p = this.getPlayer();
+      if (p && p.factionId === 'gov') {
+        if (!Number.isFinite(p.id)) p.id = 1;
+        list.push(p);
+      }
+      const npcs = window.VLCharacters?.npcs || [];
+      npcs.forEach((n) => {
+        if (n && n.factionId === 'gov') list.push(n);
+      });
+      return list;
     },
 
-    // Окно выдачи / изъятия лицензий (по прикреплённому фото)
-    openLicenseModal(target, mode) {
-      const p = window.VLCore?.player;
-      const permKey = mode === 'give' ? 'give_lic' : 'take_lic';
-      if (!this.hasGovPerm(p, permKey)) return this.denySystem();
+    applyRankToMember(member, newRank) {
+      if (!member) return;
+      const maxR = this.getMaxRank();
+      const r = Math.max(1, Math.min(maxR, Number(newRank) || 1));
+      member.factionId = 'gov';
+      member.factionName = 'Правительство';
+      member.factionRank = r;
+      member.factionRankTitle = this.ranks[r] || (r + ' ранг');
+      if (!member.factionDept) member.factionDept = this.departments[0]?.name || 'Аппарат Губернатора';
+      member.badge = 'Правительство';
+      member.badgeColor = '#4f46e5';
 
-      const modal = document.getElementById('vl-lic-modal');
-      const box = document.getElementById('vl-lic-box');
-      if (!modal || !box || !target) return;
+      const uniId = this.rankUniforms[r] || 'suit';
+      if (member === this.getPlayer() && window.VLOutfits) {
+        VLOutfits.applyPresetToPlayer(uniId);
+        member.statusBadge = 'Правительство';
+        member.statusBadgeColor = '#4f46e5';
+      } else if (window.VLOutfits && VLOutfits.presets[uniId]) {
+        member.appearance = JSON.parse(JSON.stringify(VLOutfits.presets[uniId]));
+      }
+    },
 
-      const docs = window.VLDocuments ? VLDocuments.ensureEntityDocs(target) : { licenses: {} };
-      let selectedIdx = 0;
+    hireIntoGov(target) {
+      if (!target) return;
+      if (!target.civilianAppearance && target.appearance) {
+        target.civilianAppearance = JSON.parse(JSON.stringify(target.appearance));
+      }
+      target.factionWarns = 0;
+      target.factionTag = '';
+      target.factionDept = this.departments[0]?.name || 'Аппарат Губернатора';
+      this.applyRankToMember(target, 1);
 
-      const renderLicBox = () => {
-        const titleText = mode === 'give' ? 'ВЫДАЧА ЛИЦЕНЗИЙ' : 'ИЗЪЯТИЕ ЛИЦЕНЗИЙ';
-        const actionBtnClass = mode === 'give' ? 'vl-lic-btn-green' : 'vl-lic-btn-red';
-        const actionBtnText = mode === 'give' ? 'ВЫДАТЬ' : 'ИЗЪЯТЬ';
-
-        const rowsHtml = LICENSES_CATALOG.map((item, idx) => {
-          const hasIt = Boolean(docs.licenses?.[item.key]);
-          const rightText = mode === 'give'
-            ? (hasIt ? 'Уже имеется' : item.priceText)
-            : (hasIt ? 'Выдана (' + docs.licenses[item.key] + ')' : 'Отсутствует');
-
-          return (
-            '<div class="vl-lic-row ' + (idx === selectedIdx ? 'active' : '') + '" data-lic-idx="' + idx + '">' +
-              '<span>' + item.label + '</span>' +
-              '<span class="vl-lic-price">' + rightText + '</span>' +
-            '</div>'
-          );
-        }).join('');
-
-        box.innerHTML =
-          '<div class="vl-lic-title">' + titleText + '</div>' +
-          '<div style="font-size:11px; color:#94a3b8; margin-top:-6px;">Гражданин: <strong style="color:#ffffff;">' + (target._realName || target.name) + '</strong></div>' +
-          '<div class="vl-lic-list">' + rowsHtml + '</div>' +
-          '<div class="vl-lic-footer">' +
-            '<button type="button" class="' + actionBtnClass + '" id="vl-lic-confirm">' + actionBtnText + '</button>' +
-            '<button type="button" class="vl-lic-btn-gray" id="vl-lic-close">ЗАКРЫТЬ</button>' +
-          '</div>';
-
-        box.querySelectorAll('[data-lic-idx]').forEach((row) => {
-          row.onclick = () => {
-            selectedIdx = Number(row.dataset.licIdx);
-            renderLicBox();
-          };
+      if (window.VLDocuments) {
+        const docs = VLDocuments.ensureEntityDocs(target);
+        docs.worklog.records.unshift({
+          org: 'Правительство',
+          rank: this.ranks[1] || 'Стажёр',
+          hireDate: this.getNowDateTimeStr().split(' ')[0],
+          fireDate: null,
+          duration: '1 дн.',
+          reason: null,
         });
+      }
+    },
 
-        document.getElementById('vl-lic-close').onclick = () => modal.classList.remove('open');
-        document.getElementById('vl-lic-confirm').onclick = () => {
-          const chosen = LICENSES_CATALOG[selectedIdx];
-          if (!chosen) return;
-          const tName = target.isMasked ? 'Гражданин' : (target._realName || target.name);
+    dismissFromGov(target, reason) {
+      if (!target) return;
+      if (window.VLFactionSystem && typeof VLFactionSystem.dismissMember === 'function') {
+        VLFactionSystem.dismissMember(target, reason || 'Уволен');
+      } else {
+        target.factionId = null;
+        target.factionName = null;
+        target.factionRank = 0;
+        target.badge = 'Гражданин';
+        target.badgeColor = '#475569';
+      }
+      target.factionTag = '';
+      if (target === this.getPlayer() && window.VLOutfits) {
+        VLOutfits.applyPresetToPlayer('start');
+      } else if (target.civilianAppearance) {
+        target.appearance = JSON.parse(JSON.stringify(target.civilianAppearance));
+      }
+    },
 
-          if (mode === 'give') {
-            docs.licenses[chosen.key] = '01.01.2027';
-            if (window.VLChat) VLChat.addMessage('[Правительство] Вы выдали «' + chosen.label.replace(/^\d+\.\s*/, '') + '» гражданину ' + tName + '.', '#4ADE80');
-          } else {
-            docs.licenses[chosen.key] = null;
-            if (window.VLChat) VLChat.addMessage('[Правительство] Вы изъяли «' + chosen.label.replace(/^\d+\.\s*/, '') + '» у гражданина ' + tName + '.', '#F87171');
+    getNowDateTimeStr() {
+      if (window.VLTime) {
+        const st = VLTime.getState();
+        return st.dateStr + ' ' + st.timeStr;
+      }
+      return '01.01.2027 12:00';
+    },
+
+    respawnAllGovVehicles() {
+      if (!window.VLVehicleManager || !Array.isArray(VLVehicleManager.spawnedVehicles)) return;
+      const toRemove = VLVehicleManager.spawnedVehicles
+        .filter((v) => v.category === 'government' || String(v.uid || '').startsWith('gov_'))
+        .map((v) => v.uid);
+
+      toRemove.forEach((uid) => VLVehicleManager.despawnVehicleByUid(uid));
+      if (window.VLChat) {
+        VLChat.addMessage('[Правительство] Весь служебный транспорт фракции удалён с карты (' + toRemove.length + ' ТС).', '#38BDF8');
+      }
+    },
+
+    // Универсальная команда /setfrac [ID] [фракция|0] [ранг] для игрока и ботов
+    registerUniversalSetfrac() {
+      const reg = () => {
+        if (!window.VLCommands || typeof VLCommands.register !== 'function') {
+          setTimeout(reg, 60);
+          return;
+        }
+        VLCommands.register('/setfrac', '[ID] [фракция|0] [ранг]', 'Назначить игрока или бота во фракцию', (args, chat) => {
+          if (args.length < 2) {
+            return chat.addMessage('[Система] Использование: /setfrac [ID] [фракция|0] [ранг]', '#FBBF24');
           }
-          renderLicBox();
-        };
+          const target = this.findEntityById(args[0]);
+          if (!target) {
+            return chat.addMessage('[Система] Персонаж с ID ' + args[0] + ' не найден.', '#EF4444');
+          }
+
+          const key = String(args[1] || '').toLowerCase();
+          if (key === '0' || key === 'none' || key === 'гражданин') {
+            this.dismissFromGov(target, 'Снят администратором');
+            return chat.addMessage('[Система] ' + (target._realName || target.name) + ' [ID ' + target.id + '] переведён в гражданские.', '#94A3B8');
+          }
+
+          if (key === 'gov' || key === 'правительство') {
+            const maxR = this.getMaxRank();
+            const r = Math.max(1, Math.min(maxR, Number(args[2]) || 1));
+            if (!target.civilianAppearance && target.appearance) {
+              target.civilianAppearance = JSON.parse(JSON.stringify(target.appearance));
+            }
+            target.factionWarns = 0;
+            target.factionTag = target.factionTag || '';
+            this.applyRankToMember(target, r);
+            if (this.isOpen) this.render();
+            return chat.addMessage('[Система] ' + (target._realName || target.name) + ' [ID ' + target.id + '] назначен в Правительство на ' + r + ' ранг (' + this.ranks[r] + ').', '#38BDF8');
+          }
+
+          const cat = window.VL_FACTION_CATALOG?.[key];
+          if (!cat) {
+            return chat.addMessage('[Система] Неизвестная фракция. Доступно: 0, gov, mvd, dps, smp, fsb, army, fsin, trk', '#EF4444');
+          }
+
+          const r = Math.max(1, Math.min(10, Number(args[2]) || 1));
+          if (!target.civilianAppearance && target.appearance) {
+            target.civilianAppearance = JSON.parse(JSON.stringify(target.appearance));
+          }
+          target.factionId = cat.id;
+          target.factionName = cat.name;
+          target.factionRank = r;
+          target.factionRankTitle = cat.ranks[r] || (r + ' ранг');
+          target.factionDept = cat.defaultDept;
+          target.badge = cat.name;
+          target.badgeColor = cat.badgeColor;
+
+          if (target === this.getPlayer() && window.VLOutfits) {
+            VLOutfits.applyPresetToPlayer(cat.uniform);
+            target.statusBadge = cat.name;
+            target.statusBadgeColor = cat.badgeColor;
+          } else if (window.VLOutfits && VLOutfits.presets[cat.uniform]) {
+            target.appearance = JSON.parse(JSON.stringify(VLOutfits.presets[cat.uniform]));
+          }
+
+          chat.addMessage('[Система] ' + (target._realName || target.name) + ' [ID ' + target.id + '] назначен во фракцию «' + cat.name + '» на ' + r + ' ранг.', '#38BDF8');
+        });
+      };
+      reg();
+    },
+
+    // Блокировка капсул чата, команд /d /gov /r и жирный тёмно-синий стиль госволны
+    hookChatChannelsAndGovWave() {
+      const canUseChannel = (chId) => {
+        const p = this.getPlayer();
+        if (!p || !p.factionId) return false;
+        if (p.factionId === 'gov') {
+          if (chId === 'dep') return this.hasGovPerm(p, 'dep_chat');
+          if (chId === 'gov') return this.hasGovPerm(p, 'gov_wave');
+          if (chId === 'radio') return true;
+        }
+        return true;
       };
 
-      renderLicBox();
-      modal.classList.add('open');
+      const styleLastGovMessage = (rawText) => {
+        const log = document.getElementById('vl-chat-log');
+        if (!log || !log.lastElementChild) return;
+        const row = log.lastElementChild;
+        row.style.color = '#1e40af';
+        row.style.fontWeight = '900';
+        const span = row.querySelector('span:last-child');
+        if (span) span.textContent = rawText;
+      };
+
+      const setupHooks = () => {
+        if (!window.VLChat) {
+          setTimeout(setupHooks, 60);
+          return;
+        }
+
+        if (!VLChat.renderChannelButtons._govLockedHook) {
+          const origRenderBtns = VLChat.renderChannelButtons.bind(VLChat);
+          VLChat.renderChannelButtons = function () {
+            origRenderBtns();
+            const box = document.getElementById('vl-chat-channels');
+            if (!box) return;
+            const labelMap = { 'ДЕПАРТАМЕНТ': 'dep', 'ГОСВОЛНА': 'gov', 'РАЦИЯ': 'radio' };
+            box.querySelectorAll('.vl-chan-pill').forEach((btn) => {
+              const chId = labelMap[btn.textContent.trim().toUpperCase()];
+              if (chId && !canUseChannel(chId)) {
+                btn.classList.add('locked');
+                btn.onclick = (e) => {
+                  e.preventDefault();
+                  e.stopImmediatePropagation();
+                  VLGovFaction.denySystem();
+                };
+              }
+            });
+          };
+          VLChat.renderChannelButtons._govLockedHook = true;
+          VLChat.renderChannelButtons();
+        }
+
+        if (!VLChat.selectChannel._govSelHook) {
+          const origSelect = VLChat.selectChannel.bind(VLChat);
+          VLChat.selectChannel = function (channelId) {
+            if (['radio', 'dep', 'gov'].includes(channelId) && !canUseChannel(channelId)) {
+              VLGovFaction.denySystem();
+              return;
+            }
+            origSelect(channelId);
+          };
+          VLChat.selectChannel._govSelHook = true;
+        }
+
+        if (!VLChat.submitMessage._govWaveHook) {
+          const origSubmit = VLChat.submitMessage.bind(VLChat);
+          VLChat.submitMessage = function () {
+            const inp = document.getElementById('vl-chat-input');
+            const raw = (inp?.value || '').trim();
+            if (!raw) return origSubmit();
+
+            if (raw === '/d' || raw.startsWith('/d ')) {
+              if (!canUseChannel('dep')) {
+                inp.value = '';
+                this.close();
+                return VLGovFaction.denySystem();
+              }
+            }
+            if (raw === '/r' || raw.startsWith('/r ')) {
+              if (!canUseChannel('radio')) {
+                inp.value = '';
+                this.close();
+                return VLGovFaction.denySystem();
+              }
+            }
+            if (raw === '/gov' || raw.startsWith('/gov ')) {
+              if (!canUseChannel('gov')) {
+                inp.value = '';
+                this.close();
+                return VLGovFaction.denySystem();
+              }
+              const msg = raw.slice(5).trim();
+              inp.value = '';
+              this.close();
+              if (msg) {
+                this.addMessage(msg, '#1e40af');
+                styleLastGovMessage(msg);
+              }
+              return;
+            }
+            if (!raw.startsWith('/') && this.activeChannel === 'gov') {
+              if (!canUseChannel('gov')) {
+                inp.value = '';
+                this.close();
+                return VLGovFaction.denySystem();
+              }
+              inp.value = '';
+              this.close();
+              this.addMessage(raw, '#1e40af');
+              styleLastGovMessage(raw);
+              return;
+            }
+
+            origSubmit();
+          };
+          VLChat.submitMessage._govWaveHook = true;
+        }
+      };
+
+      setupHooks();
+    },
+
+    // Интеграция с Радиальным меню (Основные права и Кадры с проверкой прав из Меню лидера)
+    hookRadialAndInteractions() {
+      const setupRadial = () => {
+        if (!window.VLRadial || typeof VLRadial.getFactionInteractMenu !== 'function') {
+          setTimeout(setupRadial, 60);
+          return;
+        }
+
+        if (!VLRadial.getFactionInteractMenu._govHooked) {
+          const origInteract = VLRadial.getFactionInteractMenu.bind(VLRadial);
+          VLRadial.getFactionInteractMenu = function (target) {
+            const p = VLGovFaction.getPlayer();
+            if (!p || p.factionId !== 'gov') return origInteract(target);
+
+            const guard = (permKey, fn) => {
+              if (!VLGovFaction.hasGovPerm(p, permKey)) {
+                VLGovFaction.denySystem();
+                this.clearTargetHighlight();
+                return;
+              }
+              fn();
+              this.clearTargetHighlight();
+            };
+
+            const isCuffed = VLGovFaction.cuffedEntities.has(target);
+            const isEscorted = VLGovFaction.escortingTarget === target;
+
+            return {
+              id: 'gov_faction_interact',
+              category: 'ПРАВИТЕЛЬСТВО',
+              defaultTitle: target.name,
+              items: [
+                {
+                  id: 'gov_cuff',
+                  label: isCuffed ? 'Снять наручники' : 'Надеть наручники',
+                  color: '#3B82F6',
+                  icon: 'faction',
+                  action: () => guard('cuff', () => {
+                    if (VLGovFaction.cuffedEntities.has(target)) {
+                      VLGovFaction.cuffedEntities.delete(target);
+                      if (VLGovFaction.escortingTarget === target) VLGovFaction.escortingTarget = null;
+                      target.aiHold = false;
+                      if (window.VLChat) VLChat.addMessage('* ' + p.shortName + ' снял наручники с ' + target.name + '.', '#E09EFF');
+                    } else {
+                      VLGovFaction.cuffedEntities.add(target);
+                      target.aiHold = true;
+                      target.isMoving = false;
+                      if (window.VLChat) VLChat.addMessage('* ' + p.shortName + ' надел наручники на ' + target.name + '.', '#E09EFF');
+                    }
+                  }),
+                },
+                {
+                  id: 'gov_escort',
+                  label: isEscorted ? 'Отпустить' : 'Вести за собой',
+                  color: '#0EA5E9',
+                  icon: 'interact',
+                  action: () => guard('escort', () => {
+                    if (VLGovFaction.escortingTarget === target) {
+                      VLGovFaction.escortingTarget = null;
+                      if (window.VLChat) VLChat.addMessage('* ' + p.shortName + ' перестал вести за собой ' + target.name + '.', '#E09EFF');
+                    } else {
+                      VLGovFaction.escortingTarget = target;
+                      target.aiHold = true;
+                      if (window.VLChat) VLChat.addMessage('* ' + p.shortName + ' взял под конвой и ведёт за собой ' + target.name + '.', '#E09EFF');
+                    }
+                  }),
+                },
+                {
+                  id: 'gov_give_lic',
+                  label: 'Выдать лицензии',
+                  color: '#22C55E',
+                  icon: 'licenses',
+                  action: () => guard('give_lic', () => {
+                    VLGovFaction.openLicenseModal(target, 'give');
+                  }),
+                },
+                {
+                  id: 'gov_take_lic',
+                  label: 'Изымать лицензии',
+                  color: '#F59E0B',
+                  icon: 'licenses',
+                  action: () => guard('take_lic', () => {
+                    VLGovFaction.openLicenseModal(target, 'take');
+                  }),
+                },
+                {
+                  id: 'gov_dismiss_other',
+                  label: 'Уволить из гос. орг.',
+                  color: '#EF4444',
+                  icon: 'dismiss',
+                  action: () => guard('dismiss_other', () => {
+                    if (!target.factionId || target.factionId === 'gov') {
+                      if (window.VLChat) VLChat.addMessage('[Система] Гражданин не состоит в другой государственной организации.', '#EF4444');
+                      return;
+                    }
+                    const oldOrg = target.factionName || 'организации';
+                    VLGovFaction.dismissFromGov(target, 'Уволен Правительством РФ');
+                    if (window.VLChat) VLChat.addMessage('[Правительство] Вы уволили ' + target.name + ' из «' + oldOrg + '».', '#F87171');
+                  }),
+                },
+              ],
+            };
+          };
+          VLRadial.getFactionInteractMenu._govHooked = true;
+        }
+
+        if (!VLRadial.getFactionHRMenu._govHooked) {
+          const origHR = VLRadial.getFactionHRMenu.bind(VLRadial);
+          VLRadial.getFactionHRMenu = function (target) {
+            const p = VLGovFaction.getPlayer();
+            if (!p || p.factionId !== 'gov') return origHR(target);
+
+            const guard = (permKey, fn) => {
+              if (!VLGovFaction.hasGovPerm(p, permKey)) {
+                VLGovFaction.denySystem();
+                this.clearTargetHighlight();
+                return;
+              }
+              fn();
+              this.clearTargetHighlight();
+            };
+
+            if (target.factionId !== 'gov') {
+              return {
+                id: 'gov_hr_invite',
+                category: 'КАДРЫ ПРАВИТЕЛЬСТВА',
+                defaultTitle: target.name,
+                items: [
+                  {
+                    id: 'gov_invite',
+                    label: 'Принять',
+                    color: '#10B981',
+                    icon: 'invite',
+                    action: () => guard('invite', () => {
+                      if (target.factionId) {
+                        if (window.VLChat) VLChat.addMessage('[Система] Гражданин уже состоит в другой организации.', '#EF4444');
+                        return;
+                      }
+                      VLGovFaction.hireIntoGov(target);
+                      if (window.VLChat) VLChat.addMessage('[Правительство] Вы приняли ' + target.name + ' на 1 ранг (' + VLGovFaction.ranks[1] + '). Форма выдана.', '#34D399');
+                    }),
+                  },
+                ],
+              };
+            }
+
+            return {
+              id: 'gov_hr_manage',
+              category: 'КАДРЫ ПРАВИТЕЛЬСТВА',
+              defaultTitle: target.name + ' [' + (target.factionRank || 1) + ']',
+              items: [
+                {
+                  id: 'gov_promote',
+                  label: 'Повысить',
+                  color: '#3B82F6',
+                  icon: 'promote',
+                  action: () => guard('promote', () => {
+                    const maxR = VLGovFaction.getMaxRank();
+                    const nextR = Math.min(maxR, (Number(target.factionRank) || 1) + 1);
+                    VLGovFaction.applyRankToMember(target, nextR);
+                    if (window.VLChat) VLChat.addMessage('[Правительство] ' + target.name + ' повышен до ранга: ' + VLGovFaction.ranks[nextR] + ' [' + nextR + '].', '#60A5FA');
+                  }),
+                },
+                {
+                  id: 'gov_demote',
+                  label: 'Понизить',
+                  color: '#F97316',
+                  icon: 'demote',
+                  action: () => guard('demote', () => {
+                    const nextR = Math.max(1, (Number(target.factionRank) || 1) - 1);
+                    VLGovFaction.applyRankToMember(target, nextR);
+                    if (window.VLChat) VLChat.addMessage('[Правительство] ' + target.name + ' понижен до ранга: ' + VLGovFaction.ranks[nextR] + ' [' + nextR + '].', '#FB923C');
+                  }),
+                },
+                {
+                  id: 'gov_warn_add',
+                  label: 'Выдать выговор',
+                  color: '#F59E0B',
+                  icon: 'warn_add',
+                  action: () => guard('warn_give', () => {
+                    target.factionWarns = (Number(target.factionWarns) || 0) + 1;
+                    if (target.factionWarns >= 3) {
+                      VLGovFaction.dismissFromGov(target, '3/3 выговоров');
+                    } else if (window.VLChat) {
+                      VLChat.addMessage('[Правительство] Сотруднику ' + target.name + ' выдан выговор (' + target.factionWarns + '/3).', '#FBBF24');
+                    }
+                  }),
+                },
+                {
+                  id: 'gov_warn_del',
+                  label: 'Снять выговор',
+                  color: '#22C55E',
+                  icon: 'warn_del',
+                  action: () => guard('warn_remove', () => {
+                    target.factionWarns = Math.max(0, (Number(target.factionWarns) || 0) - 1);
+                    if (window.VLChat) VLChat.addMessage('[Правительство] С сотрудника ' + target.name + ' снят выговор (' + target.factionWarns + '/3).', '#34D399');
+                  }),
+                },
+                {
+                  id: 'gov_dept',
+                  label: 'Сменить отдел',
+                  color: '#8B5CF6',
+                  icon: 'dept',
+                  action: () => guard('change_dept', () => {
+                    VLGovFaction.openDepartmentPickerModal(target);
+                  }),
+                },
+                {
+                  id: 'gov_uni',
+                  label: 'Сменить форму',
+                  color: '#06B6D4',
+                  icon: 'uniform',
+                  action: () => guard('change_uniform', () => {
+                    VLGovFaction.openUniformPickerModal(target);
+                  }),
+                },
+                {
+                  id: 'gov_ep',
+                  label: 'Сменить погоны',
+                  color: '#EAB308',
+                  icon: 'epaulettes',
+                  action: () => guard('change_epaulettes', () => {
+                    VLGovFaction.openEpaulettesPickerModal(target);
+                  }),
+                },
+                {
+                  id: 'gov_dismiss',
+                  label: 'Уволить',
+                  color: '#EF4444',
+                  icon: 'dismiss',
+                  action: () => guard('dismiss', () => {
+                    VLGovFaction.dismissFromGov(target, 'Уволен руководителем');
+                  }),
+                },
+              ],
+            };
+          };
+          VLRadial.getFactionHRMenu._govHooked = true;
+        }
+      };
+
+      setupRadial();
+    },
+
+    bindFrameEscortLoop() {
+      const bind = () => {
+        if (!window.VLBus) {
+          setTimeout(bind, 60);
+          return;
+        }
+        VLBus.on('render:frame', ({ dt }) => {
+          const t = this.escortingTarget;
+          const p = this.getPlayer();
+          if (!t || !p) return;
+          const dx = p.x - (t.x || 0);
+          const dy = p.y - (t.y || 0);
+          const dist = Math.hypot(dx, dy);
+          if (dist > 34) {
+            const step = Math.min(0.05, dt || 0.016);
+            t.x += (dx / dist) * 115 * step;
+            t.y += (dy / dist) * 115 * step;
+            t.isMoving = true;
+            t.walkPhase = (t.walkPhase || 0) + step * 9;
+            t.dir = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+          } else {
+            t.isMoving = false;
+          }
+        });
+      };
+      bind();
+    },
+
+    // Окно выдачи / изъятия лицензий по образцу скриншота
+    openLicenseModal(target, mode) {
+      if (!target) return;
+      this.licModalOpen = true;
+      this.licModalMode = mode === 'take' ? 'take' : 'give';
+      this.licTargetEntity = target;
+      this.licSelectedKey = LICENSE_CATALOG[0].key;
+      document.getElementById('vl-lic-overlay')?.classList.add('open');
+      this.renderLicenseModal();
+    },
+
+    closeLicenseModal() {
+      this.licModalOpen = false;
+      this.licTargetEntity = null;
+      document.getElementById('vl-lic-overlay')?.classList.remove('open');
+    },
+
+    renderLicenseModal() {
+      const box = document.getElementById('vl-lic-box');
+      const target = this.licTargetEntity;
+      if (!box || !target) return;
+
+      const isTake = this.licModalMode === 'take';
+      const docs = window.VLDocuments ? VLDocuments.ensureEntityDocs(target) : null;
+      const licMap = docs?.licenses || {};
+
+      const rowsHtml = LICENSE_CATALOG.map((item) => {
+        const isSel = item.key === this.licSelectedKey;
+        const hasIt = Boolean(licMap[item.key]);
+        const rightText = isTake ? (hasIt ? 'ИМЕЕТСЯ' : 'ОТСУТСТВУЕТ') : item.priceText;
+        return (
+          '<div class="vl-lic-row ' + (isSel ? 'active' : '') + '" data-lic-pick="' + item.key + '">' +
+            '<span>' + item.label + '</span>' +
+            '<span class="vl-lic-price">' + rightText + '</span>' +
+          '</div>'
+        );
+      }).join('');
+
+      box.innerHTML =
+        '<div class="vl-lic-title">' + (isTake ? 'ИЗЪЯТИЕ ЛИЦЕНЗИЙ' : 'ВЫДАЧА ЛИЦЕНЗИЙ') + '</div>' +
+        '<div style="font-size:11px; color:#cbd5e1; margin-top:-6px;">Гражданин: <strong>' + (target._realName || target.name) + ' [ID ' + target.id + ']</strong></div>' +
+        '<div class="vl-lic-list">' + rowsHtml + '</div>' +
+        '<div class="vl-lic-btns">' +
+          '<button type="button" class="vl-lic-act-btn ' + (isTake ? 'take' : 'give') + '" id="vl-lic-confirm">' + (isTake ? 'ИЗЪЯТЬ' : 'ВЫДАТЬ') + '</button>' +
+          '<button type="button" class="vl-lic-act-btn close" id="vl-lic-close">ЗАКРЫТЬ</button>' +
+        '</div>';
+
+      box.querySelectorAll('[data-lic-pick]').forEach((row) => {
+        row.onclick = () => {
+          this.licSelectedKey = row.dataset.licPick;
+          this.renderLicenseModal();
+        };
+      });
+
+      document.getElementById('vl-lic-close').onclick = () => this.closeLicenseModal();
+
+      document.getElementById('vl-lic-confirm').onclick = () => {
+        const spec = LICENSE_CATALOG.find((c) => c.key === this.licSelectedKey);
+        if (!spec || !docs) return;
+        const p = this.getPlayer();
+
+        if (isTake) {
+          if (!docs.licenses[spec.key]) {
+            if (window.VLChat) VLChat.addMessage('[Система] У гражданина отсутствует данная лицензия.', '#EF4444');
+            return;
+          }
+          docs.licenses[spec.key] = null;
+          if (window.VLChat) VLChat.addMessage('* ' + (p?.shortName || 'Сотрудник') + ' изъял у ' + target.name + ' документ: ' + spec.label.replace(/^\d+\.\s*/, '') + '.', '#F87171');
+        } else {
+          const today = this.getNowDateTimeStr().split(' ')[0];
+          docs.licenses[spec.key] = today;
+          if (window.VLChat) VLChat.addMessage('* ' + (p?.shortName || 'Сотрудник') + ' оформил и выдал ' + target.name + ': ' + spec.label.replace(/^\d+\.\s*/, '') + '.', '#4ADE80');
+        }
+        this.renderLicenseModal();
+      };
     },
     render() {
       const tablet = document.getElementById('vl-gov-tablet');
@@ -1185,6 +1496,7 @@
         };
       });
     },
+
     renderLeaderTablet(tablet) {
       const tabsDef = [
         { id: 'basic', title: 'Основные права', sub: 'Настройка возможностей по рангам' },
@@ -1450,7 +1762,6 @@
       });
     },
 
-    // Вложенные окна планшета (База розыска, Отделы, Тэг, Премия, Форма, Погоны)
     openSubModal(html) {
       const sub = document.getElementById('vl-gov-submodal');
       const card = document.getElementById('vl-gov-subcard');
