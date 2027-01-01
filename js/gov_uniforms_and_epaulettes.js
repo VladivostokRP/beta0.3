@@ -7,7 +7,6 @@
     const style = document.createElement('style');
     style.id = 'vl-gov-badge-styles';
     style.textContent = `
-      /* Компактная левая панель планшета, чтобы кнопка «Куранты» не сдвигала низ */
       .vl-gov-tablet .vl-gov-sidebar {
         gap: 6px !important;
       }
@@ -26,7 +25,6 @@
         max-height: 86vh;
       }
 
-      /* Виджет погон игрока строго над мини-картой */
       .vl-minimap-ep-hud {
         position: fixed;
         left: 18px;
@@ -84,16 +82,15 @@
         border-color: #22c55e;
         background: rgba(22, 68, 48, 0.65);
       }
-      .vl-uni-preview {
-        width: 86px;
-        height: 124px;
-        border-radius: 6px;
-        background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.09) 0%, rgba(9,12,24,0.65) 100%);
-        border: 1px solid rgba(255, 255, 255, 0.1);
+      .vl-uni-swatch {
+        width: 58px;
+        height: 78px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
         display: flex;
-        align-items: center;
-        justify-content: center;
+        flex-direction: column;
         overflow: hidden;
+        box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
       }
       .vl-uni-label {
         font-size: 10.5px;
@@ -291,10 +288,10 @@
     document.head.appendChild(style);
   }
 
+  // Нативные пресеты для движка VLCharacters (100% работают и мгновенно меняют одежду на карте)
   const GOV_UNIFORM_PRESETS = {
     gov_m_grey_pullover: {
       name: '[М] Серый костюм с чёрным пуловером',
-      govStyle: 'm_grey_pullover',
       head: { type: 'none' },
       top: { type: 'suit_jacket', color: '#8c857e', lapelColor: '#6e6862', shirtColor: '#dbeafe', tieColor: '#18181b', sleeveColor: '#8c857e' },
       legs: { type: 'trousers', color: '#78716c' },
@@ -302,15 +299,13 @@
     },
     gov_m_black_redtie: {
       name: '[М] Чёрный костюм с красным галстуком',
-      govStyle: 'm_black_redtie',
       head: { type: 'none' },
-      top: { type: 'suit_jacket', color: '#14161a', lapelColor: '#090a0d', shirtColor: '#9ca3af', tieColor: '#b91c1c', sleeveColor: '#14161a' },
+      top: { type: 'suit_jacket', color: '#14161a', lapelColor: '#090a0d', shirtColor: '#cbd5e1', tieColor: '#dc2626', sleeveColor: '#14161a' },
       legs: { type: 'trousers', color: '#1f2228' },
       feet: { type: 'dress_shoes', color: '#090d16', soleColor: '#05070c' },
     },
     gov_m_black_pinstripe: {
-      name: '[М] Чёрный костюм-тройка в полоску',
-      govStyle: 'm_black_pinstripe',
+      name: '[М] Чёрный костюм-тройка с белой рубашкой',
       head: { type: 'none' },
       top: { type: 'suit_jacket', color: '#111216', lapelColor: '#090a0c', shirtColor: '#f8fafc', tieColor: '#18181b', sleeveColor: '#111216' },
       legs: { type: 'trousers', color: '#111216' },
@@ -318,102 +313,79 @@
     },
     gov_m_navy_open: {
       name: '[М] Тёмно-синий костюм с белой рубашкой',
-      govStyle: 'm_navy_open',
       head: { type: 'none' },
-      top: { type: 'suit_jacket', color: '#161e2e', lapelColor: '#0f1521', shirtColor: '#f8fafc', tieColor: 'none', sleeveColor: '#161e2e' },
-      legs: { type: 'trousers', color: '#161e2e' },
+      top: { type: 'suit_jacket', color: '#1e3a8a', lapelColor: '#172554', shirtColor: '#f8fafc', tieColor: 'none', sleeveColor: '#1e3a8a' },
+      legs: { type: 'trousers', color: '#172554' },
       feet: { type: 'dress_shoes', color: '#090d16', soleColor: '#05070c' },
     },
     gov_m_olive_suit: {
       name: '[М] Оливково-серый классический костюм',
-      govStyle: 'm_olive_suit',
       head: { type: 'none' },
-      top: { type: 'suit_jacket', color: '#454a45', lapelColor: '#363b36', shirtColor: '#cbd5e1', tieColor: '#111827', sleeveColor: '#454a45' },
-      legs: { type: 'trousers', color: '#1f2421' },
+      top: { type: 'suit_jacket', color: '#4b5548', lapelColor: '#374135', shirtColor: '#e2e8f0', tieColor: '#111827', sleeveColor: '#4b5548' },
+      legs: { type: 'trousers', color: '#272c26' },
       feet: { type: 'dress_shoes', color: '#090d16', soleColor: '#05070c' },
     },
     gov_m_blue_stripe: {
-      name: '[М] Синий полосатый пиджак с красным галстуком',
-      govStyle: 'm_blue_stripe',
+      name: '[М] Синий пиджак с красным галстуком',
       head: { type: 'none' },
-      top: { type: 'suit_jacket', color: '#1e3a8a', lapelColor: '#172554', shirtColor: '#f1f5f9', tieColor: '#dc2626', sleeveColor: '#1e3a8a' },
-      legs: { type: 'trousers', color: '#172554' },
+      top: { type: 'suit_jacket', color: '#1d4ed8', lapelColor: '#1e3a8a', shirtColor: '#f1f5f9', tieColor: '#dc2626', sleeveColor: '#1d4ed8' },
+      legs: { type: 'trousers', color: '#1e3a8a' },
       feet: { type: 'dress_shoes', color: '#5c2d16', soleColor: '#291207' },
     },
     gov_m_fso_tactical: {
-      name: '[М] Тактическая форма ФСО (чёрная с маской)',
-      govStyle: 'm_fso_tactical',
+      name: '[М] Тактическая форма ФСО (чёрная с кепкой)',
       head: { type: 'cap', color: '#0b0d11', visorColor: '#050608' },
-      top: { type: 'tactical_vest', color: '#111318', vestColor: '#181b22', shirtColor: '#0b0d11', sleeveColor: '#111318' },
+      top: { type: 'tactical_vest', color: '#111318', vestColor: '#1e222b', shirtColor: '#0b0d11', sleeveColor: '#111318' },
       legs: { type: 'cargo_pants', color: '#111318', pocketColor: '#090a0d' },
       feet: { type: 'combat_boots', color: '#090a0d', soleColor: '#040507' },
     },
     gov_m_blue_parade: {
       name: '[М] Синий ведомственный китель с фуражкой',
-      govStyle: 'm_blue_parade',
       head: { type: 'police_cap', color: '#174978', bandColor: '#0f172a', visorColor: '#05070c', badgeColor: '#facc15' },
       top: { type: 'uniform_tunic', color: '#174978', collarColor: '#facc15', shirtColor: '#f8fafc', tieColor: '#0f172a', badgeColor: '#facc15', sleeveColor: '#174978' },
       legs: { type: 'uniform_pants', color: '#174978', stripeColor: '#38bdf8' },
       feet: { type: 'dress_shoes', color: '#090d16', soleColor: '#05070c' },
     },
     gov_f_white_skirt: {
-      name: '[Ж] Белая блузка и чёрная юбка-карандаш',
-      govStyle: 'f_white_skirt',
-      isFemale: true,
-      hairColor: '#4a3222',
+      name: '[Ж] Белая блузка и чёрные брюки/юбка',
       head: { type: 'none' },
       top: { type: 'suit_jacket', color: '#f8fafc', lapelColor: '#e2e8f0', shirtColor: '#f8fafc', tieColor: 'none', sleeveColor: '#f8fafc' },
       legs: { type: 'trousers', color: '#14161a' },
       feet: { type: 'dress_shoes', color: '#14161a', soleColor: '#090a0d' },
     },
     gov_f_black_glasses: {
-      name: '[Ж] Чёрный брючный костюм и очки',
-      govStyle: 'f_black_glasses',
-      isFemale: true,
-      hairColor: '#4a3222',
+      name: '[Ж] Чёрный деловой костюм с белой блузой',
       head: { type: 'none' },
       top: { type: 'suit_jacket', color: '#18181b', lapelColor: '#09090b', shirtColor: '#f8fafc', tieColor: 'none', sleeveColor: '#18181b' },
       legs: { type: 'trousers', color: '#18181b' },
       feet: { type: 'dress_shoes', color: '#18181b', soleColor: '#09090b' },
     },
     gov_f_dark_skirt_pin: {
-      name: '[Ж] Графитовый жакет с триколором и юбка',
-      govStyle: 'f_dark_skirt_pin',
-      isFemale: true,
-      hairColor: '#4a3222',
+      name: '[Ж] Графитовый жакет с белой блузкой',
       head: { type: 'none' },
-      top: { type: 'suit_jacket', color: '#27272a', lapelColor: '#18181b', shirtColor: '#f8fafc', tieColor: 'none', sleeveColor: '#27272a' },
-      legs: { type: 'trousers', color: '#27272a' },
+      top: { type: 'suit_jacket', color: '#334155', lapelColor: '#1e293b', shirtColor: '#f8fafc', tieColor: 'none', sleeveColor: '#334155' },
+      legs: { type: 'trousers', color: '#1e293b' },
       feet: { type: 'dress_shoes', color: '#18181b', soleColor: '#09090b' },
     },
     gov_f_beige_suit: {
-      name: '[Ж] Бежевый классический брючный костюм',
-      govStyle: 'f_beige_suit',
-      isFemale: true,
-      hairColor: '#4a3222',
+      name: '[Ж] Бежевый классический деловой костюм',
       head: { type: 'none' },
-      top: { type: 'suit_jacket', color: '#b8a48c', lapelColor: '#9c8870', shirtColor: '#f5efe6', tieColor: 'none', sleeveColor: '#b8a48c' },
+      top: { type: 'suit_jacket', color: '#c2ae95', lapelColor: '#9c8870', shirtColor: '#f5efe6', tieColor: 'none', sleeveColor: '#c2ae95' },
       legs: { type: 'trousers', color: '#b8a48c' },
       feet: { type: 'dress_shoes', color: '#9c8870', soleColor: '#6e5d49' },
     },
     gov_f_fso_tactical: {
-      name: '[Ж] Тактическая форма ФСО (шлем и бронежилет)',
-      govStyle: 'f_fso_tactical',
-      isFemale: true,
-      hairColor: '#6b442a',
-      head: { type: 'none' },
-      top: { type: 'tactical_vest', color: '#111318', vestColor: '#1e222b', shirtColor: '#090a0d', sleeveColor: '#111318' },
+      name: '[Ж] Тактическая форма ФСО (бронежилет)',
+      head: { type: 'cap', color: '#0b0d11', visorColor: '#050608' },
+      top: { type: 'tactical_vest', color: '#181b22', vestColor: '#272c38', shirtColor: '#090a0d', sleeveColor: '#181b22' },
       legs: { type: 'cargo_pants', color: '#111318', pocketColor: '#090a0d' },
       feet: { type: 'combat_boots', color: '#090a0d', soleColor: '#040507' },
     },
     gov_f_blue_pilotka: {
-      name: '[Ж] Синий китель, юбка и пилотка с кокардой',
-      govStyle: 'f_blue_pilotka',
-      isFemale: true,
-      hairColor: '#1e1b18',
-      head: { type: 'none' },
-      top: { type: 'uniform_tunic', color: '#174978', collarColor: '#facc15', shirtColor: '#f8fafc', tieColor: '#0f172a', badgeColor: '#facc15', sleeveColor: '#174978' },
-      legs: { type: 'trousers', color: '#174978' },
+      name: '[Ж] Синий ведомственный китель с фуражкой',
+      head: { type: 'police_cap', color: '#174978', bandColor: '#0f172a', visorColor: '#05070c', badgeColor: '#38bdf8' },
+      top: { type: 'uniform_tunic', color: '#174978', collarColor: '#38bdf8', shirtColor: '#f8fafc', tieColor: '#0f172a', badgeColor: '#facc15', sleeveColor: '#174978' },
+      legs: { type: 'uniform_pants', color: '#174978', stripeColor: '#38bdf8' },
       feet: { type: 'dress_shoes', color: '#090d16', soleColor: '#05070c' },
     },
   };
@@ -434,15 +406,12 @@
   const VLGovUniformsAndEpaulettes = {
     epCanvasCache: {},
     epDataUrlCache: {},
-    uniformPreviewCache: {},
-    showingAnimTimer: 0,
 
     init() {
       injectGovBadgeStyles();
       this.createModalsDOM();
       this.createMinimapEpaulettesHUD();
       this.hookVLGovFaction();
-      this.hookVLCharactersLiveRendering();
       this.hookRadialAndDocuments();
       this.bindEvents();
     },
@@ -456,34 +425,34 @@
       return ent._realShortName || ent._realName || ent.shortName || ent.name || 'Денис Вишневский';
     },
 
-    getEntityAppearance(ent) {
-      if (!ent) return null;
-      if (ent.govUniformId && GOV_UNIFORM_PRESETS[ent.govUniformId]) return GOV_UNIFORM_PRESETS[ent.govUniformId];
-      if (ent.outfitKey && GOV_UNIFORM_PRESETS[ent.outfitKey]) return GOV_UNIFORM_PRESETS[ent.outfitKey];
-      if (ent.appearance && ent.appearance.govStyle) return ent.appearance;
-      return null;
-    },
-
+    // Чистое нативное применение формы к персонажу (без поломок рендера!)
     applyUniformToEntity(target, presetId) {
       const preset = GOV_UNIFORM_PRESETS[presetId];
       if (!target || !preset) return;
-      const cloned = JSON.parse(JSON.stringify(preset));
-      target.govUniformId = presetId;
-      target.outfitKey = presetId;
-      target.appearance = cloned;
 
       if (window.VLCharacters?.presets) {
         VLCharacters.presets[presetId] = JSON.parse(JSON.stringify(preset));
       }
 
+      const applyToObj = (obj) => {
+        if (!obj) return;
+        obj.govUniformId = presetId;
+        obj.outfitKey = presetId;
+        if (!obj.appearance) obj.appearance = {};
+        obj.appearance.head = JSON.parse(JSON.stringify(preset.head));
+        obj.appearance.top = JSON.parse(JSON.stringify(preset.top));
+        obj.appearance.legs = JSON.parse(JSON.stringify(preset.legs));
+        obj.appearance.feet = JSON.parse(JSON.stringify(preset.feet));
+        if (typeof window.VLCharacters?.setOutfit === 'function') {
+          try { VLCharacters.setOutfit(obj, presetId); } catch (e) {}
+        }
+      };
+
+      applyToObj(target);
       const p = this.getPlayer();
       if (target === p || Number(target.id) === Number(p?.id || 1)) {
-        [window.VLCharacters?.player, window.VLCore?.player].forEach((pl) => {
-          if (!pl) return;
-          pl.govUniformId = presetId;
-          pl.outfitKey = presetId;
-          pl.appearance = JSON.parse(JSON.stringify(preset));
-        });
+        applyToObj(window.VLCharacters?.player);
+        applyToObj(window.VLCore?.player);
       }
     },
 
@@ -802,25 +771,23 @@
       return this.epDataUrlCache[ep.id];
     },
 
-    getUniformPreviewDataUrl(presetId) {
-      if (this.uniformPreviewCache[presetId]) return this.uniformPreviewCache[presetId];
-      const preset = GOV_UNIFORM_PRESETS[presetId];
-      if (!preset) return '';
+    renderUniformSwatchHtml(preset) {
+      const jacket = preset.top?.color || '#18181b';
+      const shirt = preset.top?.shirtColor || '#f8fafc';
+      const tie = preset.top?.tieColor && preset.top.tieColor !== 'none' ? preset.top.tieColor : null;
+      const pants = preset.legs?.color || '#18181b';
+      const hat = preset.head?.type && preset.head.type !== 'none' ? preset.head.color : null;
 
-      const c = document.createElement('canvas');
-      c.width = 140;
-      c.height = 200;
-      const ctx = c.getContext('2d');
-
-      ctx.save();
-      ctx.translate(70, 184);
-      ctx.scale(2.9, 2.9);
-
-      this.drawHighDetailGovCharacter(ctx, { dir: 'down', isMoving: false, walkPhase: 0 }, 0, 0, preset);
-
-      ctx.restore();
-      this.uniformPreviewCache[presetId] = c.toDataURL('image/png');
-      return this.uniformPreviewCache[presetId];
+      return (
+        '<div class="vl-uni-swatch">' +
+          (hat ? '<div style="height:12px; background:' + hat + '; border-bottom:2px solid #facc15;"></div>' : '') +
+          '<div style="flex:1; background:' + jacket + '; position:relative; display:flex; justify-content:center;">' +
+            '<div style="width:16px; height:26px; background:' + shirt + '; clip-path:polygon(0 0, 100% 0, 50% 100%);"></div>' +
+            (tie ? '<div style="position:absolute; top:2px; width:5px; height:22px; background:' + tie + '; clip-path:polygon(20% 0, 80% 0, 100% 80%, 50% 100%, 0 80%);"></div>' : '') +
+          '</div>' +
+          '<div style="height:28px; background:' + pants + '; border-top:1px solid rgba(0,0,0,0.4);"></div>' +
+        '</div>'
+      );
     },
 
     hookVLGovFaction() {
@@ -900,13 +867,11 @@
           if (!VLGovFaction.openUniformPickerModal._picHook) {
             VLGovFaction.openUniformPickerModal = function (target) {
               const tName = VLGovUniformsAndEpaulettes.getEntityName(target);
-              const curApp = VLGovUniformsAndEpaulettes.getEntityAppearance(target);
               const cardsHtml = Object.entries(GOV_UNIFORM_PRESETS).map(([id, preset]) => {
-                const imgUrl = VLGovUniformsAndEpaulettes.getUniformPreviewDataUrl(id);
-                const isCur = curApp?.govStyle === preset.govStyle;
+                const isCur = target.govUniformId === id;
                 return (
                   '<div class="vl-uni-card ' + (isCur ? 'active' : '') + '" data-pick-uni="' + id + '">' +
-                    '<div class="vl-uni-preview"><img src="' + imgUrl + '" style="width:82px; height:118px; object-fit:contain;" /></div>' +
+                    VLGovUniformsAndEpaulettes.renderUniformSwatchHtml(preset) +
                     '<div class="vl-uni-label">' + preset.name + '</div>' +
                   '</div>'
                 );
@@ -978,614 +943,6 @@
       attach();
     },
 
-    // ГАРАНТИРОВАННАЯ смена формы на карте: перехват VLCharacters.renderEntity с подавлением примитивов стандартной одежды
-    hookVLCharactersLiveRendering() {
-      const tryHook = () => {
-        if (!window.VLCharacters || typeof VLCharacters.renderEntity !== 'function') {
-          setTimeout(tryHook, 50);
-          return;
-        }
-        if (VLCharacters.renderEntity._govDirectRenderHooked) return;
-
-        const origRenderEntity = VLCharacters.renderEntity.bind(VLCharacters);
-        const wrappedRenderEntity = function (ctx, entity, sx, sy, ...rest) {
-          const p = VLGovUniformsAndEpaulettes.getPlayer();
-          const isPl = Boolean(entity && (entity === p || entity.isPlayer || Number(entity.id) === Number(p?.id || 1)));
-          const govId = isPl ? (p?.govUniformId || entity.govUniformId) : entity?.govUniformId;
-          const preset = govId && GOV_UNIFORM_PRESETS[govId] ? GOV_UNIFORM_PRESETS[govId] : (entity?.appearance?.govStyle ? entity.appearance : null);
-
-          if (preset && preset.govStyle) {
-            // Создаём лёгкую обёртку поверх ctx: пропускаем только тень на земле (ellipse) и капсулы ника/ХП (roundRect/fillText выше Y - 48), а примитивную фигурку блокируем и рисуем наш HD-костюм!
-            const jumpLift = Number(entity.jumpZ) || 0;
-            const figureBaseY = sy - jumpLift;
-            const noop = function () {};
-            const filteredCtx = new Proxy(ctx, {
-              get(target, prop) {
-                if (prop === 'fillRect' || prop === 'strokeRect' || prop === 'arc') {
-                  return noop;
-                }
-                const val = target[prop];
-                return typeof val === 'function' ? val.bind(target) : val;
-              },
-              set(target, prop, value) {
-                target[prop] = value;
-                return true;
-              },
-            });
-
-            // Сначала рисуем наш многослойный реалистичный костюм Правительства
-            VLGovUniformsAndEpaulettes.drawHighDetailGovCharacter(ctx, {
-              dir: entity.dir || 'down',
-              isMoving: Boolean(entity.isMoving),
-              walkPhase: entity.walkPhase || 0,
-              skinTone: entity.skinTone || '#ecc2a1',
-              isPlayer: isPl,
-            }, sx, figureBaseY, preset);
-
-            // Затем даём origRenderEntity отрисовать только тень на земле и капсулы ника/фракции/ХП
-            origRenderEntity(filteredCtx, entity, sx, sy, ...rest);
-            return;
-          }
-
-          origRenderEntity(ctx, entity, sx, sy, ...rest);
-        };
-
-        wrappedRenderEntity._govDirectRenderHooked = true;
-        VLCharacters.renderEntity = wrappedRenderEntity;
-      };
-      tryHook();
-    },
-    drawHighDetailGovCharacter(ctx, entity, sx, sy, app) {
-      const dir = entity?.dir || 'down';
-      const isMoving = Boolean(entity?.isMoving);
-      const phase = entity?.walkPhase || 0;
-      const swing = isMoving ? Math.sin(phase) * 4.5 : 0;
-      const bob = isMoving ? Math.abs(Math.cos(phase)) * 1.3 : 0;
-
-      const style = app.govStyle;
-      const isFemale = Boolean(app.isFemale);
-      const hairCol = app.hairColor || '#3b281c';
-      const skin = entity?.skinTone || '#ecc2a1';
-      const skinShade = '#cfa07e';
-
-      const jacketCol = app.top?.color || '#18181b';
-      const lapelCol = app.top?.lapelColor || '#09090b';
-      const shirtCol = app.top?.shirtColor || '#f8fafc';
-      const tieCol = app.top?.tieColor && app.top.tieColor !== 'none' ? app.top.tieColor : null;
-      const sleeveCol = app.top?.sleeveColor || jacketCol;
-      const pantsCol = app.legs?.color || '#18181b';
-      const shoeCol = app.feet?.color || '#090d16';
-
-      const isSkirt = style === 'f_white_skirt' || style === 'f_dark_skirt_pin' || style === 'f_blue_pilotka';
-      const isFsoMale = style === 'm_fso_tactical';
-      const isFsoFemale = style === 'f_fso_tactical';
-      const isBlueUniform = style === 'm_blue_parade' || style === 'f_blue_pilotka';
-
-      ctx.save();
-      ctx.translate(sx, sy);
-
-      if (isFemale && dir !== 'up' && !isFsoFemale) {
-        ctx.fillStyle = hairCol;
-        if (dir === 'down') {
-          ctx.beginPath();
-          ctx.roundRect(-8.8, -45 - bob, 17.6, 23, 6);
-          ctx.fill();
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-          ctx.fillRect(-7.5, -34 - bob, 15, 11);
-        } else {
-          const s = dir === 'right' ? 1 : -1;
-          ctx.beginPath();
-          ctx.roundRect(-s * 7.8 - 3.5, -45 - bob, 8.5, 22, 4);
-          ctx.fill();
-        }
-      }
-
-      if (dir === 'down' || dir === 'up') {
-        const legW = isFemale ? 4.3 : 5.2;
-        [-3.4, 3.4].forEach((lx, idx) => {
-          const lOff = idx === 0 ? swing * 0.45 : -swing * 0.45;
-          const footY = -1 + lOff * 0.35;
-
-          if (isSkirt) {
-            ctx.fillStyle = '#dfb598';
-            ctx.fillRect(lx - legW * 0.42, -13 - bob, legW * 0.84, 11);
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.14)';
-            ctx.fillRect(lx + legW * 0.15, -13 - bob, legW * 0.25, 11);
-          } else {
-            ctx.fillStyle = pantsCol;
-            ctx.beginPath();
-            ctx.roundRect(lx - legW * 0.5, -19 - bob, legW, 17, 1.5);
-            ctx.fill();
-
-            ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-            ctx.fillRect(lx + (idx === 0 ? legW * 0.2 : -legW * 0.45), -19 - bob, legW * 0.28, 17);
-
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-            ctx.lineWidth = 0.7;
-            ctx.beginPath();
-            ctx.moveTo(lx, -18 - bob);
-            ctx.lineTo(lx, -3 - bob);
-            ctx.stroke();
-
-            if (style === 'm_blue_parade') {
-              ctx.fillStyle = '#38bdf8';
-              ctx.fillRect(idx === 0 ? lx - legW * 0.5 : lx + legW * 0.5 - 1, -19 - bob, 1, 17);
-            }
-          }
-
-          ctx.fillStyle = shoeCol;
-          ctx.beginPath();
-          ctx.roundRect(lx - legW * 0.52, footY - 3.2, legW * 1.04, 3.6, 1.4);
-          ctx.fill();
-          if (dir === 'down') {
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
-            ctx.fillRect(lx - legW * 0.3, footY - 2.6, legW * 0.6, 1);
-          }
-        });
-      } else {
-        const s = dir === 'right' ? 1 : -1;
-        [-1, 1].forEach((legSign, idx) => {
-          const stepX = s * legSign * swing * 0.9;
-          ctx.save();
-          ctx.translate(stepX, 0);
-          if (idx === 0) ctx.filter = 'brightness(0.78)';
-
-          if (isSkirt) {
-            ctx.fillStyle = '#dfb598';
-            ctx.fillRect(-2.1, -13 - bob, 4.2, 11);
-          } else {
-            ctx.fillStyle = pantsCol;
-            ctx.beginPath();
-            ctx.roundRect(-2.8, -19 - bob, 5.6, 17, 1.8);
-            ctx.fill();
-          }
-
-          ctx.fillStyle = shoeCol;
-          ctx.beginPath();
-          ctx.roundRect(-2.8 + (s > 0 ? 0 : -1.5), -3.2, 7.1, 3.4, 1.5);
-          ctx.fill();
-          ctx.restore();
-        });
-      }
-
-      if (isSkirt) {
-        ctx.fillStyle = pantsCol;
-        if (dir === 'down' || dir === 'up') {
-          ctx.beginPath();
-          ctx.moveTo(-6.8, -20 - bob);
-          ctx.lineTo(6.8, -20 - bob);
-          ctx.lineTo(6.1, -10.5 - bob);
-          ctx.lineTo(-6.1, -10.5 - bob);
-          ctx.closePath();
-          ctx.fill();
-
-          ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-          ctx.fillRect(3.2, -20 - bob, 2.9, 9.5);
-          ctx.fillRect(-6.1, -11.5 - bob, 12.2, 1.2);
-        } else {
-          ctx.beginPath();
-          ctx.roundRect(-4.3, -20 - bob, 8.6, 9.5, 1.8);
-          ctx.fill();
-        }
-      }
-
-      if (dir === 'left' || dir === 'right') {
-        const s = dir === 'right' ? 1 : -1;
-        ctx.save();
-        ctx.translate(-s * swing * 0.65, -31 - bob);
-        ctx.fillStyle = sleeveCol;
-        ctx.filter = 'brightness(0.76)';
-        ctx.beginPath();
-        ctx.roundRect(-2.2, 0, 4.4, 13, 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      const torsoW = isFemale ? 13.6 : 15.6;
-      const torsoH = isFemale ? 15.5 : 16.5;
-      const torsoTop = -34.5 - bob;
-
-      if (dir === 'down' || dir === 'up') {
-        const bodyGrad = ctx.createLinearGradient(-torsoW * 0.5, torsoTop, torsoW * 0.5, torsoTop);
-        bodyGrad.addColorStop(0, jacketCol);
-        bodyGrad.addColorStop(0.5, jacketCol);
-        bodyGrad.addColorStop(1, lapelCol);
-        ctx.fillStyle = bodyGrad;
-        ctx.beginPath();
-        ctx.roundRect(-torsoW * 0.5, torsoTop, torsoW, torsoH, [3.5, 3.5, 1.5, 1.5]);
-        ctx.fill();
-
-        if (style === 'm_black_pinstripe' || style === 'm_blue_stripe') {
-          ctx.strokeStyle = style === 'm_blue_stripe' ? 'rgba(147, 197, 253, 0.36)' : 'rgba(255, 255, 255, 0.14)';
-          ctx.lineWidth = 0.7;
-          for (let px = -5.5; px <= 5.5; px += 2.75) {
-            ctx.beginPath();
-            ctx.moveTo(px, torsoTop + 1);
-            ctx.lineTo(px, torsoTop + torsoH - 1);
-            ctx.stroke();
-          }
-        }
-
-        if (dir === 'down') {
-          if (isFsoMale || isFsoFemale) {
-            ctx.fillStyle = '#090a0e';
-            ctx.fillRect(-torsoW * 0.5, torsoTop + torsoH - 2.6, torsoW, 2.8);
-            ctx.fillStyle = '#94a3b8';
-            ctx.fillRect(-1.6, torsoTop + torsoH - 2.4, 3.2, 2.4);
-
-            if (isFsoFemale) {
-              ctx.fillStyle = '#1d212b';
-              ctx.beginPath();
-              ctx.roundRect(-5.6, torsoTop + 1.5, 11.2, 11.5, 2);
-              ctx.fill();
-
-              [-3.6, 0, 3.6].forEach((px) => {
-                ctx.fillStyle = '#111318';
-                ctx.fillRect(px - 1.4, torsoTop + 6.5, 2.8, 5.5);
-                ctx.strokeStyle = '#334155';
-                ctx.lineWidth = 0.6;
-                ctx.strokeRect(px - 1.4, torsoTop + 6.5, 2.8, 5.5);
-              });
-
-              ctx.fillStyle = '#ffffff'; ctx.fillRect(-2, torsoTop + 2.6, 4, 0.8);
-              ctx.fillStyle = '#2563eb'; ctx.fillRect(-2, torsoTop + 3.4, 4, 0.8);
-              ctx.fillStyle = '#dc2626'; ctx.fillRect(-2, torsoTop + 4.2, 4, 0.8);
-            } else {
-              ctx.strokeStyle = '#272b36';
-              ctx.lineWidth = 0.8;
-              ctx.strokeRect(-5.8, torsoTop + 3.2, 4.2, 4.5);
-              ctx.strokeRect(1.6, torsoTop + 3.2, 4.2, 4.5);
-              ctx.fillStyle = '#eab308';
-              ctx.fillRect(1.8, torsoTop + 1.6, 3.8, 1.3);
-            }
-          } else if (isBlueUniform) {
-            ctx.fillStyle = shirtCol;
-            ctx.beginPath();
-            ctx.moveTo(-2.8, torsoTop);
-            ctx.lineTo(0, torsoTop + 6.2);
-            ctx.lineTo(2.8, torsoTop);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = '#0f172a';
-            ctx.beginPath();
-            ctx.moveTo(-0.8, torsoTop + 1);
-            ctx.lineTo(0.8, torsoTop + 1);
-            ctx.lineTo(1.1, torsoTop + 5.8);
-            ctx.lineTo(0, torsoTop + 6.6);
-            ctx.lineTo(-1.1, torsoTop + 5.8);
-            ctx.closePath();
-            ctx.fill();
-
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(-5.6, torsoTop + 1.2, 2.4, 1.3);
-            ctx.fillRect(3.2, torsoTop + 1.2, 2.4, 1.3);
-
-            [torsoTop + 8, torsoTop + 11, torsoTop + 14].forEach((by) => {
-              ctx.fillStyle = '#facc15';
-              ctx.beginPath();
-              ctx.arc(0, by, 0.9, 0, Math.PI * 2);
-              ctx.fill();
-            });
-          } else if (style === 'f_white_skirt') {
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 0.8;
-            ctx.beginPath();
-            ctx.moveTo(0, torsoTop + 1);
-            ctx.lineTo(0, torsoTop + torsoH);
-            ctx.stroke();
-            [torsoTop + 4, torsoTop + 8, torsoTop + 12].forEach((by) => {
-              ctx.fillStyle = '#94a3b8';
-              ctx.beginPath();
-              ctx.arc(0, by, 0.65, 0, Math.PI * 2);
-              ctx.fill();
-            });
-          } else {
-            const vDepth = style === 'm_navy_open' ? 12.5 : 9.5;
-            ctx.fillStyle = shirtCol;
-            ctx.beginPath();
-            ctx.moveTo(-3.4, torsoTop);
-            ctx.lineTo(0, torsoTop + vDepth);
-            ctx.lineTo(3.4, torsoTop);
-            ctx.closePath();
-            ctx.fill();
-
-            if (style === 'm_grey_pullover') {
-              ctx.fillStyle = '#18181b';
-              ctx.beginPath();
-              ctx.moveTo(-3.2, torsoTop + 2.2);
-              ctx.lineTo(0, torsoTop + 6.5);
-              ctx.lineTo(3.2, torsoTop + 2.2);
-              ctx.lineTo(3.2, torsoTop + torsoH);
-              ctx.lineTo(-3.2, torsoTop + torsoH);
-              ctx.closePath();
-              ctx.fill();
-            }
-
-            if (tieCol) {
-              ctx.fillStyle = tieCol;
-              ctx.beginPath();
-              ctx.moveTo(-1.1, torsoTop + 1.2);
-              ctx.lineTo(1.1, torsoTop + 1.2);
-              ctx.lineTo(1.5, torsoTop + 8.5);
-              ctx.lineTo(0, torsoTop + 10.5);
-              ctx.lineTo(-1.5, torsoTop + 8.5);
-              ctx.closePath();
-              ctx.fill();
-
-              if (style === 'm_black_redtie') {
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-                ctx.lineWidth = 0.6;
-                ctx.beginPath();
-                ctx.moveTo(-1, torsoTop + 3.5); ctx.lineTo(1, torsoTop + 4.8);
-                ctx.moveTo(-1, torsoTop + 6.2); ctx.lineTo(1, torsoTop + 7.5);
-                ctx.stroke();
-              }
-            }
-
-            ctx.strokeStyle = lapelCol;
-            ctx.lineWidth = 1.3;
-            ctx.beginPath();
-            ctx.moveTo(-3.8, torsoTop + 0.5);
-            ctx.lineTo(-0.4, torsoTop + vDepth);
-            ctx.moveTo(3.8, torsoTop + 0.5);
-            ctx.lineTo(0.4, torsoTop + vDepth);
-            ctx.stroke();
-
-            if (style === 'm_black_pinstripe') {
-              ctx.fillStyle = '#f8fafc';
-              ctx.fillRect(3.2, torsoTop + 3.4, 3.1, 1.3);
-            } else if (style === 'f_dark_skirt_pin') {
-              ctx.fillStyle = '#ffffff'; ctx.fillRect(3.3, torsoTop + 3.2, 2.2, 0.7);
-              ctx.fillStyle = '#2563eb'; ctx.fillRect(3.3, torsoTop + 3.9, 2.2, 0.7);
-              ctx.fillStyle = '#dc2626'; ctx.fillRect(3.3, torsoTop + 4.6, 2.2, 0.7);
-            }
-
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
-            ctx.beginPath();
-            ctx.arc(0, torsoTop + vDepth + 2.2, 0.7, 0, Math.PI * 2);
-            ctx.arc(0, torsoTop + vDepth + 5.0, 0.7, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        } else {
-          ctx.strokeStyle = 'rgba(0, 0, 0, 0.34)';
-          ctx.lineWidth = 0.85;
-          ctx.beginPath();
-          ctx.moveTo(0, torsoTop + 1);
-          ctx.lineTo(0, torsoTop + torsoH);
-          ctx.stroke();
-        }
-      } else {
-        ctx.fillStyle = jacketCol;
-        ctx.beginPath();
-        ctx.roundRect(-4.4, torsoTop, 8.8, torsoH, 3);
-        ctx.fill();
-      }
-
-      const isShowingDoc = Boolean(entity?.isPlayer && this.showingAnimTimer > 0);
-      const armW = isFemale ? 3.5 : 4.2;
-
-      if (dir === 'down' || dir === 'up') {
-        [-torsoW * 0.5 - armW * 0.42, torsoW * 0.5 + armW * 0.42].forEach((ax, idx) => {
-          if (idx === 1 && isShowingDoc) return;
-          const armSwing = idx === 0 ? -swing * 0.4 : swing * 0.4;
-          ctx.fillStyle = sleeveCol;
-          ctx.beginPath();
-          ctx.roundRect(ax - armW * 0.5, torsoTop + 0.5 + armSwing * 0.25, armW, 13.5, 2);
-          ctx.fill();
-
-          if (!isFsoMale && !isFsoFemale && !isBlueUniform && style !== 'f_white_skirt') {
-            ctx.fillStyle = shirtCol;
-            ctx.fillRect(ax - armW * 0.45, torsoTop + 13.2 + armSwing * 0.25, armW * 0.9, 1.1);
-          }
-
-          ctx.fillStyle = (isFsoMale || isFsoFemale) ? '#090a0d' : skin;
-          ctx.beginPath();
-          ctx.arc(ax, torsoTop + 15.2 + armSwing * 0.25, armW * 0.46, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else if (!isShowingDoc) {
-        const s = dir === 'right' ? 1 : -1;
-        ctx.save();
-        ctx.translate(s * swing * 0.65, torsoTop + 1.2);
-        ctx.fillStyle = sleeveCol;
-        ctx.beginPath();
-        ctx.roundRect(-2.3, 0, 4.6, 13.5, 2.2);
-        ctx.fill();
-        ctx.fillStyle = (isFsoMale || isFsoFemale) ? '#090a0d' : skin;
-        ctx.beginPath();
-        ctx.arc(0, 14.5, 2.1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      const headY = -41 - bob;
-      ctx.fillStyle = skinShade;
-      ctx.fillRect(-2.2, -36.5 - bob, 4.4, 2.8);
-
-      ctx.fillStyle = skin;
-      ctx.beginPath();
-      ctx.arc(0, headY, 5.8, 0, Math.PI * 2);
-      ctx.fill();
-
-      if (isFsoMale) {
-        ctx.fillStyle = '#090a0d';
-        ctx.beginPath();
-        ctx.arc(0, headY, 6.1, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (dir === 'down') {
-          ctx.fillStyle = skin;
-          ctx.fillRect(-3.8, headY - 1.6, 7.6, 2.2);
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(-2.5, headY - 1.1, 1.2, 1.2);
-          ctx.fillRect(1.3, headY - 1.1, 1.2, 1.2);
-        } else if (dir === 'left' || dir === 'right') {
-          const s = dir === 'right' ? 1 : -1;
-          ctx.fillStyle = skin;
-          ctx.fillRect(s * 1.2, headY - 1.6, s * 3.8, 2.1);
-        }
-
-        ctx.fillStyle = '#111318';
-        ctx.beginPath();
-        ctx.arc(0, headY - 1.5, 6.2, Math.PI, 0);
-        ctx.fill();
-        if (dir === 'down') {
-          ctx.fillStyle = '#050608';
-          ctx.beginPath();
-          ctx.ellipse(0, headY - 2.2, 6.4, 1.8, 0, 0, Math.PI);
-          ctx.fill();
-        } else if (dir === 'left' || dir === 'right') {
-          const s = dir === 'right' ? 1 : -1;
-          ctx.fillStyle = '#050608';
-          ctx.fillRect(s > 0 ? 1 : -9.5, headY - 3.2, 8.5, 1.7);
-        }
-      } else if (isFsoFemale) {
-        if (dir !== 'up') {
-          ctx.fillStyle = hairCol;
-          ctx.fillRect(-5.8, headY - 1, 2.2, 8);
-          ctx.fillRect(3.6, headY - 1, 2.2, 8);
-        }
-        ctx.fillStyle = '#0b0d12';
-        ctx.beginPath();
-        ctx.arc(0, headY - 1, 6.8, Math.PI * 0.92, Math.PI * 0.08);
-        ctx.fill();
-
-        if (dir === 'down') {
-          ctx.fillStyle = '#1e293b';
-          ctx.strokeStyle = '#64748b';
-          ctx.lineWidth = 0.8;
-          ctx.beginPath();
-          ctx.roundRect(-4.8, headY - 4.8, 9.6, 3.0, 1);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(-2.6, headY - 0.8, 1.2, 1.3);
-          ctx.fillRect(1.4, headY - 0.8, 1.2, 1.3);
-        }
-      } else {
-        if (isFemale) {
-          if (dir === 'up') {
-            ctx.fillStyle = hairCol;
-            ctx.beginPath();
-            ctx.arc(0, headY, 6.8, 0, Math.PI * 2);
-            ctx.roundRect(-7.4, headY - 1, 14.8, 19, 5);
-            ctx.fill();
-          } else if (dir === 'down') {
-            ctx.fillStyle = hairCol;
-            ctx.beginPath();
-            ctx.arc(0, headY - 0.8, 6.3, Math.PI * 0.95, Math.PI * 0.05);
-            ctx.fill();
-            ctx.fillRect(-6.4, headY - 1.5, 2.0, 11);
-            ctx.fillRect(4.4, headY - 1.5, 2.0, 11);
-          } else {
-            const s = dir === 'right' ? 1 : -1;
-            ctx.fillStyle = hairCol;
-            ctx.beginPath();
-            ctx.arc(0, headY - 0.8, 6.3, Math.PI, 0);
-            ctx.roundRect(-s * 4.8 - 3, headY - 3, 6.5, 18, 3);
-            ctx.fill();
-          }
-        } else {
-          ctx.fillStyle = '#271c15';
-          if (dir === 'up') {
-            ctx.beginPath();
-            ctx.arc(0, headY, 6.0, 0, Math.PI * 2);
-            ctx.fill();
-          } else {
-            ctx.beginPath();
-            ctx.arc(0, headY - 1.2, 6.0, Math.PI * 0.95, Math.PI * 0.05);
-            ctx.fill();
-          }
-        }
-
-        if (dir === 'down') {
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(-2.6, headY - 0.8, 1.2, 1.3);
-          ctx.fillRect(1.4, headY - 0.8, 1.2, 1.3);
-
-          if (style === 'f_black_glasses') {
-            ctx.strokeStyle = '#090d16';
-            ctx.lineWidth = 0.8;
-            ctx.strokeRect(-4.2, headY - 1.7, 3.3, 2.2);
-            ctx.strokeRect(0.9, headY - 1.7, 3.3, 2.2);
-            ctx.beginPath();
-            ctx.moveTo(-0.9, headY - 0.6);
-            ctx.lineTo(0.9, headY - 0.6);
-            ctx.stroke();
-          }
-        } else if (dir === 'left' || dir === 'right') {
-          const s = dir === 'right' ? 1 : -1;
-          ctx.fillStyle = '#1e293b';
-          ctx.fillRect(s * 2.8, headY - 0.8, 1.2, 1.3);
-        }
-
-        if (style === 'm_blue_parade') {
-          ctx.fillStyle = '#174978';
-          ctx.beginPath();
-          ctx.ellipse(0, headY - 5.5, 8.2, 2.8, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(-6.2, headY - 4.8, 12.4, 2.2);
-          if (dir === 'down') {
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath();
-            ctx.arc(0, headY - 4.0, 1.3, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#05070c';
-            ctx.beginPath();
-            ctx.ellipse(0, headY - 2.6, 6.4, 1.6, 0, 0, Math.PI);
-            ctx.fill();
-          }
-        } else if (style === 'f_blue_pilotka') {
-          ctx.fillStyle = '#174978';
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 0.75;
-          ctx.beginPath();
-          ctx.moveTo(-5.8, headY - 3.6);
-          ctx.lineTo(0, headY - 8.6);
-          ctx.lineTo(5.8, headY - 3.6);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-          if (dir === 'down') {
-            ctx.fillStyle = '#e2e8f0';
-            ctx.beginPath();
-            ctx.arc(0, headY - 5.6, 1.2, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-      }
-
-      if (isShowingDoc) {
-        const handX = dir === 'left' ? -13.5 : 13.5;
-        const handY = -43 - bob;
-        ctx.strokeStyle = sleeveCol;
-        ctx.lineWidth = 4;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(dir === 'left' ? -6 : 6, -32 - bob);
-        ctx.lineTo(handX, handY);
-        ctx.stroke();
-
-        ctx.fillStyle = (isFsoMale || isFsoFemale) ? '#090a0d' : skin;
-        ctx.beginPath();
-        ctx.arc(handX, handY, 2, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#7f1d1d';
-        ctx.fillRect(handX - 6, handY - 6.5, 12, 8);
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillRect(handX - 5, handY - 5.5, 4.5, 6);
-        ctx.fillRect(handX + 0.5, handY - 5.5, 4.5, 6);
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(handX + 1, handY - 4.5, 3.5, 1.2);
-      }
-
-      ctx.restore();
-    },
-
     createModalsDOM() {
       const modalLayer = document.getElementById('modal-layer');
       if (!modalLayer) return;
@@ -1638,12 +995,10 @@
     },
 
     renderDocumentPortraitHtml(entity) {
-      const app = this.getEntityAppearance(entity);
-      const isFem = Boolean(app?.isFemale);
-      const hair = app?.hairColor || '#2c1e16';
-      const jacket = app?.top?.color || '#18181b';
-      const shirt = app?.top?.shirtColor || '#f8fafc';
-      const tie = app?.top?.tieColor && app.top.tieColor !== 'none' ? app.top.tieColor : null;
+      const app = entity?.appearance || {};
+      const jacket = app.top?.color || '#18181b';
+      const shirt = app.top?.shirtColor || '#f8fafc';
+      const tie = app.top?.tieColor && app.top.tieColor !== 'none' ? app.top.tieColor : null;
 
       return (
         '<svg width="96" height="124" viewBox="0 0 96 124">' +
@@ -1659,7 +1014,6 @@
             '</linearGradient>' +
           '</defs>' +
           '<rect width="96" height="124" fill="url(#docBg)"/>' +
-          (isFem ? '<path d="M24 36 C20 68, 22 96, 26 112 L70 112 C74 96, 76 68, 72 36 Z" fill="' + hair + '"/>' : '') +
           '<path d="M10 124 C12 94, 26 86, 48 86 C70 86, 84 94, 86 124 Z" fill="' + jacket + '"/>' +
           '<polygon points="36,86 48,116 60,86" fill="' + shirt + '"/>' +
           '<polygon points="34,86 44,114 39,116 29,90" fill="#090d16" opacity="0.45"/>' +
@@ -1667,7 +1021,7 @@
           (tie ? '<polygon points="45.5,89 50.5,89 52,114 48,119 44,114" fill="' + tie + '"/>' : '') +
           '<rect x="41" y="70" width="14" height="18" rx="4" fill="#d4a482"/>' +
           '<path d="M32 46 C32 28, 64 28, 64 46 C64 62, 57 74, 48 74 C39 74, 32 62, 32 46 Z" fill="url(#faceShade)"/>' +
-          '<path d="M32 44 C32 26, 64 26, 64 44 C61 34, 35 34, 32 44 Z" fill="' + hair + '"/>' +
+          '<path d="M32 44 C32 26, 64 26, 64 44 C61 34, 35 34, 32 44 Z" fill="#2c1e16"/>' +
           '<path d="M37 45 L44 46 M52 46 L59 45" stroke="#291d16" stroke-width="1.6" stroke-linecap="round"/>' +
           '<ellipse cx="41" cy="49" rx="2.3" ry="1.4" fill="#ffffff"/>' +
           '<ellipse cx="55" cy="49" rx="2.3" ry="1.4" fill="#ffffff"/>' +
@@ -1771,10 +1125,6 @@
           book.classList.add('revealed');
         });
       });
-
-      if (ent === this.getPlayer()) {
-        this.triggerShowAnimation();
-      }
     },
 
     closeGovBadge() {
@@ -1790,11 +1140,54 @@
       }, 260);
     },
 
-    triggerShowAnimation() {
-      this.showingAnimTimer = 3.2;
-    },
-
+    // Перехват главного колеса взаимодействия (VLRadial.openForTarget / getPersonInteractMenu)
     hookRadialAndDocuments() {
+      const injectItemsToMenu = (menu, target) => {
+        if (!menu || !Array.isArray(menu.items)) return;
+        if (menu.items.some((it) => it && it.id === 'person_inspect_epaulettes')) return;
+
+        const p = this.getPlayer();
+        const pName = this.getEntityName(p);
+        const tName = this.getEntityName(target);
+
+        menu.items.push({
+          id: 'person_inspect_epaulettes',
+          label: 'Посмотреть погоны',
+          color: '#EAB308',
+          icon: 'epaulettes',
+          action: () => {
+            VLGovUniformsAndEpaulettes.openInspectEpaulettesModal(target);
+            window.VLRadial?.clearTargetHighlight?.();
+          },
+        });
+
+        menu.items.push({
+          id: 'person_inspect_badge',
+          label: 'Посмотреть удостоверение',
+          color: '#3B82F6',
+          icon: 'badge_id',
+          action: () => {
+            VLGovUniformsAndEpaulettes.openGovBadge(target);
+            window.VLRadial?.clearTargetHighlight?.();
+          },
+        });
+
+        if (p && p.factionId === 'gov') {
+          menu.items.push({
+            id: 'person_show_docs_anim',
+            label: 'Показать документы',
+            color: '#4F46E5',
+            icon: 'badge_id',
+            action: () => {
+              if (window.VLChat) {
+                VLChat.addMessage('* ' + pName + ' достал из кармана и показал служебное удостоверение ' + tName + '.', '#E09EFF');
+              }
+              window.VLRadial?.clearTargetHighlight?.();
+            },
+          });
+        }
+      };
+
       const setup = () => {
         if (window.VLBus && !this._busBound) {
           this._busBound = true;
@@ -1805,65 +1198,31 @@
               this.openGovBadge(p);
             }
           });
-
-          VLBus.on('render:frame', ({ dt }) => {
-            if (this.showingAnimTimer > 0) {
-              this.showingAnimTimer = Math.max(0, this.showingAnimTimer - Math.min(0.1, dt || 0.016));
-            }
-          });
         }
 
-        if (window.VLRadial && typeof VLRadial.getPersonInteractMenu === 'function' && !VLRadial.getPersonInteractMenu._personGovHooked) {
-          const origPersonMenu = VLRadial.getPersonInteractMenu.bind(VLRadial);
-          VLRadial.getPersonInteractMenu = function (target) {
-            const menu = origPersonMenu(target);
-            const p = VLGovUniformsAndEpaulettes.getPlayer();
-            if (menu && Array.isArray(menu.items)) {
-              const pName = VLGovUniformsAndEpaulettes.getEntityName(p);
-              const tName = VLGovUniformsAndEpaulettes.getEntityName(target);
+        if (window.VLRadial) {
+          if (typeof VLRadial.getPersonInteractMenu === 'function' && !VLRadial.getPersonInteractMenu._govHooked) {
+            const origPerson = VLRadial.getPersonInteractMenu.bind(VLRadial);
+            VLRadial.getPersonInteractMenu = function (target) {
+              const menu = origPerson(target);
+              injectItemsToMenu(menu, target);
+              return menu;
+            };
+            VLRadial.getPersonInteractMenu._govHooked = true;
+          }
 
-              menu.items.push({
-                id: 'person_inspect_epaulettes',
-                label: 'Посмотреть погоны',
-                color: '#EAB308',
-                icon: 'epaulettes',
-                action: () => {
-                  VLGovUniformsAndEpaulettes.openInspectEpaulettesModal(target);
-                  this.clearTargetHighlight();
-                },
-              });
-
-              menu.items.push({
-                id: 'person_inspect_badge',
-                label: 'Посмотреть удостоверение',
-                color: '#3B82F6',
-                icon: 'badge_id',
-                action: () => {
-                  VLGovUniformsAndEpaulettes.openGovBadge(target);
-                  this.clearTargetHighlight();
-                },
-              });
-
-              if (p && p.factionId === 'gov') {
-                menu.items.push({
-                  id: 'person_show_docs_anim',
-                  label: 'Показать документы',
-                  color: '#4F46E5',
-                  icon: 'badge_id',
-                  action: () => {
-                    VLGovUniformsAndEpaulettes.triggerShowAnimation();
-                    if (window.VLChat) {
-                      VLChat.addMessage('* ' + pName + ' достал из кармана и показал служебное удостоверение ' + tName + '.', '#E09EFF');
-                    }
-                    this.clearTargetHighlight();
-                  },
-                });
+          if (typeof VLRadial.openForTarget === 'function' && !VLRadial.openForTarget._govHooked) {
+            const origOpenTarget = VLRadial.openForTarget.bind(VLRadial);
+            VLRadial.openForTarget = function (target, ...rest) {
+              const res = origOpenTarget(target, ...rest);
+              if (target && (target.name || target.shortName || target.id) && !target.plate && !target.model) {
+                injectItemsToMenu(this.currentMenu || this.menu, target);
               }
-            }
-            return menu;
-          };
-          VLRadial.getPersonInteractMenu._personGovHooked = true;
-        } else if (!window.VLRadial) {
+              return res;
+            };
+            VLRadial.openForTarget._govHooked = true;
+          }
+        } else {
           setTimeout(setup, 60);
         }
       };
