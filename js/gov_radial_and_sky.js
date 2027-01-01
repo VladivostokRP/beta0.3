@@ -101,9 +101,6 @@
       return ent._realShortName || ent._realName || ent.shortName || ent.name || 'Денис Вишневский';
     },
 
-    // =========================================================================
-    // 1. 3 НОВЫЕ КНОПКИ В ГЛАВНОМ РАДИАЛЬНОМ МЕНЮ «ВЗАИМОДЕЙСТВИЕ»
-    // =========================================================================
     hookRadialWheel() {
       const setup = () => {
         if (!window.VLRadial || typeof VLRadial.getInteractionMenu !== 'function') {
@@ -170,9 +167,6 @@
       setup();
     },
 
-    // =========================================================================
-    // 2. ОБНОВЛЁННЫЙ ПЛАНШЕТ ПРАВИТЕЛЬСТВА + КРЕМЛЁВСКИЕ КУРАНТЫ
-    // =========================================================================
     hookGovTabletChimes() {
       const attach = () => {
         if (!window.VLGovFaction) {
@@ -236,9 +230,7 @@
       document.body.appendChild(ov);
       document.getElementById('vl-chimes-close').onclick = () => this.stopGlobalChimes();
     },
-    // Синхронизировано с sounds/kuranti.mp3 (43 сек):
-    // 00:00-00:02 пауза -> 12 ударов с шагом 3.35 сек (02s, 5.35s, 8.7s ... 38.85s) -> автозакрытие на 43.0s
-    // Секундная стрелка делает чёткий механический шаг («тик») ровно в такт каждому из 12 ударов!
+
     startGlobalChimes() {
       if (window.VLGovFaction?.isOpen) VLGovFaction.close();
       if (window.VLChat?.isOpen) VLChat.close();
@@ -623,13 +615,16 @@
       ctx.stroke();
     },
 
-    // =========================================================================
-    // 3. ЗВЁЗДНАЯ НОЧЬ, ЗАКАТ, РАССВЕТ И ЯРКИЕ ФОНАРИ / ФАРЫ / СВЕТОФОРЫ
-    // =========================================================================
     getTimeOfDay() {
       const st = window.VLTime?.getState ? VLTime.getState() : null;
-      if (st && Number.isFinite(Number(st.hour))) {
-        return Number(st.hour) + (Number(st.minute) || 0) / 60;
+      if (st) {
+        if (typeof st.timeStr === 'string' && st.timeStr.includes(':')) {
+          const [hh, mm] = st.timeStr.split(':').map(Number);
+          if (Number.isFinite(hh)) return hh + (Number(mm) || 0) / 60;
+        }
+        const h = Number.isFinite(Number(st.hour)) ? Number(st.hour) : Number(st.hours);
+        const m = Number.isFinite(Number(st.minute)) ? Number(st.minute) : Number(st.minutes);
+        if (Number.isFinite(h)) return h + (Number(m) || 0) / 60;
       }
       const hudText = document.querySelector('.vl-hud-time')?.textContent || '';
       const m = hudText.match(/(\d{1,2}):(\d{2})/);
@@ -692,81 +687,76 @@
 
           const night = this.getNightFactor();
           const twilight = this.getTwilightState();
+          const skyH = Math.round(height * 0.22);
 
-          const skyBottomScreenY = Math.max(0, Math.min(height * 0.5, Math.round(-335 - cy + aY)));
-
-          if (twilight.strength > 0.02 && skyBottomScreenY > 8) {
+          if (twilight.strength > 0.02) {
             const s = twilight.strength;
             ctx.save();
-            const twGrad = ctx.createLinearGradient(0, 0, 0, skyBottomScreenY + 40);
+            const twGrad = ctx.createLinearGradient(0, 0, 0, skyH + 140);
             if (twilight.kind === 'sunrise') {
-              twGrad.addColorStop(0, 'rgba(30, 58, 138, ' + (0.55 * s).toFixed(2) + ')');
-              twGrad.addColorStop(0.45, 'rgba(244, 114, 182, ' + (0.48 * s).toFixed(2) + ')');
-              twGrad.addColorStop(0.85, 'rgba(251, 191, 36, ' + (0.52 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0, 'rgba(30, 58, 138, ' + (0.62 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.45, 'rgba(244, 114, 182, ' + (0.52 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.82, 'rgba(251, 191, 36, ' + (0.56 * s).toFixed(2) + ')');
               twGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
             } else {
-              twGrad.addColorStop(0, 'rgba(15, 23, 42, ' + (0.62 * s).toFixed(2) + ')');
-              twGrad.addColorStop(0.42, 'rgba(225, 29, 72, ' + (0.50 * s).toFixed(2) + ')');
-              twGrad.addColorStop(0.82, 'rgba(234, 88, 12, ' + (0.58 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0, 'rgba(15, 23, 42, ' + (0.68 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.42, 'rgba(225, 29, 72, ' + (0.54 * s).toFixed(2) + ')');
+              twGrad.addColorStop(0.80, 'rgba(234, 88, 12, ' + (0.62 * s).toFixed(2) + ')');
               twGrad.addColorStop(1, 'rgba(234, 88, 12, 0)');
             }
             ctx.fillStyle = twGrad;
-            ctx.fillRect(0, 0, width, skyBottomScreenY + 40);
+            ctx.fillRect(0, 0, width, skyH + 140);
             ctx.restore();
           }
 
           if (night > 0.05) {
             ctx.save();
 
-            if (skyBottomScreenY > 4) {
-              const skyGrad = ctx.createLinearGradient(0, 0, 0, skyBottomScreenY + 12);
-              skyGrad.addColorStop(0, 'rgba(2, 6, 20, ' + (0.99 * night).toFixed(2) + ')');
-              skyGrad.addColorStop(0.85, 'rgba(5, 11, 30, ' + (0.96 * night).toFixed(2) + ')');
-              skyGrad.addColorStop(1, 'rgba(5, 11, 30, 0)');
-              ctx.fillStyle = skyGrad;
-              ctx.fillRect(0, 0, width, skyBottomScreenY + 12);
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, skyH + 35);
+            skyGrad.addColorStop(0, 'rgba(2, 6, 20, ' + (0.98 * night).toFixed(2) + ')');
+            skyGrad.addColorStop(0.78, 'rgba(5, 11, 30, ' + (0.88 * night).toFixed(2) + ')');
+            skyGrad.addColorStop(1, 'rgba(5, 11, 30, 0)');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, width, skyH + 35);
 
-              const parallaxX = ((Number(camX) || 0) * 0.04) % width;
-              this.starsCache.forEach((st) => {
-                const sx = (st.rx * width - parallaxX + width) % width;
-                const sy = st.ry * (skyBottomScreenY - 10);
-                if (sy < 4 || sy > skyBottomScreenY - 6) return;
-                const twinkle = (0.35 + 0.65 * Math.abs(Math.sin(performance.now() * 0.0018 + st.phase))) * night;
-                ctx.fillStyle = 'rgba(241, 245, 249, ' + twinkle.toFixed(2) + ')';
-                ctx.beginPath();
-                ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
-                ctx.fill();
-              });
+            const parallaxX = ((Number(camX) || 0) * 0.03) % width;
+            this.starsCache.forEach((st) => {
+              const sx = (st.rx * width - parallaxX + width) % width;
+              const sy = st.ry * (skyH * 0.85);
+              if (sy < 4 || sy > skyH) return;
+              const twinkle = (0.35 + 0.65 * Math.abs(Math.sin(performance.now() * 0.0018 + st.phase))) * night;
+              ctx.fillStyle = 'rgba(241, 245, 249, ' + twinkle.toFixed(2) + ')';
+              ctx.beginPath();
+              ctx.arc(sx, sy, st.r, 0, Math.PI * 2);
+              ctx.fill();
+            });
 
-              if (skyBottomScreenY > 42) {
-                const moonX = ((width * 0.78 - parallaxX * 0.6) + width) % width;
-                const moonY = Math.min(skyBottomScreenY - 22, 48);
-                const moonR = 16;
+            const moonX = ((width * 0.78 - parallaxX * 0.5) + width) % width;
+            const moonY = Math.round(skyH * 0.42);
+            const moonR = 16;
 
-                const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 3.0);
-                halo.addColorStop(0, 'rgba(226, 232, 240, ' + (0.38 * night).toFixed(2) + ')');
-                halo.addColorStop(1, 'rgba(148, 163, 184, 0)');
-                ctx.fillStyle = halo;
-                ctx.beginPath();
-                ctx.arc(moonX, moonY, moonR * 3.0, 0, Math.PI * 2);
-                ctx.fill();
+            const halo = ctx.createRadialGradient(moonX, moonY, moonR * 0.5, moonX, moonY, moonR * 3.0);
+            halo.addColorStop(0, 'rgba(226, 232, 240, ' + (0.38 * night).toFixed(2) + ')');
+            halo.addColorStop(1, 'rgba(148, 163, 184, 0)');
+            ctx.fillStyle = halo;
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, moonR * 3.0, 0, Math.PI * 2);
+            ctx.fill();
 
-                ctx.fillStyle = 'rgba(248, 250, 252, ' + night.toFixed(2) + ')';
-                ctx.beginPath();
-                ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
-                ctx.fill();
+            ctx.fillStyle = 'rgba(248, 250, 252, ' + night.toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+            ctx.fill();
 
-                ctx.fillStyle = 'rgba(100, 116, 139, ' + (0.38 * night).toFixed(2) + ')';
-                ctx.beginPath();
-                ctx.arc(moonX - 5, moonY - 3, 3.8, 0, Math.PI * 2);
-                ctx.arc(moonX + 4, moonY + 3, 3.0, 0, Math.PI * 2);
-                ctx.arc(moonX + 2, moonY - 6, 2.0, 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
+            ctx.fillStyle = 'rgba(100, 116, 139, ' + (0.38 * night).toFixed(2) + ')';
+            ctx.beginPath();
+            ctx.arc(moonX - 5, moonY - 3, 3.8, 0, Math.PI * 2);
+            ctx.arc(moonX + 4, moonY + 3, 3.0, 0, Math.PI * 2);
+            ctx.arc(moonX + 2, moonY - 6, 2.0, 0, Math.PI * 2);
+            ctx.fill();
 
-            ctx.fillStyle = 'rgba(2, 5, 16, ' + (0.48 * night).toFixed(2) + ')';
-            ctx.fillRect(0, skyBottomScreenY, width, height - skyBottomScreenY);
+            ctx.fillStyle = 'rgba(2, 5, 16, ' + (0.50 * night).toFixed(2) + ')';
+            ctx.fillRect(0, skyH, width, height - skyH);
 
             ctx.globalCompositeOperation = 'lighter';
 
@@ -785,34 +775,34 @@
 
               if (kind.includes('lamp') || kind.includes('light') || kind.includes('lantern') || kind.includes('фонар')) {
                 const bulbY = baseY - 66;
-                const bulbGlow = ctx.createRadialGradient(sx, bulbY, 2, sx, bulbY, 52);
+                const bulbGlow = ctx.createRadialGradient(sx, bulbY, 2, sx, bulbY, 54);
                 bulbGlow.addColorStop(0, 'rgba(255, 252, 220, ' + (0.98 * night).toFixed(2) + ')');
-                bulbGlow.addColorStop(0.35, 'rgba(253, 224, 71, ' + (0.58 * night).toFixed(2) + ')');
+                bulbGlow.addColorStop(0.35, 'rgba(253, 224, 71, ' + (0.60 * night).toFixed(2) + ')');
                 bulbGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
                 ctx.fillStyle = bulbGlow;
                 ctx.beginPath();
-                ctx.arc(sx, bulbY, 52, 0, Math.PI * 2);
+                ctx.arc(sx, bulbY, 54, 0, Math.PI * 2);
                 ctx.fill();
 
-                const groundLight = ctx.createRadialGradient(sx, baseY + 6, 4, sx, baseY + 6, 100);
-                groundLight.addColorStop(0, 'rgba(254, 240, 138, ' + (0.30 * night).toFixed(2) + ')');
+                const groundLight = ctx.createRadialGradient(sx, baseY + 6, 4, sx, baseY + 6, 105);
+                groundLight.addColorStop(0, 'rgba(254, 240, 138, ' + (0.32 * night).toFixed(2) + ')');
                 groundLight.addColorStop(1, 'rgba(254, 240, 138, 0)');
                 ctx.fillStyle = groundLight;
                 ctx.beginPath();
-                ctx.ellipse(sx, baseY + 6, 100, 38, 0, 0, Math.PI * 2);
+                ctx.ellipse(sx, baseY + 6, 105, 40, 0, 0, Math.PI * 2);
                 ctx.fill();
               } else if (kind.includes('traffic') || kind.includes('светофор') || kind.includes('tl')) {
                 const sy = baseY - 52;
                 const st = String(pr.lightState || pr.state || pr.color || 'green').toLowerCase();
                 const rgb = st.includes('red') ? '239, 68, 68' : (st.includes('yellow') ? '250, 204, 21' : '34, 197, 94');
 
-                const tlGlow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 36);
+                const tlGlow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 38);
                 tlGlow.addColorStop(0, 'rgba(' + rgb + ', ' + (0.98 * night).toFixed(2) + ')');
-                tlGlow.addColorStop(0.45, 'rgba(' + rgb + ', ' + (0.50 * night).toFixed(2) + ')');
+                tlGlow.addColorStop(0.45, 'rgba(' + rgb + ', ' + (0.52 * night).toFixed(2) + ')');
                 tlGlow.addColorStop(1, 'rgba(' + rgb + ', 0)');
                 ctx.fillStyle = tlGlow;
                 ctx.beginPath();
-                ctx.arc(sx, sy, 36, 0, Math.PI * 2);
+                ctx.arc(sx, sy, 38, 0, Math.PI * 2);
                 ctx.fill();
               }
             });
